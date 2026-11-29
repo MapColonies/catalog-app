@@ -103,7 +103,7 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
     }, [basemapsStore, basemapId]);
 
     const initialBasemapLayers = (): void => {
-      basemapManager.addBasemapLayers(originalBasemap?.layers ?? []);
+      basemapManager.addBasemap(originalBasemap);
     };
 
     useEffect(() => {

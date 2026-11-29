@@ -3,6 +3,7 @@ import { cloneDeep } from 'lodash';
 import { v4 as uuidv4 } from 'uuid';
 import type { ICesiumImageryLayer } from '@map-colonies/react-components';
 import { Domain } from '../../../../common/models/domain';
+import { BasemapModelType } from '../../../models/BasemapModel';
 import { BasemapLayerInput } from '../../../models/RootStore.base';
 import { CapabilityModelType } from '../../../models/CapabilityModel';
 import { ExternalLayerDetailsModelType } from '../../../models/ExternalLayerDetailsModel';
@@ -136,7 +137,7 @@ const toBasemapLayer = (
 export const useBasemapManager = (): {
   layers: ComposerLayer[];
   refreshLayers: () => void;
-  addBasemapLayers: (basemapLayers: BasemapLayerProps[]) => void;
+  addBasemap: (basemap: BasemapModelType | undefined) => void;
   addCatalogLayers: (layers: LayerMetadataMixedUnion[]) => Promise<void>;
   addExternalLayers: (layers: ExternalLayerDetailsModelType[]) => void;
   removeLayer: (layerId: string) => void;
@@ -164,7 +165,7 @@ export const useBasemapManager = (): {
     return layersManager?.layerList.length ?? 0;
   }, [layersManager]);
 
-  const addBasemapLayers = useCallback(
+  const addBasemapLayersToMap = useCallback(
     (basemapLayers: BasemapLayerProps[]): void => {
       if (layersManager === undefined || composingBasemapId === undefined) {
         return;
@@ -175,6 +176,13 @@ export const useBasemapManager = (): {
       refreshLayers();
     },
     [layersManager, composingBasemapId, refreshLayers]
+  );
+
+  const addBasemap = useCallback(
+    (basemap: BasemapModelType | undefined): void => {
+      addBasemapLayersToMap(basemap?.layers ?? []);
+    },
+    [addBasemapLayersToMap]
   );
 
   const addCatalogLayers = useCallback(
@@ -191,24 +199,24 @@ export const useBasemapManager = (): {
           return source !== undefined;
         });
       // the layers are not on the map yet, so each one is placed above the previous one
-      addBasemapLayers(
+      addBasemapLayersToMap(
         sources.map((source, index) => {
           return toBasemapLayer(source, getTopOrder() + index);
         })
       );
     },
-    [store.catalogTreeStore, getTopOrder, addBasemapLayers]
+    [store.catalogTreeStore, getTopOrder, addBasemapLayersToMap]
   );
 
   const addExternalLayers = useCallback(
     (layers: ExternalLayerDetailsModelType[]): void => {
-      addBasemapLayers(
+      addBasemapLayersToMap(
         layers.map((details, index) => {
           return toBasemapLayer(toExternalLayerSource(details), getTopOrder() + index);
         })
       );
     },
-    [getTopOrder, addBasemapLayers]
+    [getTopOrder, addBasemapLayersToMap]
   );
 
   const removeLayer = useCallback(
@@ -261,7 +269,7 @@ export const useBasemapManager = (): {
   return {
     layers,
     refreshLayers,
-    addBasemapLayers,
+    addBasemap,
     addCatalogLayers,
     addExternalLayers,
     removeLayer,
