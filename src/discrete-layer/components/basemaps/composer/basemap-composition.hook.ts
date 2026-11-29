@@ -164,7 +164,6 @@ export const useBasemapManager = (): {
     return layersManager?.layerList.length ?? 0;
   }, [layersManager]);
 
-  // Adds the layers as they are (their `order` is kept), then refreshes the layers once.
   const addBasemapLayers = useCallback(
     (basemapLayers: BasemapLayerProps[]): void => {
       if (layersManager === undefined || composingBasemapId === undefined) {
