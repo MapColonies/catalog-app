@@ -6,7 +6,9 @@ import { Domain } from '../../../../common/models/domain';
 import { BasemapLayerModelType } from '../../../models/BasemapLayerModel';
 import { BasemapLayerInput } from '../../../models/RootStore.base';
 import { CapabilityModelType } from '../../../models/CapabilityModel';
+import { CatalogResourceSourceModelType } from '../../../models/CatalogResourceSourceModel';
 import { ExternalLayerDetailsModelType } from '../../../models/ExternalLayerDetailsModel';
+import { ExternalLayerSourceModelType } from '../../../models/ExternalLayerSourceModel';
 import { LayerRasterRecordModelType } from '../../../models/LayerRasterRecordModel';
 import { LayerMetadataMixedUnion } from '../../../models/LayerMetadataMixedModelSelector';
 import { RecordType } from '../../../models/RecordTypeEnum';
@@ -22,9 +24,6 @@ import {
   LayersManager,
 } from '../basemap-map-layers.utils';
 import { useMapViewer } from '../../map-container/cesium-map-viewer.bridge';
-
-// What an external layer needs to be added: its protocol, display name and url, and the rest of its options as they are.
-export type ExternalLayerOptions = ExternalLayerDetailsModelType & Record<string, unknown>;
 
 export interface ComposerLayer {
   id: string;
@@ -69,11 +68,74 @@ const toComposerLayer = (layer: ICesiumImageryLayer): ComposerLayer => {
   };
 };
 
+// A failed request leaves the layers without capabilities, they are added as they are.
+const getLayersCapabilities = async (
+  catalogTreeStore: ReturnType<typeof useStore>['catalogTreeStore'],
+  layers: LayerMetadataMixedUnion[]
+): Promise<CapabilityModelType[]> => {
+  try {
+    return cloneDeep(
+      (await catalogTreeStore.fetchLayersCapabilities(layers)) as CapabilityModelType[]
+    );
+  } catch (error) {
+    console.error(error);
+    return [];
+  }
+};
+
+const toBasemapCatalogLayerSource = (
+  layer: LayerMetadataMixedUnion,
+  capabilities: CapabilityModelType[]
+): Partial<CatalogResourceSourceModelType> | undefined => {
+  switch (layer.type) {
+    case RecordType.RECORD_RASTER: {
+      const rasterLayer = layer as LayerRasterRecordModelType;
+      return {
+        __typename: 'CatalogResourceSource',
+        type: SourceType.CATALOG_RESOURCE,
+        domain: Domain.RASTER,
+        status: ResourceResolutionStatus.RESOLVED,
+        uniqueness: {
+          productId: rasterLayer.productId,
+          productType: rasterLayer.productType,
+        },
+        capabilities:
+          capabilities.find((capability) => {
+            return capability.id === getLayerLink(rasterLayer)?.name;
+          }) ?? null,
+        layer: JSON.parse(JSON.stringify(rasterLayer)) as LayerRasterRecordModelType,
+      };
+    }
+    default:
+      return undefined;
+  }
+};
+
+const toExternalLayerSource = (
+  details: ExternalLayerDetailsModelType
+): Partial<ExternalLayerSourceModelType> => {
+  return {
+    __typename: 'ExternalLayerSource',
+    type: SourceType.EXTERNAL,
+    status: ResourceResolutionStatus.RESOLVED,
+    details,
+  };
+};
+
+// A new layer on top of the others: `order` is the number of layers on the map.
+const toBasemapLayer = (
+  source: Partial<CatalogResourceSourceModelType | ExternalLayerSourceModelType>,
+  order: number | undefined
+): BasemapLayerModelType => {
+  return { id: uuidv4(), order, opacity: 1, source } as unknown as BasemapLayerModelType;
+};
+
 export const useBasemapManager = (): {
   layers: ComposerLayer[];
   refreshLayers: () => void;
+  addBasemapLayers: (basemapLayers: BasemapLayerModelType[]) => void;
   addCatalogLayers: (layers: LayerMetadataMixedUnion[]) => Promise<void>;
-  addExternalLayers: (layers: ExternalLayerOptions[]) => void;
+  addExternalLayers: (layers: ExternalLayerDetailsModelType[]) => void;
   removeLayer: (layerId: string) => void;
   setOpacity: (layerId: string, opacity: number) => void;
   setLayersOrder: (layerIds: string[]) => void;
@@ -95,19 +157,17 @@ export const useBasemapManager = (): {
     refreshLayers();
   }, [refreshLayers]);
 
-  // Adds the sources on top of the composer layers, one new basemap layer for each.
-  const addSourcesToMap = useCallback(
-    (sources: unknown[]): void => {
+  const getTopOrder = useCallback((): number => {
+    return layersManager?.layerList.length ?? 0;
+  }, [layersManager]);
+
+  // Adds the layers as they are (their `order` is kept), then refreshes the layers once.
+  const addBasemapLayers = useCallback(
+    (basemapLayers: BasemapLayerModelType[]): void => {
       if (layersManager === undefined || composingBasemapId === undefined) {
         return;
       }
-      sources.forEach((source) => {
-        const basemapLayer = {
-          id: uuidv4(),
-          order: layersManager.layerList.length,
-          opacity: 1,
-          source,
-        } as unknown as BasemapLayerModelType;
+      basemapLayers.forEach((basemapLayer) => {
         addBasemapLayerToMap(layersManager, basemapLayer, { composerId: composingBasemapId });
       });
       refreshLayers();
@@ -117,59 +177,36 @@ export const useBasemapManager = (): {
 
   const addCatalogLayers = useCallback(
     async (layers: LayerMetadataMixedUnion[]): Promise<void> => {
-      const rasterLayers = layers.filter((layer) => {
-        return layer.type === RecordType.RECORD_RASTER;
-      }) as LayerRasterRecordModelType[];
-      if (rasterLayers.length === 0) {
+      if (layers.length === 0) {
         return;
       }
-      let capabilities: CapabilityModelType[] = [];
-      try {
-        capabilities = cloneDeep(
-          (await store.catalogTreeStore.fetchLayersCapabilities(
-            rasterLayers
-          )) as CapabilityModelType[]
-        );
-      } catch (error) {
-        console.error(error);
-      }
-      addSourcesToMap(
-        rasterLayers.map((layer) => {
-          return {
-            __typename: 'CatalogResourceSource',
-            type: SourceType.CATALOG_RESOURCE,
-            domain: Domain.RASTER,
-            status: ResourceResolutionStatus.RESOLVED,
-            uniqueness: {
-              productId: layer.productId,
-              productType: layer.productType,
-            },
-            capabilities:
-              capabilities.find((capability) => {
-                return capability.id === getLayerLink(layer)?.name;
-              }) ?? null,
-            layer: JSON.parse(JSON.stringify(layer)) as LayerRasterRecordModelType,
-          };
+      const capabilities = await getLayersCapabilities(store.catalogTreeStore, layers);
+      const sources = layers
+        .map((layer) => {
+          return toBasemapCatalogLayerSource(layer, capabilities);
+        })
+        .filter((source): source is Partial<CatalogResourceSourceModelType> => {
+          return source !== undefined;
+        });
+      // the layers are not on the map yet, so each one is placed above the previous one
+      addBasemapLayers(
+        sources.map((source, index) => {
+          return toBasemapLayer(source, getTopOrder() + index);
         })
       );
     },
-    [store.catalogTreeStore, addSourcesToMap]
+    [store.catalogTreeStore, getTopOrder, addBasemapLayers]
   );
 
   const addExternalLayers = useCallback(
-    (layers: ExternalLayerOptions[]): void => {
-      addSourcesToMap(
-        layers.map((details) => {
-          return {
-            __typename: 'ExternalLayerSource',
-            type: SourceType.EXTERNAL,
-            status: ResourceResolutionStatus.RESOLVED,
-            details,
-          };
+    (layers: ExternalLayerDetailsModelType[]): void => {
+      addBasemapLayers(
+        layers.map((details, index) => {
+          return toBasemapLayer(toExternalLayerSource(details), getTopOrder() + index);
         })
       );
     },
-    [addSourcesToMap]
+    [getTopOrder, addBasemapLayers]
   );
 
   const removeLayer = useCallback(
@@ -184,18 +221,20 @@ export const useBasemapManager = (): {
     (layerId: string, opacity: number): void => {
       layersManager?.setLayerOpacity(layerId, opacity);
       refreshLayers();
-      // [A, B]
-      // [X, A, B, Y, W]
-      // [X, B, Y, W, A]
-      // [X, Y, W, A, B]
     },
     [layersManager, refreshLayers]
   );
 
-  // `layerIds` are the composer layers ordered bottom to top.
+  // `layerIds` are the composer layers ordered bottom to top. On the basemaps tab they are the only layers on the map.
   const setLayersOrder = (layerIds: string[]): void => {
-    layersManager?.setLayersOrder(layerIds);
-    refreshLayers();
+    try {
+      layersManager?.setLayersOrder(layerIds);
+    } catch (error) {
+      console.error(error);
+    } finally {
+      // the grid may already show the new order, so it is re-read from the map in any case
+      refreshLayers();
+    }
   };
 
   const buildInput = (): BasemapLayerInput[] => {
@@ -220,6 +259,7 @@ export const useBasemapManager = (): {
   return {
     layers,
     refreshLayers,
+    addBasemapLayers,
     addCatalogLayers,
     addExternalLayers,
     removeLayer,

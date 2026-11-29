@@ -56,9 +56,9 @@ export const buildRasterLayerFromBasemapLayer = (
     const rawDetails: Partial<ExternalLayerDetailsModelType> = source.details ?? {};
     const details = omitDeep(rawDetails, ['__typename']) as Pick<
       ExternalLayerDetailsModelType,
-      'protocol' | 'url' | 'extras'
+      'protocol' | 'name' | 'url' | 'extras'
     >;
-    const { protocol, url, extras } = details;
+    const { protocol, name, url, extras } = details;
     const rest = (extras ?? {}) as Record<string, unknown>;
 
     if (protocol === LinkType.XYZ) {

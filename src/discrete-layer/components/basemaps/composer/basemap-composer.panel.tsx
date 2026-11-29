@@ -30,7 +30,6 @@ import { useStore } from '../../../models/RootStore';
 import { SourceType } from '../../../models/SourceTypeEnum';
 import { useMapViewer } from '../../map-container/cesium-map-viewer.bridge';
 import type { BasemapsPanelProps } from '../basemaps-router';
-import { addBasemapLayerToMap } from '../basemap-map-layers.utils';
 import { ComposerLayer, useBasemapManager } from './basemap-composition.hook';
 
 import './basemap-composer.panel.css';
@@ -54,9 +53,9 @@ const clampPercent = (value: number): number => Math.min(100, Math.max(0, Math.r
 const BasemapThumbnail: React.FC<{
   mapViewer: CesiumViewer;
   thumbnailBlob?: Blob;
-  savedThumbnailUrl?: string;
+  defaultUrl?: string;
   onCaptured: (blob: Blob) => void;
-}> = ({ mapViewer, thumbnailBlob, savedThumbnailUrl, onCaptured }) => {
+}> = ({ mapViewer, thumbnailBlob, defaultUrl, onCaptured }) => {
   const [thumbnailUrl, setThumbnailUrl] = useState<string>();
 
   useEffect(() => {
@@ -75,10 +74,7 @@ const BasemapThumbnail: React.FC<{
     onCaptured,
   });
   return (
-    <ThumbnailCapture
-      thumbnailUrl={thumbnailUrl ?? (savedThumbnailUrl || undefined)}
-      capture={capture}
-    />
+    <ThumbnailCapture thumbnailUrl={thumbnailUrl ?? (defaultUrl || undefined)} capture={capture} />
   );
 };
 
@@ -107,15 +103,7 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
     }, [basemapsStore, basemapId]);
 
     const initialBasemapLayers = (): void => {
-      const layersManager = mapViewer?.layersManager;
-      const composerId = basemapsStore.composingBasemapId;
-      if (layersManager === undefined || composerId === undefined) {
-        return;
-      }
-      (originalBasemap?.layers ?? []).forEach((basemapLayer) => {
-        addBasemapLayerToMap(layersManager, basemapLayer, { composerId });
-      });
-      basemapManager.refreshLayers();
+      basemapManager.addBasemapLayers(originalBasemap?.layers ?? []);
     };
 
     useEffect(() => {
@@ -302,7 +290,7 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
           <BasemapThumbnail
             mapViewer={mapViewer}
             thumbnailBlob={thumbnailBlob}
-            savedThumbnailUrl={originalBasemap?.thumbnail?.url}
+            defaultUrl={originalBasemap?.thumbnail?.url}
             onCaptured={setThumbnailBlob}
           />
         )}
