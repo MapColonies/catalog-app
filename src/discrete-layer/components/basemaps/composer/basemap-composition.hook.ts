@@ -3,12 +3,9 @@ import { cloneDeep } from 'lodash';
 import { v4 as uuidv4 } from 'uuid';
 import type { ICesiumImageryLayer } from '@map-colonies/react-components';
 import { Domain } from '../../../../common/models/domain';
-import { BasemapLayerModelType } from '../../../models/BasemapLayerModel';
 import { BasemapLayerInput } from '../../../models/RootStore.base';
 import { CapabilityModelType } from '../../../models/CapabilityModel';
-import { CatalogResourceSourceModelType } from '../../../models/CatalogResourceSourceModel';
 import { ExternalLayerDetailsModelType } from '../../../models/ExternalLayerDetailsModel';
-import { ExternalLayerSourceModelType } from '../../../models/ExternalLayerSourceModel';
 import { LayerRasterRecordModelType } from '../../../models/LayerRasterRecordModel';
 import { LayerMetadataMixedUnion } from '../../../models/LayerMetadataMixedModelSelector';
 import { RecordType } from '../../../models/RecordTypeEnum';
@@ -18,6 +15,9 @@ import { SourceType } from '../../../models/SourceTypeEnum';
 import { getLayerLink } from '../../helpers/layersUtils';
 import {
   addBasemapLayerToMap,
+  BasemapLayerProps,
+  CatalogResourceSourceProps,
+  ExternalLayerSourceProps,
   COMPOSER_META_KEY,
   ComposerLayerSource,
   IComposerMeta,
@@ -86,12 +86,11 @@ const getLayersCapabilities = async (
 const toBasemapCatalogLayerSource = (
   layer: LayerMetadataMixedUnion,
   capabilities: CapabilityModelType[]
-): Partial<CatalogResourceSourceModelType> | undefined => {
+): CatalogResourceSourceProps | undefined => {
   switch (layer.type) {
     case RecordType.RECORD_RASTER: {
       const rasterLayer = layer as LayerRasterRecordModelType;
       return {
-        __typename: 'CatalogResourceSource',
         type: SourceType.CATALOG_RESOURCE,
         domain: Domain.RASTER,
         status: ResourceResolutionStatus.RESOLVED,
@@ -113,27 +112,31 @@ const toBasemapCatalogLayerSource = (
 
 const toExternalLayerSource = (
   details: ExternalLayerDetailsModelType
-): Partial<ExternalLayerSourceModelType> => {
+): ExternalLayerSourceProps => {
   return {
-    __typename: 'ExternalLayerSource',
     type: SourceType.EXTERNAL,
     status: ResourceResolutionStatus.RESOLVED,
     details,
   };
 };
 
-// A new layer on top of the others: `order` is the number of layers on the map.
 const toBasemapLayer = (
-  source: Partial<CatalogResourceSourceModelType | ExternalLayerSourceModelType>,
+  source: CatalogResourceSourceProps | ExternalLayerSourceProps,
   order: number | undefined
-): BasemapLayerModelType => {
-  return { id: uuidv4(), order, opacity: 1, source } as unknown as BasemapLayerModelType;
+): BasemapLayerProps => {
+  return {
+    id: uuidv4(),
+    order,
+    opacity: 1,
+    shouldBeUsedInModelDraping: false,
+    source,
+  };
 };
 
 export const useBasemapManager = (): {
   layers: ComposerLayer[];
   refreshLayers: () => void;
-  addBasemapLayers: (basemapLayers: BasemapLayerModelType[]) => void;
+  addBasemapLayers: (basemapLayers: BasemapLayerProps[]) => void;
   addCatalogLayers: (layers: LayerMetadataMixedUnion[]) => Promise<void>;
   addExternalLayers: (layers: ExternalLayerDetailsModelType[]) => void;
   removeLayer: (layerId: string) => void;
@@ -163,7 +166,7 @@ export const useBasemapManager = (): {
 
   // Adds the layers as they are (their `order` is kept), then refreshes the layers once.
   const addBasemapLayers = useCallback(
-    (basemapLayers: BasemapLayerModelType[]): void => {
+    (basemapLayers: BasemapLayerProps[]): void => {
       if (layersManager === undefined || composingBasemapId === undefined) {
         return;
       }
@@ -185,7 +188,7 @@ export const useBasemapManager = (): {
         .map((layer) => {
           return toBasemapCatalogLayerSource(layer, capabilities);
         })
-        .filter((source): source is Partial<CatalogResourceSourceModelType> => {
+        .filter((source): source is CatalogResourceSourceProps => {
           return source !== undefined;
         });
       // the layers are not on the map yet, so each one is placed above the previous one

@@ -1,5 +1,9 @@
 import type { CesiumViewer, ICesiumImageryLayer } from '@map-colonies/react-components';
-import { BasemapLayerModelType } from '../../models/BasemapLayerModel';
+import { ModelInstanceTypeProps } from 'mobx-state-tree';
+import { CatalogResourceSourceModelType } from '../../models/CatalogResourceSourceModel';
+import { CatalogResourceSourceModelBase } from '../../models/CatalogResourceSourceModel.base';
+import { ExternalLayerSourceModelBase } from '../../models/ExternalLayerSourceModel.base';
+import { BasemapLayerModelBase } from '../../models/BasemapLayerModel.base';
 import { BasemapLayerInput } from '../../models/RootStore.base';
 import {
   BasemapLayerSource,
@@ -11,6 +15,22 @@ import {
 // manager treats any layer carrying it as a base map layer (excluded from order events, removed by
 // `removeBaseMapLayers`, ...), which composer layers must not be.
 export const COMPOSER_META_KEY = 'basemapComposer';
+
+export type BasemapLayerProps = Omit<
+  ModelInstanceTypeProps<typeof BasemapLayerModelBase.properties>,
+  '__typename'
+>;
+
+export type CatalogResourceSourceProps = Omit<
+  ModelInstanceTypeProps<typeof CatalogResourceSourceModelBase.properties>,
+  '__typename'
+> &
+  Pick<CatalogResourceSourceModelType, 'layer'>;
+
+export type ExternalLayerSourceProps = Omit<
+  ModelInstanceTypeProps<typeof ExternalLayerSourceModelBase.properties>,
+  '__typename'
+>;
 
 export type LayersManager = NonNullable<CesiumViewer['layersManager']>;
 
@@ -37,7 +57,7 @@ const toLayerSource = (source: BasemapLayerSource | undefined): ComposerLayerSou
 const buildLayerMetadata = (
   composerId: string,
   rasterLayerId: string,
-  basemapLayer: BasemapLayerModelType
+  basemapLayer: BasemapLayerProps
 ): Record<string, unknown> => {
   return {
     id: rasterLayerId,
@@ -65,7 +85,7 @@ export interface IAddBasemapLayerOptions {
  */
 export const addBasemapLayerToMap = (
   layersManager: LayersManager,
-  basemapLayer: BasemapLayerModelType,
+  basemapLayer: BasemapLayerProps,
   { composerId, parentBaseMapId = '' }: IAddBasemapLayerOptions = {}
 ): string | undefined => {
   const rasterLayer = buildRasterLayerFromBasemapLayer(basemapLayer);
