@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { observer } from 'mobx-react';
 import { useFormik } from 'formik';
 import { useIntl } from 'react-intl';
@@ -17,6 +17,7 @@ import {
   GridComponent,
   GridComponentOptions,
   GridRowDragEndEvent,
+  GridRowDragLeaveEvent,
 } from '../../../../common/components/grid';
 import {
   THUMBNAIL_128_DIMENSIONS,
@@ -144,98 +145,115 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
       },
     });
 
-    const rowData: LayerRow[] = basemapManager.layers.map((layer: ComposerLayer) => ({
-      id: layer.id,
-      name: layer.name,
-      source: intl.formatMessage({
-        id: layer.isUnresolved ? UNRESOLVED_LABEL_ID : SOURCE_TYPE_LABEL_IDS[layer.sourceType],
-      }),
-      opacity: Math.round(layer.opacity * 100),
-      isUnresolved: layer.isUnresolved,
-    }));
+    // The grid gets new options, columns or rows on every change, which cancels a row drag in progress,
+    // so they must keep their identity between renders that do not change the layers.
+    const rowData = useMemo((): LayerRow[] => {
+      return basemapManager.layers.map((layer: ComposerLayer) => {
+        return {
+          id: layer.id,
+          name: layer.name,
+          source: intl.formatMessage({
+            id: layer.isUnresolved ? UNRESOLVED_LABEL_ID : SOURCE_TYPE_LABEL_IDS[layer.sourceType],
+          }),
+          opacity: Math.round(layer.opacity * 100),
+          isUnresolved: layer.isUnresolved,
+        };
+      });
+    }, [basemapManager.layers, intl]);
 
-    const columnDefs: ColDef<LayerRow>[] = [
-      {
-        rowDrag: true,
-        width: 50,
-        maxWidth: 50,
-        sortable: false,
-        resizable: false,
-      },
-      {
-        field: 'name',
-        headerName: intl.formatMessage({ id: 'basemap.composer.layers.name' }),
-        headerTooltip: intl.formatMessage({ id: 'basemap.composer.layers.name' }),
-        flex: 1,
-      },
-      {
-        field: 'source',
-        headerName: intl.formatMessage({ id: 'basemap.composer.layers.source' }),
-        width: 90,
-        headerTooltip: intl.formatMessage({ id: 'basemap.composer.layers.source' }),
-      },
-      {
-        field: 'opacity',
-        headerName: intl.formatMessage({ id: 'basemap.composer.layers.opacity' }),
-        width: 90,
-        headerTooltip: intl.formatMessage({ id: 'basemap.composer.layers.opacity' }),
-        editable: true,
-        cellEditor: 'agNumberCellEditor',
-        cellEditorParams: { min: 0, max: 100, precision: 0 },
-        valueFormatter: ({ value }): string => `${String(value)}%`,
-        valueSetter: ({ data, newValue }: ValueSetterParams<LayerRow>): boolean => {
-          const percent = Number(newValue);
-          if (!Number.isNaN(percent)) {
-            compositionRef.current.setOpacity(data.id, clampPercent(percent) / 100);
-          }
-          // rows are re-read from the map; the grid must not mutate its own copy
-          return false;
+    const columnDefs = useMemo((): ColDef<LayerRow>[] => {
+      return [
+        {
+          rowDrag: true,
+          width: 50,
+          maxWidth: 50,
+          sortable: false,
+          resizable: false,
         },
-      },
-      {
-        width: 50,
-        cellRenderer: ({ data }: ICellRendererParams<LayerRow>): React.ReactElement => (
-          <IconButton
-            className="mc-icon-Delete"
-            title={intl.formatMessage({ id: 'basemap.composer.layers.remove' })}
-            onClick={(): void => {
-              if (data) {
-                compositionRef.current.removeLayer(data.id);
-              }
-            }}
-          />
-        ),
-      },
-    ];
+        {
+          field: 'name',
+          headerName: intl.formatMessage({ id: 'basemap.composer.layers.name' }),
+          headerTooltip: intl.formatMessage({ id: 'basemap.composer.layers.name' }),
+          flex: 1,
+        },
+        {
+          field: 'source',
+          headerName: intl.formatMessage({ id: 'basemap.composer.layers.source' }),
+          width: 90,
+          headerTooltip: intl.formatMessage({ id: 'basemap.composer.layers.source' }),
+        },
+        {
+          field: 'opacity',
+          headerName: intl.formatMessage({ id: 'basemap.composer.layers.opacity' }),
+          width: 90,
+          headerTooltip: intl.formatMessage({ id: 'basemap.composer.layers.opacity' }),
+          editable: true,
+          cellEditor: 'agNumberCellEditor',
+          cellEditorParams: { min: 0, max: 100, precision: 0 },
+          valueFormatter: ({ value }): string => `${String(value)}%`,
+          valueSetter: ({ data, newValue }: ValueSetterParams<LayerRow>): boolean => {
+            const percent = Number(newValue);
+            if (!Number.isNaN(percent)) {
+              compositionRef.current.setOpacity(data.id, clampPercent(percent) / 100);
+            }
+            // rows are re-read from the map; the grid must not mutate its own copy
+            return false;
+          },
+        },
+        {
+          width: 50,
+          cellRenderer: ({ data }: ICellRendererParams<LayerRow>): React.ReactElement => (
+            <IconButton
+              className="mc-icon-Delete"
+              title={intl.formatMessage({ id: 'basemap.composer.layers.remove' })}
+              onClick={(): void => {
+                if (data) {
+                  compositionRef.current.removeLayer(data.id);
+                }
+              }}
+            />
+          ),
+        },
+      ];
+    }, [intl]);
 
-    const gridOptions: GridComponentOptions = {
-      enableRtl: isRtl(CONFIG.I18N.DEFAULT_LANGUAGE),
-      domLayout: 'autoHeight',
-      headerHeight: 28,
-      rowHeight: 40,
-      rowDragManaged: true,
-      rowDragText: (params) => {
-        return params.rowNode?.data?.name ?? '';
-      },
-      suppressMovableColumns: true,
-      suppressCellFocus: true,
-      defaultColDef: {
-        sortable: false,
-        filter: false,
-        resizable: false,
-        suppressHeaderMenuButton: true,
-      },
-      rowClassRules: {
-        basemapLayerUnresolved: ({ data }): boolean => (data as LayerRow).isUnresolved,
-      },
-      getRowId: ({ data }): string => (data as LayerRow).id,
-      columnDefs,
-      onRowDragEnd: ({ node, overIndex }: GridRowDragEndEvent): void => {
-        if (node.data !== undefined && overIndex >= 0) {
-          compositionRef.current.moveLayer(node.data.id, overIndex);
-        }
-      },
+    const syncLayersOrder = ({ api }: GridRowDragEndEvent | GridRowDragLeaveEvent): void => {
+      const layerIds: string[] = [];
+      api.forEachNode((node) => {
+        layerIds.push((node.data as LayerRow).id);
+      });
+      compositionRef.current.setLayersOrder(layerIds);
     };
+
+    const gridOptions = useMemo((): GridComponentOptions => {
+      return {
+        enableRtl: isRtl(CONFIG.I18N.DEFAULT_LANGUAGE),
+        domLayout: 'autoHeight',
+        headerHeight: 28,
+        rowHeight: 40,
+        rowDragManaged: true,
+        rowDragText: (params) => {
+          return params.rowNode?.data?.name ?? '';
+        },
+        suppressMovableColumns: true,
+        suppressCellFocus: true,
+        defaultColDef: {
+          sortable: false,
+          filter: false,
+          resizable: false,
+          suppressHeaderMenuButton: true,
+        },
+        rowClassRules: {
+          basemapLayerUnresolved: ({ data }): boolean => (data as LayerRow).isUnresolved,
+        },
+        getRowId: ({ data }): string => (data as LayerRow).id,
+        columnDefs,
+        onRowDragEnd: syncLayersOrder,
+        // Releasing the row outside the grid fires no `rowDragEnd`, only this, and the grid keeps the row
+        // where it moved to, so the map takes the order the grid ended up with.
+        onRowDragLeave: syncLayersOrder,
+      };
+    }, [columnDefs]);
 
     if (basemapsStore.composingBasemapId === undefined) {
       return null;

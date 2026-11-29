@@ -6,6 +6,7 @@ import { Domain } from '../../../../common/models/domain';
 import { BasemapLayerModelType } from '../../../models/BasemapLayerModel';
 import { BasemapLayerInput } from '../../../models/RootStore.base';
 import { CapabilityModelType } from '../../../models/CapabilityModel';
+import { ExternalLayerDetailsModelType } from '../../../models/ExternalLayerDetailsModel';
 import { LayerRasterRecordModelType } from '../../../models/LayerRasterRecordModel';
 import { LayerMetadataMixedUnion } from '../../../models/LayerMetadataMixedModelSelector';
 import { RecordType } from '../../../models/RecordTypeEnum';
@@ -21,6 +22,9 @@ import {
   LayersManager,
 } from '../basemap-map-layers.utils';
 import { useMapViewer } from '../../map-container/cesium-map-viewer.bridge';
+
+// What an external layer needs to be added: its protocol, display name and url, and the rest of its options as they are.
+export type ExternalLayerOptions = ExternalLayerDetailsModelType & Record<string, unknown>;
 
 export interface ComposerLayer {
   id: string;
@@ -68,10 +72,11 @@ const toComposerLayer = (layer: ICesiumImageryLayer): ComposerLayer => {
 export const useBasemapManager = (): {
   layers: ComposerLayer[];
   refreshLayers: () => void;
-  addLayers: (layers: LayerMetadataMixedUnion[]) => Promise<void>;
+  addCatalogLayers: (layers: LayerMetadataMixedUnion[]) => Promise<void>;
+  addExternalLayers: (layers: ExternalLayerOptions[]) => void;
   removeLayer: (layerId: string) => void;
   setOpacity: (layerId: string, opacity: number) => void;
-  moveLayer: (layerId: string, toIndex: number) => void;
+  setLayersOrder: (layerIds: string[]) => void;
   buildInput: () => BasemapLayerInput[];
   clear: () => void;
 } => {
@@ -90,18 +95,31 @@ export const useBasemapManager = (): {
     refreshLayers();
   }, [refreshLayers]);
 
-  const addLayers = useCallback(
+  // Adds the sources on top of the composer layers, one new basemap layer for each.
+  const addSourcesToMap = useCallback(
+    (sources: unknown[]): void => {
+      if (layersManager === undefined || composingBasemapId === undefined) {
+        return;
+      }
+      sources.forEach((source) => {
+        const basemapLayer = {
+          id: uuidv4(),
+          order: layersManager.layerList.length,
+          opacity: 1,
+          source,
+        } as unknown as BasemapLayerModelType;
+        addBasemapLayerToMap(layersManager, basemapLayer, { composerId: composingBasemapId });
+      });
+      refreshLayers();
+    },
+    [layersManager, composingBasemapId, refreshLayers]
+  );
+
+  const addCatalogLayers = useCallback(
     async (layers: LayerMetadataMixedUnion[]): Promise<void> => {
       const rasterLayers = layers.filter((layer) => {
         return layer.type === RecordType.RECORD_RASTER;
       }) as LayerRasterRecordModelType[];
-      if (
-        layersManager === undefined ||
-        mapViewer === undefined ||
-        composingBasemapId === undefined
-      ) {
-        return;
-      }
       if (rasterLayers.length === 0) {
         return;
       }
@@ -115,12 +133,9 @@ export const useBasemapManager = (): {
       } catch (error) {
         console.error(error);
       }
-      rasterLayers.forEach((layer) => {
-        const basemapLayer = {
-          id: uuidv4(),
-          order: mapViewer.layersManager?.layerList.length,
-          opacity: 1,
-          source: {
+      addSourcesToMap(
+        rasterLayers.map((layer) => {
+          return {
             __typename: 'CatalogResourceSource',
             type: SourceType.CATALOG_RESOURCE,
             domain: Domain.RASTER,
@@ -134,13 +149,27 @@ export const useBasemapManager = (): {
                 return capability.id === getLayerLink(layer)?.name;
               }) ?? null,
             layer: JSON.parse(JSON.stringify(layer)) as LayerRasterRecordModelType,
-          },
-        } as unknown as BasemapLayerModelType;
-        addBasemapLayerToMap(layersManager, basemapLayer, { composerId: composingBasemapId });
-      });
-      refreshLayers();
+          };
+        })
+      );
     },
-    [layersManager, mapViewer, composingBasemapId, store.catalogTreeStore, refreshLayers]
+    [store.catalogTreeStore, addSourcesToMap]
+  );
+
+  const addExternalLayers = useCallback(
+    (layers: ExternalLayerOptions[]): void => {
+      addSourcesToMap(
+        layers.map((details) => {
+          return {
+            __typename: 'ExternalLayerSource',
+            type: SourceType.EXTERNAL,
+            status: ResourceResolutionStatus.RESOLVED,
+            details,
+          };
+        })
+      );
+    },
+    [addSourcesToMap]
   );
 
   const removeLayer = useCallback(
@@ -155,22 +184,17 @@ export const useBasemapManager = (): {
     (layerId: string, opacity: number): void => {
       layersManager?.setLayerOpacity(layerId, opacity);
       refreshLayers();
+      // [A, B]
+      // [X, A, B, Y, W]
+      // [X, B, Y, W, A]
+      // [X, Y, W, A, B]
     },
     [layersManager, refreshLayers]
   );
 
-  // `toIndex` is a position in the composer layers list, bottom to top.
-  const moveLayer = (layerId: string, toIndex: number): void => {
-    const orderedIds = getComposerLayers(layersManager, composingBasemapId).map((layer) => {
-      return layer.meta?.id as string;
-    });
-    const fromIndex = orderedIds.indexOf(layerId);
-    if (fromIndex < 0 || fromIndex === toIndex) {
-      return;
-    }
-    orderedIds.splice(fromIndex, 1);
-    orderedIds.splice(toIndex, 0, layerId);
-    layersManager?.setLayersOrder(orderedIds);
+  // `layerIds` are the composer layers ordered bottom to top.
+  const setLayersOrder = (layerIds: string[]): void => {
+    layersManager?.setLayersOrder(layerIds);
     refreshLayers();
   };
 
@@ -196,10 +220,11 @@ export const useBasemapManager = (): {
   return {
     layers,
     refreshLayers,
-    addLayers,
+    addCatalogLayers,
+    addExternalLayers,
     removeLayer,
     setOpacity,
-    moveLayer,
+    setLayersOrder,
     buildInput,
     clear,
   };

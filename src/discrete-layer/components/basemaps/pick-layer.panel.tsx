@@ -26,7 +26,7 @@ interface PickLayerPanelProps {
 export const PickLayerPanel: React.FC<PickLayerPanelProps> = observer(
   ({ actionSelector, existingLayers, onClose }) => {
     const store = useStore();
-    const { addLayers } = useBasemapManager();
+    const { addCatalogLayers } = useBasemapManager();
 
     const filteredCatalogRoots: TreeRootSection[] = useMemo(
       () =>
@@ -58,7 +58,7 @@ export const PickLayerPanel: React.FC<PickLayerPanelProps> = observer(
             catalogsToFetch={CATALOGS_TO_FETCH}
             treeRootSections={filteredCatalogRoots}
             disableLayerPredicate={isLayerDisabled}
-            handleSelection={(items): void => void addLayers(items)}
+            handleSelection={(items): void => void addCatalogLayers(items)}
             onClose={onClose}
           />
         )}
