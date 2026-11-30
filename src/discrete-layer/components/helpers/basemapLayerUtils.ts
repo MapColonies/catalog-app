@@ -47,10 +47,10 @@ export const buildRasterLayerFromBasemapLayer = (
   const shouldBeUsedInModelDraping = basemapLayer.shouldBeUsedInModelDraping ?? undefined;
 
   if (isExternalSource(source)) {
-    // `name` is only a display name and `matrixSet` the legacy name of `tileMatrixSetID`, the rest are the layer options as they are.
-    // Provider-specific WMTS/XYZ option fields (`matrixSet`, `layer`, `style`, `format`, `credit`, ...) that aren't part of the fixed
-    // `protocol`/`name`/`url` fields live under `details.extras`. `details`/`extras` can themselves carry a `__typename` (and so could
-    // any of those extra fields, were they ever objects), so strip recursively before it's spread into `options`.
+    // `name` is only a display name and `url` the service URL. The provider-specific option fields (`layer`, `style`, `format`,
+    // `tileMatrixSetID`, `credit`, ... - named as in the `@map-colonies/react-components` options schemas) live under
+    // `details.extras`. `details`/`extras` can themselves carry a `__typename` (and so could any of those extra fields, were they
+    // ever objects), so strip recursively before it's spread into `options`.
     const rawDetails: Partial<ExternalLayerDetailsModelType> = source.details ?? {};
     const details = omitDeep(rawDetails, ['__typename']) as Pick<
       ExternalLayerDetailsModelType,
@@ -86,7 +86,7 @@ export const buildRasterLayerFromBasemapLayer = (
         noAuth: true,
         options: {
           ...rest,
-          url: rest.url as string,
+          url: url as string,
           layer: rest.layer as string,
           style: (rest.style as string | undefined) ?? 'default',
           format: (rest.format as string | undefined) ?? 'image/png',
@@ -112,12 +112,15 @@ export const buildRasterLayerFromBasemapLayer = (
   });
 };
 
+const withTokenParam = (url: string): string =>
+  url.startsWith('data:') ? url : `${url}${getTokenParam()}`;
+
 /** The only place `IBaseMaps` is built: it is the shape the Cesium/OL map components take, the app itself works with `BasemapModelType`. */
 export const toIBaseMaps = (basemaps: BasemapModelType[] | undefined): IBaseMaps => ({
   maps: (basemaps ?? []).map((basemap) => ({
     id: basemap.id,
     title: basemap.name,
-    thumbnail: basemap.thumbnail?.url ? `${basemap.thumbnail.url}${getTokenParam()}` : undefined,
+    thumbnail: basemap.thumbnail?.url ? withTokenParam(basemap.thumbnail.url) : undefined,
     isCurrent: basemap.isCurrent,
     isForPreview: basemap.isForPreview,
     baseRasterLayers: (basemap.layers ?? [])
