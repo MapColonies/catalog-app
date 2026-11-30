@@ -18,13 +18,9 @@ import { ResourceResolutionStatus } from '../../../models/ResourceResolutionStat
 import { useStore } from '../../../models/RootStore';
 import { SourceType } from '../../../models/SourceTypeEnum';
 import { getLayerLink } from '../../helpers/layersUtils';
-import {
-  addBasemapLayerToMap,
-  COMPOSER_META_KEY,
-  IComposerMeta,
-  LayersManager,
-} from '../basemap-map-layers.utils';
+import { COMPOSER_META_KEY, IComposerMeta, LayersManager } from '../basemap-map-layers.utils';
 import { useMapViewer } from '../../map-container/cesium-map-viewer.bridge';
+import { useBasemapMapLayers } from '../basemap-map-layers.hook';
 
 export interface ComposerLayer {
   id: string;
@@ -145,6 +141,7 @@ export const useBasemapManager = (): {
 } => {
   const store = useStore();
   const mapViewer = useMapViewer();
+  const { addLayers, removeLayer: removeLayerFromMap } = useBasemapMapLayers();
   const layersManager = mapViewer?.layersManager;
   const composingBasemapId = store.basemapsStore.composingBasemapId;
   const mode = store.basemapsStore.composingBasemap === undefined ? Mode.NEW : Mode.EDIT;
@@ -165,15 +162,13 @@ export const useBasemapManager = (): {
 
   const addBasemapLayersToMap = useCallback(
     (basemapLayers: BasemapLayerProps[]): void => {
-      if (layersManager === undefined || composingBasemapId === undefined) {
+      if (composingBasemapId === undefined) {
         return;
       }
-      basemapLayers.forEach((basemapLayer) => {
-        addBasemapLayerToMap(layersManager, basemapLayer, mode, undefined);
-      });
+      addLayers(basemapLayers, mode);
       refreshLayers();
     },
-    [layersManager, composingBasemapId, mode, refreshLayers]
+    [composingBasemapId, mode, addLayers, refreshLayers]
   );
 
   const addBasemap = useCallback(
@@ -219,10 +214,10 @@ export const useBasemapManager = (): {
 
   const removeLayer = useCallback(
     (layerId: string): void => {
-      layersManager?.removeLayer(layerId);
+      removeLayerFromMap(layerId);
       refreshLayers();
     },
-    [layersManager, refreshLayers]
+    [removeLayerFromMap, refreshLayers]
   );
 
   const setOpacity = useCallback(
@@ -259,10 +254,10 @@ export const useBasemapManager = (): {
 
   const clear = useCallback((): void => {
     getComposerLayers(layersManager).forEach((layer) => {
-      layersManager?.removeLayer(layer.meta?.id as string);
+      removeLayerFromMap(layer.meta?.id as string);
     });
     refreshLayers();
-  }, [layersManager, composingBasemapId, refreshLayers]);
+  }, [layersManager, removeLayerFromMap, refreshLayers]);
 
   return {
     layers,

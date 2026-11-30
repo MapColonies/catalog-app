@@ -64,7 +64,6 @@ import { ManageLinksDialog } from '../components/layer-details/links-management/
 import { EntityRasterDialog } from '../components/layer-details/raster/entity.raster.dialog';
 import { LayersResults } from '../components/layers-results/layers-results';
 import { ActionsContextMenu } from '../components/map-container/contextMenus/actions.context-menu';
-import { BasemapViewer } from '../components/basemaps/basemap-viewer';
 import { BBoxCorners } from '../components/map-container/bbox.dialog';
 import ActionsMenuDimensionsContext from '../components/map-container/contextMenus/contexts/actionsMenuDimensionsContext';
 import { ExtentUpdater } from '../components/map-container/extent-updater';
@@ -364,7 +363,6 @@ const DiscreteLayerView: React.FC = observer(() => {
       <>
         <MapActionResolver />
         <SelectedLayersContainer />
-        <BasemapViewer />
         <MapViewerBridge />
         <HighlightedLayer />
         <LayersFootprints />
