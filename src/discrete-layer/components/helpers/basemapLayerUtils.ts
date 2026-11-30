@@ -11,7 +11,7 @@ import { ResourceResolutionStatus } from '../../models/ResourceResolutionStatusE
 import { buildRasterLayerFromRecord, getLinksArrWithTokens, getTokenParam } from './layersUtils';
 import { WmtsOptionsInput, XyzOptionsInput } from '@map-colonies/react-components/dist/schemas';
 import { omitDeep } from '../../../common/helpers/object';
-import { BasemapLayerProps } from '../basemaps/basemap-map-layers.utils';
+import { BasemapLayerProps } from '../../models/BasemapLayerModelBase.props';
 
 const UNRESOLVED_PLACEHOLDER_URL = 'about:blank?{z}/{x}/{y}';
 

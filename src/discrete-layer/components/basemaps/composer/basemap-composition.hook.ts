@@ -5,6 +5,9 @@ import type { ICesiumImageryLayer } from '@map-colonies/react-components';
 import { Domain } from '../../../../common/models/domain';
 import { Mode } from '../../../../common/models/mode.enum';
 import { BasemapModelType } from '../../../models/BasemapModel';
+import { BasemapLayerProps } from '../../../models/BasemapLayerModelBase.props';
+import { CatalogResourceSourceProps } from '../../../models/CatalogResourceSourceModelBase.props';
+import { ExternalLayerSourceProps } from '../../../models/ExternalLayerSourceModelBase.props';
 import { BasemapLayerInput, BasemapLayerSourceInput } from '../../../models/RootStore.base';
 import { CapabilityModelType } from '../../../models/CapabilityModel';
 import { ExternalLayerDetailsModelType } from '../../../models/ExternalLayerDetailsModel';
@@ -17,9 +20,6 @@ import { SourceType } from '../../../models/SourceTypeEnum';
 import { getLayerLink } from '../../helpers/layersUtils';
 import {
   addBasemapLayerToMap,
-  BasemapLayerProps,
-  CatalogResourceSourceProps,
-  ExternalLayerSourceProps,
   COMPOSER_META_KEY,
   IComposerMeta,
   LayersManager,
