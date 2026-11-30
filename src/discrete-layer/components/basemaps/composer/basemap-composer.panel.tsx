@@ -34,14 +34,6 @@ import { ComposerLayer, useBasemapManager } from './basemap-composition.hook';
 
 import './basemap-composer.panel.css';
 
-interface LayerRow {
-  id: string;
-  name: string;
-  source: string;
-  opacity: number;
-  isUnresolved: boolean;
-}
-
 const SOURCE_TYPE_LABEL_IDS: Record<SourceType, string> = {
   [SourceType.CATALOG_RESOURCE]: 'basemap.composer.layers.source.catalog-resolved',
   [SourceType.EXTERNAL]: 'basemap.composer.layers.source.external',
@@ -135,21 +127,7 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
 
     // The grid gets new options, columns or rows on every change, which cancels a row drag in progress,
     // so they must keep their identity between renders that do not change the layers.
-    const rowData = useMemo((): LayerRow[] => {
-      return basemapManager.layers.map((layer: ComposerLayer) => {
-        return {
-          id: layer.id,
-          name: layer.name,
-          source: intl.formatMessage({
-            id: layer.isUnresolved ? UNRESOLVED_LABEL_ID : SOURCE_TYPE_LABEL_IDS[layer.sourceType],
-          }),
-          opacity: Math.round(layer.opacity * 100),
-          isUnresolved: layer.isUnresolved,
-        };
-      });
-    }, [basemapManager.layers, intl]);
-
-    const columnDefs = useMemo((): ColDef<LayerRow>[] => {
+    const columnDefs = useMemo((): ColDef<ComposerLayer>[] => {
       return [
         {
           rowDrag: true,
@@ -165,13 +143,19 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
           flex: 1,
         },
         {
-          field: 'source',
+          valueGetter: ({ data }): string => {
+            return intl.formatMessage({
+              id: data?.isUnresolved
+                ? UNRESOLVED_LABEL_ID
+                : SOURCE_TYPE_LABEL_IDS[data?.sourceType as SourceType],
+            });
+          },
           headerName: intl.formatMessage({ id: 'basemap.composer.layers.source' }),
           width: 90,
           headerTooltip: intl.formatMessage({ id: 'basemap.composer.layers.source' }),
         },
         {
-          field: 'opacity',
+          valueGetter: ({ data }): number => Math.round((data?.opacity ?? 0) * 100),
           headerName: intl.formatMessage({ id: 'basemap.composer.layers.opacity' }),
           width: 90,
           headerTooltip: intl.formatMessage({ id: 'basemap.composer.layers.opacity' }),
@@ -179,7 +163,7 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
           cellEditor: 'agNumberCellEditor',
           cellEditorParams: { min: 0, max: 100, precision: 0 },
           valueFormatter: ({ value }): string => `${String(value)}%`,
-          valueSetter: ({ data, newValue }: ValueSetterParams<LayerRow>): boolean => {
+          valueSetter: ({ data, newValue }: ValueSetterParams<ComposerLayer>): boolean => {
             const percent = Number(newValue);
             if (!Number.isNaN(percent)) {
               compositionRef.current.setOpacity(data.id, clampPercent(percent) / 100);
@@ -190,7 +174,7 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
         },
         {
           width: 50,
-          cellRenderer: ({ data }: ICellRendererParams<LayerRow>): React.ReactElement => (
+          cellRenderer: ({ data }: ICellRendererParams<ComposerLayer>): React.ReactElement => (
             <IconButton
               className="mc-icon-Delete"
               title={intl.formatMessage({ id: 'basemap.composer.layers.remove' })}
@@ -208,7 +192,7 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
     const syncLayersOrder = ({ api }: GridRowDragEndEvent | GridRowDragLeaveEvent): void => {
       const layerIds: string[] = [];
       api.forEachNode((node) => {
-        layerIds.push((node.data as LayerRow).id);
+        layerIds.push((node.data as ComposerLayer).id);
       });
       compositionRef.current.setLayersOrder(layerIds);
     };
@@ -232,9 +216,9 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
           suppressHeaderMenuButton: true,
         },
         rowClassRules: {
-          basemapLayerUnresolved: ({ data }): boolean => (data as LayerRow).isUnresolved,
+          basemapLayerUnresolved: ({ data }): boolean => (data as ComposerLayer).isUnresolved,
         },
-        getRowId: ({ data }): string => (data as LayerRow).id,
+        getRowId: ({ data }): string => (data as ComposerLayer).id,
         columnDefs,
         onRowDragEnd: syncLayersOrder,
         // Releasing the row outside the grid fires no `rowDragEnd`, only this, and the grid keeps the row
@@ -257,7 +241,11 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
           onChange={formik.handleChange}
         />
 
-        <GridComponent gridOptions={gridOptions} rowData={rowData} style={{ width: '100%' }} />
+        <GridComponent
+          gridOptions={gridOptions}
+          rowData={basemapManager.layers}
+          style={{ width: '100%' }}
+        />
 
         <Select
           id="basemap-action-selector"

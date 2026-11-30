@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef } from 'react';
 import { observer } from 'mobx-react';
+import { Mode } from '../../../common/models/mode.enum';
 import { BasemapModelType } from '../../models/BasemapModel';
 import { useStore } from '../../models/RootStore';
 import { useMapViewer } from '../map-container/cesium-map-viewer.bridge';
@@ -24,13 +25,11 @@ const useBasemapMapLayers = (): {
     (basemap: BasemapModelType | undefined): void => {
       remove();
       const layersManager = mapViewer?.layersManager;
-      if (layersManager === undefined) {
+      if (layersManager === undefined || basemap === undefined) {
         return;
       }
-      (basemap?.layers ?? []).forEach((basemapLayer) => {
-        const layerId = addBasemapLayerToMap(layersManager, basemapLayer, {
-          parentBaseMapId: basemap?.id,
-        });
+      (basemap.layers ?? []).forEach((basemapLayer) => {
+        const layerId = addBasemapLayerToMap(layersManager, basemapLayer, Mode.VIEW, basemap.id);
         if (layerId !== undefined) {
           addedLayerIds.current.push(layerId);
         }

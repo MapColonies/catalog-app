@@ -3,8 +3,9 @@ import { cloneDeep } from 'lodash';
 import { v4 as uuidv4 } from 'uuid';
 import type { ICesiumImageryLayer } from '@map-colonies/react-components';
 import { Domain } from '../../../../common/models/domain';
+import { Mode } from '../../../../common/models/mode.enum';
 import { BasemapModelType } from '../../../models/BasemapModel';
-import { BasemapLayerInput } from '../../../models/RootStore.base';
+import { BasemapLayerInput, BasemapLayerSourceInput } from '../../../models/RootStore.base';
 import { CapabilityModelType } from '../../../models/CapabilityModel';
 import { ExternalLayerDetailsModelType } from '../../../models/ExternalLayerDetailsModel';
 import { LayerRasterRecordModelType } from '../../../models/LayerRasterRecordModel';
@@ -20,7 +21,6 @@ import {
   CatalogResourceSourceProps,
   ExternalLayerSourceProps,
   COMPOSER_META_KEY,
-  ComposerLayerSource,
   IComposerMeta,
   LayersManager,
 } from '../basemap-map-layers.utils';
@@ -38,15 +38,12 @@ const getComposerMeta = (layer: ICesiumImageryLayer): IComposerMeta | undefined 
   return layer.meta?.[COMPOSER_META_KEY] as IComposerMeta | undefined;
 };
 
-const getComposerLayers = (
-  layersManager: LayersManager | undefined,
-  composerId: string | undefined
-): ICesiumImageryLayer[] => {
-  if (layersManager === undefined || composerId === undefined) {
+const getComposerLayers = (layersManager: LayersManager | undefined): ICesiumImageryLayer[] => {
+  if (layersManager === undefined) {
     return [];
   }
   return layersManager.layerList.filter((layer) => {
-    return getComposerMeta(layer)?.id === composerId;
+    return getComposerMeta(layer) !== undefined;
   });
 };
 
@@ -150,11 +147,12 @@ export const useBasemapManager = (): {
   const mapViewer = useMapViewer();
   const layersManager = mapViewer?.layersManager;
   const composingBasemapId = store.basemapsStore.composingBasemapId;
+  const mode = store.basemapsStore.composingBasemap === undefined ? Mode.NEW : Mode.EDIT;
   const [layers, setLayers] = useState<ComposerLayer[]>([]);
 
   // Re-reads the composer layers from the map. Call it after every change made to them.
   const refreshLayers = useCallback((): void => {
-    setLayers(getComposerLayers(layersManager, composingBasemapId).map(toComposerLayer));
+    setLayers(getComposerLayers(layersManager).map(toComposerLayer));
   }, [layersManager, composingBasemapId]);
 
   useEffect(() => {
@@ -171,11 +169,11 @@ export const useBasemapManager = (): {
         return;
       }
       basemapLayers.forEach((basemapLayer) => {
-        addBasemapLayerToMap(layersManager, basemapLayer, { composerId: composingBasemapId });
+        addBasemapLayerToMap(layersManager, basemapLayer, mode, undefined);
       });
       refreshLayers();
     },
-    [layersManager, composingBasemapId, refreshLayers]
+    [layersManager, composingBasemapId, mode, refreshLayers]
   );
 
   const addBasemap = useCallback(
@@ -248,19 +246,19 @@ export const useBasemapManager = (): {
   };
 
   const buildInput = (): BasemapLayerInput[] => {
-    return getComposerLayers(layersManager, composingBasemapId).map((layer, index) => {
+    return getComposerLayers(layersManager).map((layer, index) => {
       return {
         id: layer.meta?.id as string,
         order: index,
         opacity: layer.alpha,
         shouldBeUsedInModelDraping: layer.meta?.shouldBeUsedInModelDraping,
-        source: getComposerMeta(layer)?.source as ComposerLayerSource,
+        source: getComposerMeta(layer)?.source as BasemapLayerSourceInput,
       } as BasemapLayerInput;
     });
   };
 
   const clear = useCallback((): void => {
-    getComposerLayers(layersManager, composingBasemapId).forEach((layer) => {
+    getComposerLayers(layersManager).forEach((layer) => {
       layersManager?.removeLayer(layer.meta?.id as string);
     });
     refreshLayers();

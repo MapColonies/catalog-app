@@ -1,15 +1,13 @@
+import { Mode } from '../../../common/models/mode.enum';
 import type { CesiumViewer, ICesiumImageryLayer } from '@map-colonies/react-components';
 import { ModelInstanceTypeProps } from 'mobx-state-tree';
 import { CatalogResourceSourceModelType } from '../../models/CatalogResourceSourceModel';
 import { CatalogResourceSourceModelBase } from '../../models/CatalogResourceSourceModel.base';
 import { ExternalLayerSourceModelBase } from '../../models/ExternalLayerSourceModel.base';
 import { BasemapLayerModelBase } from '../../models/BasemapLayerModel.base';
-import { BasemapLayerInput } from '../../models/RootStore.base';
-import {
-  BasemapLayerSource,
-  buildRasterLayerFromBasemapLayer,
-  isExternalSource,
-} from '../helpers/basemapLayerUtils';
+import { BasemapLayerSourceUnion } from '../../models/BasemapLayerSourceModelSelector';
+import { BasemapLayerSourceInput } from '../../models/RootStore.base';
+import { buildRasterLayerFromBasemapLayer, isExternalSource } from '../helpers/basemapLayerUtils';
 
 // Marks a map layer as part of the basemap being composed. Deliberately not `parentBaseMapId`: the layers
 // manager treats any layer carrying it as a base map layer (excluded from order events, removed by
@@ -34,68 +32,53 @@ export type ExternalLayerSourceProps = Omit<
 
 export type LayersManager = NonNullable<CesiumViewer['layersManager']>;
 
-export type ComposerLayerSource = BasemapLayerInput['source'];
-
-// Kept under `COMPOSER_META_KEY`: `id` is the composer the layer belongs to, `source` is what
-// `BasemapLayerInput.source` needs on save, kept next to the layer on the map.
 export interface IComposerMeta {
-  id: string;
-  source: ComposerLayerSource;
+  source: BasemapLayerSourceInput;
 }
 
-const toLayerSource = (source: BasemapLayerSource | undefined): ComposerLayerSource => {
+const toInputLayerSource = (
+  source: BasemapLayerSourceUnion | undefined
+): BasemapLayerSourceInput => {
   if (isExternalSource(source)) {
-    return { type: source.type, details: source.details } as ComposerLayerSource;
+    return { type: source.type, details: source.details } as BasemapLayerSourceInput;
   }
   return {
     type: source?.type,
     domain: source?.domain,
     uniqueness: source?.uniqueness,
-  } as ComposerLayerSource;
+  } as BasemapLayerSourceInput;
 };
 
-const buildLayerMetadata = (
-  composerId: string,
-  rasterLayerId: string,
-  basemapLayer: BasemapLayerProps
-): Record<string, unknown> => {
+const buildComposerMeta = (basemapLayer: BasemapLayerProps): IComposerMeta => {
   return {
-    id: rasterLayerId,
-    searchLayerPredicate: (cesiumLayer: ICesiumImageryLayer): boolean => {
-      return cesiumLayer.meta?.id === rasterLayerId;
-    },
-    [COMPOSER_META_KEY]: {
-      id: composerId,
-      source: toLayerSource(basemapLayer.source as BasemapLayerSource | undefined),
-    } as IComposerMeta,
+    source: toInputLayerSource(basemapLayer.source as BasemapLayerSourceUnion | undefined),
   };
 };
 
-export interface IAddBasemapLayerOptions {
-  /** The basemap being composed: the layer gets the composer meta. Not combined with `parentBaseMapId`. */
-  composerId?: string;
-  /** The basemap being viewed: the layer is marked as a base map layer of it (`meta.parentBaseMapId`). */
-  parentBaseMapId?: string;
-}
-
 /**
- * Adds a basemap layer to the map. With `composerId` the layer also gets the composer meta (context menu,
- * reorder, and what is needed to save it); with `parentBaseMapId` it is a plain base map layer of the viewed
- * basemap. Composer layers deliberately are not base map layers, see `COMPOSER_META_KEY`.
+ * Adds a basemap layer to the map. In `Mode.VIEW` it is a plain base map layer of the viewed basemap
+ * (`parentBasemapId`). In any other mode the layer belongs to the basemap being composed and also gets the
+ * composer meta (context menu, reorder, and what is needed to save it). Composer layers deliberately are not
+ * base map layers, see `COMPOSER_META_KEY`.
  */
 export const addBasemapLayerToMap = (
   layersManager: LayersManager,
   basemapLayer: BasemapLayerProps,
-  { composerId, parentBaseMapId = '' }: IAddBasemapLayerOptions = {}
+  mode: Mode,
+  parentBasemapId = ''
 ): string | undefined => {
   const rasterLayer = buildRasterLayerFromBasemapLayer(basemapLayer);
   if (rasterLayer === undefined) {
     return undefined;
   }
-  layersManager.addRasterLayer(rasterLayer, layersManager.layerList.length, parentBaseMapId);
-  if (composerId !== undefined) {
-    const layerMetadata = buildLayerMetadata(composerId, rasterLayer.id, basemapLayer);
-    layersManager.addMetaToLayer(layerMetadata, layerMetadata.searchLayerPredicate as never);
+  layersManager.addRasterLayer(rasterLayer, layersManager.layerList.length, parentBasemapId);
+  if (mode === Mode.EDIT || mode === Mode.NEW) {
+    layersManager.addMetaToLayer(
+      { [COMPOSER_META_KEY]: buildComposerMeta(basemapLayer) },
+      (cesiumLayer: ICesiumImageryLayer): boolean => {
+        return cesiumLayer.meta?.id === rasterLayer.id;
+      }
+    );
   }
   return rasterLayer.id;
 };

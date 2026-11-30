@@ -3,6 +3,7 @@ import { ProtocolType } from '../../../common/models/protocol-type.enum';
 import { LinkType } from '../../../common/models/link-type.enum';
 import { LayerRasterRecordModelType, LinkModelType, SourceType } from '../../models';
 import { BasemapModelType } from '../../models/BasemapModel';
+import { BasemapLayerSourceUnion } from '../../models/BasemapLayerSourceModelSelector';
 import { CatalogResourceSourceModelType } from '../../models/CatalogResourceSourceModel';
 import { ExternalLayerDetailsModelType } from '../../models/ExternalLayerDetailsModel';
 import { ExternalLayerSourceModelType } from '../../models/ExternalLayerSourceModel';
@@ -14,26 +15,19 @@ import { BasemapLayerProps } from '../basemaps/basemap-map-layers.utils';
 
 const UNRESOLVED_PLACEHOLDER_URL = 'about:blank?{z}/{x}/{y}';
 
-// mst-gql generates `source` as `any` (union members are wrapped in `types.late((): any => ...)`), so the real union is spelled out here.
-export type BasemapLayerSource = CatalogResourceSourceModelType | ExternalLayerSourceModelType;
-
 export const isCatalogSource = (
-  source?: BasemapLayerSource
+  source?: BasemapLayerSourceUnion
 ): source is CatalogResourceSourceModelType => source?.type === SourceType.CATALOG_RESOURCE;
 
-type ResolvedCatalogResourceSource = CatalogResourceSourceModelType & {
-  layer: LayerRasterRecordModelType;
-};
-
 export const isResolvedCatalogSource = (
-  source?: BasemapLayerSource
-): source is ResolvedCatalogResourceSource =>
+  source?: BasemapLayerSourceUnion
+): source is CatalogResourceSourceModelType & { layer: LayerRasterRecordModelType } =>
   isCatalogSource(source) &&
   source.status === ResourceResolutionStatus.RESOLVED &&
   source.layer != null;
 
 export const isExternalSource = (
-  source?: BasemapLayerSource
+  source?: BasemapLayerSourceUnion
 ): source is ExternalLayerSourceModelType => source?.type === SourceType.EXTERNAL;
 
 export const buildRasterLayerFromBasemapLayer = (
@@ -42,7 +36,7 @@ export const buildRasterLayerFromBasemapLayer = (
   // `id`/`order`/`opacity` are non-nullable in the GraphQL schema, and `shouldBeUsedInModelDraping` is
   // selected explicitly - mst-gql still types every field as possibly-undefined (its generic generated
   // defensive typing), so these are narrowed once here rather than cast at every return below.
-  const source = basemapLayer.source as BasemapLayerSource | undefined;
+  const source = basemapLayer.source as BasemapLayerSourceUnion | undefined;
   const id = basemapLayer.id as string;
   const order = basemapLayer.order as number;
   const opacity = basemapLayer.opacity as number;
