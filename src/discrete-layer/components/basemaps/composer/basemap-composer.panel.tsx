@@ -12,7 +12,7 @@ import {
   TextField,
   Typography,
 } from '@map-colonies/react-core';
-import type { ColDef, ICellRendererParams, ValueSetterParams } from 'ag-grid-community';
+import type { ColDef, ICellRendererParams, RowDoubleClickedEvent } from 'ag-grid-community';
 import {
   GridComponent,
   GridComponentOptions,
@@ -27,10 +27,22 @@ import {
 import CONFIG from '../../../../common/config';
 import { isRtl } from '../../../../common/i18n/helpers';
 import { useStore } from '../../../models/RootStore';
+import { CatalogResourceSourceModelType } from '../../../models/CatalogResourceSourceModel';
+import { LayerMetadataMixedUnion } from '../../../models/LayerMetadataMixedModelSelector';
 import { SourceType } from '../../../models/SourceTypeEnum';
 import { useMapViewer } from '../../map-container/cesium-map-viewer.bridge';
 import type { BasemapsPanelProps } from '../basemaps-router';
-import { ComposerLayer, useBasemapManager } from './basemap-composition.hook';
+import { BasemapLayerProps } from '../../../models/BasemapLayerModelBase.props';
+import {
+  getBasemapLayerName,
+  isCatalogSource,
+  isResolvedCatalogSource,
+} from '../../helpers/basemapLayerUtils';
+import {
+  BasemapLayerSettings,
+  DEFAULT_LAYER_SETTINGS,
+  useBasemapManager,
+} from './basemap-composition.hook';
 
 import './basemap-composer.panel.css';
 
@@ -40,7 +52,23 @@ const SOURCE_TYPE_LABEL_IDS: Record<SourceType, string> = {
 };
 const UNRESOLVED_LABEL_ID = 'basemap.composer.layers.source.catalog-unresolved';
 
-const clampPercent = (value: number): number => Math.min(100, Math.max(0, Math.round(value)));
+// A catalog layer whose record was not found, it stays as a placeholder
+const isUnresolvedLayer = ({ source }: BasemapLayerProps): boolean => {
+  return isCatalogSource(source) && !isResolvedCatalogSource(source);
+};
+
+const getExistingLayersUniqueness = (
+  layers: BasemapLayerProps[],
+  excludedLayerId?: string
+): Record<string, unknown>[] => {
+  return layers
+    .filter((layer) => {
+      return isCatalogSource(layer.source) && layer.id !== excludedLayerId;
+    })
+    .map((layer) => {
+      return (layer.source as CatalogResourceSourceModelType).uniqueness as Record<string, unknown>;
+    });
+};
 
 const BasemapThumbnail: React.FC<{
   mapViewer: CesiumViewer;
@@ -83,6 +111,8 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
     // `gridOptions` are applied by the grid once, so its callbacks read the latest composition from here
     const compositionRef = useRef(basemapManager);
     compositionRef.current = basemapManager;
+    const navigationRef = useRef(navigation);
+    navigationRef.current = navigation;
     const originalBasemap = basemapsStore.composingBasemap;
 
     useEffect(() => {
@@ -127,7 +157,7 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
 
     // The grid gets new options, columns or rows on every change, which cancels a row drag in progress,
     // so they must keep their identity between renders that do not change the layers.
-    const columnDefs = useMemo((): ColDef<ComposerLayer>[] => {
+    const columnDefs = useMemo((): ColDef<BasemapLayerProps>[] => {
       return [
         {
           rowDrag: true,
@@ -137,7 +167,9 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
           resizable: false,
         },
         {
-          field: 'name',
+          valueGetter: ({ data }): string | undefined => {
+            return getBasemapLayerName(data?.source) ?? data?.id;
+          },
           headerName: intl.formatMessage({ id: 'basemap.composer.layers.name' }),
           headerTooltip: intl.formatMessage({ id: 'basemap.composer.layers.name' }),
           flex: 1,
@@ -145,9 +177,10 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
         {
           valueGetter: ({ data }): string => {
             return intl.formatMessage({
-              id: data?.isUnresolved
-                ? UNRESOLVED_LABEL_ID
-                : SOURCE_TYPE_LABEL_IDS[data?.sourceType as SourceType],
+              id:
+                data && isUnresolvedLayer(data)
+                  ? UNRESOLVED_LABEL_ID
+                  : SOURCE_TYPE_LABEL_IDS[data?.source?.type as SourceType],
             });
           },
           headerName: intl.formatMessage({ id: 'basemap.composer.layers.source' }),
@@ -159,28 +192,17 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
           headerName: intl.formatMessage({ id: 'basemap.composer.layers.opacity' }),
           width: 90,
           headerTooltip: intl.formatMessage({ id: 'basemap.composer.layers.opacity' }),
-          editable: true,
-          cellEditor: 'agNumberCellEditor',
-          cellEditorParams: { min: 0, max: 100, precision: 0 },
           valueFormatter: ({ value }): string => `${String(value)}%`,
-          valueSetter: ({ data, newValue }: ValueSetterParams<ComposerLayer>): boolean => {
-            const percent = Number(newValue);
-            if (!Number.isNaN(percent)) {
-              compositionRef.current.setOpacity(data.id, clampPercent(percent) / 100);
-            }
-            // rows are re-read from the map; the grid must not mutate its own copy
-            return false;
-          },
         },
         {
           width: 50,
-          cellRenderer: ({ data }: ICellRendererParams<ComposerLayer>): React.ReactElement => (
+          cellRenderer: ({ data }: ICellRendererParams<BasemapLayerProps>): React.ReactElement => (
             <IconButton
               className="mc-icon-Delete"
               title={intl.formatMessage({ id: 'basemap.composer.layers.remove' })}
               onClick={(): void => {
                 if (data) {
-                  compositionRef.current.removeLayer(data.id);
+                  compositionRef.current.removeLayer(data.id as string);
                 }
               }}
             />
@@ -189,10 +211,38 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
       ];
     }, [intl]);
 
+    // Opens the catalog picker on the layer of the row, to change it or its values
+    const editLayer = ({ data }: RowDoubleClickedEvent<BasemapLayerProps>): void => {
+      const composition = compositionRef.current;
+      if (!isCatalogSource(data?.source)) {
+        return;
+      }
+      navigationRef.current.navigate('AddLayer', {
+        actionSelector: SourceType.CATALOG_RESOURCE,
+        existingLayersUniqueness: getExistingLayersUniqueness(composition.layers, data.id),
+        edit: {
+          layerUniqueness: data.source.uniqueness as Record<string, unknown>,
+          settings: {
+            opacity: data.opacity ?? DEFAULT_LAYER_SETTINGS.opacity,
+            shouldBeUsedInModelDraping:
+              data.shouldBeUsedInModelDraping ?? DEFAULT_LAYER_SETTINGS.shouldBeUsedInModelDraping,
+          },
+        },
+        onLayersSelected: (layers, settings): void => {
+          const [layer] = layers;
+          if (layer === undefined) {
+            composition.updateLayerSettings(data.id as string, settings);
+          } else {
+            void composition.replaceCatalogLayer(data.id as string, layer, settings);
+          }
+        },
+      });
+    };
+
     const syncLayersOrder = ({ api }: GridRowDragEndEvent | GridRowDragLeaveEvent): void => {
       const layerIds: string[] = [];
       api.forEachNode((node) => {
-        layerIds.push((node.data as ComposerLayer).id);
+        layerIds.push((node.data as BasemapLayerProps).id as string);
       });
       compositionRef.current.setLayersOrder(layerIds);
     };
@@ -205,7 +255,7 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
         rowHeight: 40,
         rowDragManaged: true,
         rowDragText: (params) => {
-          return params.rowNode?.data?.name ?? '';
+          return getBasemapLayerName(params.rowNode?.data?.source) ?? '';
         },
         suppressMovableColumns: true,
         suppressCellFocus: true,
@@ -216,10 +266,12 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
           suppressHeaderMenuButton: true,
         },
         rowClassRules: {
-          basemapLayerUnresolved: ({ data }): boolean => (data as ComposerLayer).isUnresolved,
+          basemapLayerUnresolved: ({ data }): boolean =>
+            isUnresolvedLayer(data as BasemapLayerProps),
         },
-        getRowId: ({ data }): string => (data as ComposerLayer).id,
+        getRowId: ({ data }): string => (data as BasemapLayerProps).id as string,
         columnDefs,
+        onRowDoubleClicked: editLayer,
         onRowDragEnd: syncLayersOrder,
         // Releasing the row outside the grid fires no `rowDragEnd`, only this, and the grid keeps the row
         // where it moved to, so the map takes the order the grid ended up with.
@@ -256,8 +308,12 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
             if (selectedValue !== '') {
               navigation.navigate('AddLayer', {
                 actionSelector: selectedValue as SourceType,
-                onLayersSelected: (layers): void => {
-                  void basemapManager.addCatalogLayers(layers);
+                existingLayersUniqueness: getExistingLayersUniqueness(basemapManager.layers),
+                onLayersSelected: (
+                  layers: LayerMetadataMixedUnion[],
+                  settings: BasemapLayerSettings
+                ): void => {
+                  void basemapManager.addCatalogLayers(layers, settings);
                 },
               });
             }

@@ -823,6 +823,7 @@
   "basemap.composer.layers.source.catalog-unresolved": "קטלוג (לא נפתר)",
   "basemap.composer.layers.source.external": "חיצוני",
   "basemap.composer.layers.opacity": "שקיפות (%)",
+  "basemap.composer.layers.model-draping": "שימוש לעיטוף מודלים",
   "basemap.composer.layers.remove": "הסר שכבה",
   "basemap.composer.new-basemap-name": "שם מפת הבסיס",
   "basemap.composer.export": "ייצוא",

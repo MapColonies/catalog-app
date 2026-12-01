@@ -823,6 +823,7 @@
   "basemap.composer.layers.source.catalog-unresolved": "Catalog (unresolved)",
   "basemap.composer.layers.source.external": "External",
   "basemap.composer.layers.opacity": "Opacity (%)",
+  "basemap.composer.layers.model-draping": "Use for model draping",
   "basemap.composer.layers.remove": "Remove layer",
   "basemap.composer.new-basemap-name": "Basemap name",
   "basemap.composer.export": "Export",

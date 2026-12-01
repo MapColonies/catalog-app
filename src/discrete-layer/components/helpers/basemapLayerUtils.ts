@@ -30,6 +30,16 @@ export const isExternalSource = (
   source?: BasemapLayerSourceUnion
 ): source is ExternalLayerSourceModelType => source?.type === SourceType.EXTERNAL;
 
+export const getBasemapLayerName = (source?: BasemapLayerSourceUnion): string | undefined => {
+  if (isExternalSource(source)) {
+    return source.details?.name;
+  }
+  if (!isCatalogSource(source)) {
+    return undefined;
+  }
+  return source.layer?.productName ?? source.uniqueness?.productId;
+};
+
 export const buildRasterLayerFromBasemapLayer = (
   basemapLayer: BasemapLayerProps
 ): IRasterLayer | undefined => {

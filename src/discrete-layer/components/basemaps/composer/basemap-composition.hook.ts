@@ -8,7 +8,7 @@ import { BasemapModelType } from '../../../models/BasemapModel';
 import { BasemapLayerProps } from '../../../models/BasemapLayerModelBase.props';
 import { CatalogResourceSourceProps } from '../../../models/CatalogResourceSourceModelBase.props';
 import { ExternalLayerSourceProps } from '../../../models/ExternalLayerSourceModelBase.props';
-import { BasemapLayerInput, BasemapLayerSourceInput } from '../../../models/RootStore.base';
+import { BasemapLayerInput } from '../../../models/RootStore.base';
 import { CapabilityModelType } from '../../../models/CapabilityModel';
 import { ExternalLayerDetailsModelType } from '../../../models/ExternalLayerDetailsModel';
 import { LayerRasterRecordModelType } from '../../../models/LayerRasterRecordModel';
@@ -18,17 +18,24 @@ import { ResourceResolutionStatus } from '../../../models/ResourceResolutionStat
 import { useStore } from '../../../models/RootStore';
 import { SourceType } from '../../../models/SourceTypeEnum';
 import { getLayerLink } from '../../helpers/layersUtils';
-import { COMPOSER_META_KEY, IComposerMeta, LayersManager } from '../basemap-map-layers.utils';
+import {
+  COMPOSER_META_KEY,
+  IComposerMeta,
+  LayersManager,
+  toInputLayerSource,
+} from '../basemap-map-layers.utils';
 import { useMapViewer } from '../../map-container/cesium-map-viewer.bridge';
 import { useBasemapMapLayers } from '../basemap-map-layers.hook';
 
-export interface ComposerLayer {
-  id: string;
-  name: string;
-  sourceType: SourceType;
-  opacity: number;
-  isUnresolved: boolean;
-}
+export type BasemapLayerSettings = Pick<
+  BasemapLayerProps,
+  'opacity' | 'shouldBeUsedInModelDraping'
+>;
+
+export const DEFAULT_LAYER_SETTINGS = {
+  opacity: 1,
+  shouldBeUsedInModelDraping: false,
+} satisfies BasemapLayerSettings;
 
 const getComposerMeta = (layer: ICesiumImageryLayer): IComposerMeta | undefined => {
   return layer.meta?.[COMPOSER_META_KEY] as IComposerMeta | undefined;
@@ -43,22 +50,13 @@ const getComposerLayers = (layersManager: LayersManager | undefined): ICesiumIma
   });
 };
 
-const toComposerLayer = (layer: ICesiumImageryLayer): ComposerLayer => {
-  const source = getComposerMeta(layer)?.source;
-  const layerRecord = layer.meta?.layerRecord as LayerRasterRecordModelType | undefined;
-  const id = layer.meta?.id as string;
-  const isExternal = source?.type === SourceType.EXTERNAL;
-  // a catalog layer without a record is the hidden placeholder of an unresolved one
-  const isUnresolved = source?.type === SourceType.CATALOG_RESOURCE && layerRecord === undefined;
-  const details = source?.details as { name?: string } | undefined;
+const toBasemapLayerRow = (layer: ICesiumImageryLayer, order: number): BasemapLayerProps => {
   return {
-    id,
-    name:
-      (isExternal ? details?.name : layerRecord?.productName ?? source?.uniqueness?.productId) ??
-      id,
-    sourceType: source?.type as SourceType,
+    id: layer.meta?.id as string,
+    order,
     opacity: layer.alpha,
-    isUnresolved,
+    shouldBeUsedInModelDraping: layer.meta?.shouldBeUsedInModelDraping as boolean | undefined,
+    source: getComposerMeta(layer)?.source,
   };
 };
 
@@ -116,22 +114,47 @@ const toExternalLayerSource = (
 
 const toBasemapLayer = (
   source: CatalogResourceSourceProps | ExternalLayerSourceProps,
-  order: number | undefined
+  order: number | undefined,
+  settings: BasemapLayerSettings = DEFAULT_LAYER_SETTINGS,
+  id: string = uuidv4()
 ): BasemapLayerProps => {
   return {
-    id: uuidv4(),
+    id,
     order,
-    opacity: 1,
-    shouldBeUsedInModelDraping: false,
+    opacity: settings.opacity,
+    shouldBeUsedInModelDraping: settings.shouldBeUsedInModelDraping,
     source,
   };
 };
 
+const toCatalogSources = async (
+  catalogTreeStore: ReturnType<typeof useStore>['catalogTreeStore'],
+  layers: LayerMetadataMixedUnion[]
+): Promise<CatalogResourceSourceProps[]> => {
+  const capabilities = await getLayersCapabilities(catalogTreeStore, layers);
+  return layers
+    .map((layer) => {
+      return toBasemapCatalogLayerSource(layer, capabilities);
+    })
+    .filter((source): source is CatalogResourceSourceProps => {
+      return source !== undefined;
+    });
+};
+
 export const useBasemapManager = (): {
-  layers: ComposerLayer[];
+  layers: BasemapLayerProps[];
   refreshLayers: () => void;
   addBasemap: (basemap: BasemapModelType | undefined) => void;
-  addCatalogLayers: (layers: LayerMetadataMixedUnion[]) => Promise<void>;
+  addCatalogLayers: (
+    layers: LayerMetadataMixedUnion[],
+    settings?: BasemapLayerSettings
+  ) => Promise<void>;
+  replaceCatalogLayer: (
+    layerId: string,
+    layer: LayerMetadataMixedUnion,
+    settings: BasemapLayerSettings
+  ) => Promise<void>;
+  updateLayerSettings: (layerId: string, settings: BasemapLayerSettings) => void;
   addExternalLayers: (layers: ExternalLayerDetailsModelType[]) => void;
   removeLayer: (layerId: string) => void;
   setOpacity: (layerId: string, opacity: number) => void;
@@ -145,11 +168,11 @@ export const useBasemapManager = (): {
   const layersManager = mapViewer?.layersManager;
   const composingBasemapId = store.basemapsStore.composingBasemapId;
   const mode = store.basemapsStore.composingBasemap === undefined ? Mode.NEW : Mode.EDIT;
-  const [layers, setLayers] = useState<ComposerLayer[]>([]);
+  const [layers, setLayers] = useState<BasemapLayerProps[]>([]);
 
   // Re-reads the composer layers from the map. Call it after every change made to them.
   const refreshLayers = useCallback((): void => {
-    setLayers(getComposerLayers(layersManager).map(toComposerLayer));
+    setLayers(getComposerLayers(layersManager).map(toBasemapLayerRow));
   }, [layersManager, composingBasemapId]);
 
   useEffect(() => {
@@ -179,22 +202,18 @@ export const useBasemapManager = (): {
   );
 
   const addCatalogLayers = useCallback(
-    async (layers: LayerMetadataMixedUnion[]): Promise<void> => {
+    async (
+      layers: LayerMetadataMixedUnion[],
+      settings: BasemapLayerSettings = DEFAULT_LAYER_SETTINGS
+    ): Promise<void> => {
       if (layers.length === 0) {
         return;
       }
-      const capabilities = await getLayersCapabilities(store.catalogTreeStore, layers);
-      const sources = layers
-        .map((layer) => {
-          return toBasemapCatalogLayerSource(layer, capabilities);
-        })
-        .filter((source): source is CatalogResourceSourceProps => {
-          return source !== undefined;
-        });
+      const sources = await toCatalogSources(store.catalogTreeStore, layers);
       // the layers are not on the map yet, so each one is placed above the previous one
       addBasemapLayersToMap(
         sources.map((source, index) => {
-          return toBasemapLayer(source, getTopOrder() + index);
+          return toBasemapLayer(source, getTopOrder() + index, settings);
         })
       );
     },
@@ -240,15 +259,42 @@ export const useBasemapManager = (): {
     }
   };
 
+  const updateLayerSettings = useCallback(
+    (layerId: string, settings: BasemapLayerSettings): void => {
+      layersManager?.setLayerOpacity(layerId, settings.opacity ?? DEFAULT_LAYER_SETTINGS.opacity);
+      layersManager?.addMetaToLayer(
+        { shouldBeUsedInModelDraping: settings.shouldBeUsedInModelDraping },
+        (cesiumLayer: ICesiumImageryLayer): boolean => {
+          return cesiumLayer.meta?.id === layerId;
+        }
+      );
+      refreshLayers();
+    },
+    [layersManager, refreshLayers]
+  );
+
+  // The new layer takes the place of the replaced one, keeping its id and its position in the list.
+  const replaceCatalogLayer = async (
+    layerId: string,
+    layer: LayerMetadataMixedUnion,
+    settings: BasemapLayerSettings
+  ): Promise<void> => {
+    const [source] = await toCatalogSources(store.catalogTreeStore, [layer]);
+    if (source === undefined) {
+      return;
+    }
+    const layerIds = getComposerLayers(layersManager).map((composerLayer) => {
+      return composerLayer.meta?.id as string;
+    });
+    removeLayerFromMap(layerId);
+    addBasemapLayersToMap([toBasemapLayer(source, layerIds.indexOf(layerId), settings, layerId)]);
+    setLayersOrder(layerIds);
+  };
+
   const buildInput = (): BasemapLayerInput[] => {
     return getComposerLayers(layersManager).map((layer, index) => {
-      return {
-        id: layer.meta?.id as string,
-        order: index,
-        opacity: layer.alpha,
-        shouldBeUsedInModelDraping: layer.meta?.shouldBeUsedInModelDraping,
-        source: getComposerMeta(layer)?.source as BasemapLayerSourceInput,
-      } as BasemapLayerInput;
+      const row = toBasemapLayerRow(layer, index);
+      return { ...row, source: toInputLayerSource(row.source) } as BasemapLayerInput;
     });
   };
 
@@ -264,6 +310,8 @@ export const useBasemapManager = (): {
     refreshLayers,
     addBasemap,
     addCatalogLayers,
+    replaceCatalogLayer,
+    updateLayerSettings,
     addExternalLayers,
     removeLayer,
     setOpacity,

@@ -1,3 +1,4 @@
+import { omitDeep } from '../../../common/helpers/object';
 import { Mode } from '../../../common/models/mode.enum';
 import type { CesiumViewer, ICesiumImageryLayer } from '@map-colonies/react-components';
 import { BasemapLayerProps } from '../../models/BasemapLayerModelBase.props';
@@ -13,10 +14,10 @@ export const COMPOSER_META_KEY = 'basemapComposer';
 export type LayersManager = NonNullable<CesiumViewer['layersManager']>;
 
 export interface IComposerMeta {
-  source: BasemapLayerSourceInput;
+  source: BasemapLayerSourceUnion;
 }
 
-const toInputLayerSource = (
+export const toInputLayerSource = (
   source: BasemapLayerSourceUnion | undefined
 ): BasemapLayerSourceInput => {
   if (isExternalSource(source)) {
@@ -31,7 +32,7 @@ const toInputLayerSource = (
 
 const buildComposerMeta = (basemapLayer: BasemapLayerProps): IComposerMeta => {
   return {
-    source: toInputLayerSource(basemapLayer.source as BasemapLayerSourceUnion | undefined),
+    source: omitDeep(basemapLayer.source ?? {}, ['__typename']) as BasemapLayerSourceUnion,
   };
 };
 
