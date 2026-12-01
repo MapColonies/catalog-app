@@ -334,7 +334,7 @@ export type BasemapLayerSourceInput = {
 }
 export type RasterUniquenessInput = {
   productId?: (string | null)
-  productType?: (ProductType | null)
+  productType?: (string | null)
 }
 export type ExternalLayerDetailsInput = {
   protocol: string
