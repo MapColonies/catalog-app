@@ -17,8 +17,8 @@ export const BasemapThumbnailModelBase = ModelBase
   .props({
     __typename: types.optional(types.literal("BasemapThumbnail"), "BasemapThumbnail"),
     url: types.union(types.undefined, types.string),
-    width: types.union(types.undefined, types.number),
-    height: types.union(types.undefined, types.number),
+    width: types.union(types.undefined, types.integer),
+    height: types.union(types.undefined, types.integer),
   })
   .views(self => ({
     get store() {
