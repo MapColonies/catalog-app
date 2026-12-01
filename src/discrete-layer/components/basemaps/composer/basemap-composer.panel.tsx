@@ -256,6 +256,9 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
             if (selectedValue !== '') {
               navigation.navigate('AddLayer', {
                 actionSelector: selectedValue as SourceType,
+                onLayersSelected: (layers): void => {
+                  void basemapManager.addCatalogLayers(layers);
+                },
               });
             }
           }}
