@@ -12,6 +12,7 @@ import {
   CellMouseOutEvent,
   RowDragEnterEvent,
   RowDragEndEvent,
+  RowDragLeaveEvent,
   IRowNode,
   RowHeightParams,
   RowClickedEvent,
@@ -51,6 +52,7 @@ export interface GridCellMouseOutEvent extends CellMouseOutEvent {}
 export interface GridCellMouseOverEvent extends CellMouseOverEvent {}
 export interface GridRowDragEnterEvent extends RowDragEnterEvent {}
 export interface GridRowDragEndEvent extends RowDragEndEvent {}
+export interface GridRowDragLeaveEvent extends RowDragLeaveEvent {}
 export interface GridRowSelectedEvent extends RowSelectedEvent {}
 export interface GridRowClickedEvent extends RowClickedEvent {}
 export interface GridValueFormatterParams extends ValueFormatterParams {}
