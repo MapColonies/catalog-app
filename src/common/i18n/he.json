@@ -799,6 +799,7 @@
   "basemaps.panels.base-maps-list": "רשימת מפות בסיס",
   "basemaps.panels.compose-base-map": "עריכת מפת בסיס",
   "basemaps.panels.add-layer": "הוספת שכבה",
+  "basemaps.panels.update-layer": "עדכון שכבה",
   "basemaps.panels.create-base-map": "יצירת מפת בסיס",
 
   "basemaps.list.title": "מפות בסיס",

@@ -799,6 +799,7 @@
   "basemaps.panels.base-maps-list": "Base maps list",
   "basemaps.panels.compose-base-map": "Edit base map",
   "basemaps.panels.add-layer": "Add layer",
+  "basemaps.panels.update-layer": "Update layer",
   "basemaps.panels.create-base-map": "Create base map",
 
   "basemaps.list.title": "Basemaps",
