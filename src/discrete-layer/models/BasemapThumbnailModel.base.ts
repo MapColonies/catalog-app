@@ -17,8 +17,6 @@ export const BasemapThumbnailModelBase = ModelBase
   .props({
     __typename: types.optional(types.literal("BasemapThumbnail"), "BasemapThumbnail"),
     url: types.union(types.undefined, types.string),
-    width: types.union(types.undefined, types.number),
-    height: types.union(types.undefined, types.number),
   })
   .views(self => ({
     get store() {
@@ -28,11 +26,9 @@ export const BasemapThumbnailModelBase = ModelBase
 
 export class BasemapThumbnailModelSelector extends QueryBuilder {
   get url() { return this.__attr(`url`) }
-  get width() { return this.__attr(`width`) }
-  get height() { return this.__attr(`height`) }
 }
 export function selectFromBasemapThumbnail() {
   return new BasemapThumbnailModelSelector()
 }
 
-export const basemapThumbnailModelPrimitives = selectFromBasemapThumbnail().url.width.height
+export const basemapThumbnailModelPrimitives = selectFromBasemapThumbnail().url
