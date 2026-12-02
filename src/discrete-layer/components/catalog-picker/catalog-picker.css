@@ -24,7 +24,9 @@
   margin-top: 8px;
 }
 
-#catalogPicker .disabled > * {
+/* the row is dimmed, except for the "already added" indication */
+#catalogPicker .disabled .rowLabel,
+#catalogPicker .disabled .toolbarButton:not(:has(.catalogPickerDisabledIcon)) {
   opacity: 0.5 !important;
 }
 

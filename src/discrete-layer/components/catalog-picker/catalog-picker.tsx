@@ -3,7 +3,7 @@ import { cloneDeep } from 'lodash';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { observer } from 'mobx-react';
 import { ExtendedNodeData, find } from 'react-sortable-tree';
-import { Button, useTheme } from '@map-colonies/react-core';
+import { Button, Icon, Tooltip, useTheme } from '@map-colonies/react-core';
 import { Box } from '@map-colonies/react-components';
 import { TreeComponent, TreeItem } from '../../../common/components/tree';
 import { toggleTreeSelection } from '../../../common/components/tree/selection';
@@ -216,6 +216,23 @@ export const CatalogPicker: React.FC<CatalogPickerProps> = observer(
                             LinkType.THUMBNAIL_S
                           )}
                         />,
+                        ...(rowInfo.node.isDisabled
+                          ? [
+                              <Tooltip
+                                key="alreadyAdded"
+                                content={intl.formatMessage({
+                                  id: 'catalog-picker.layer-already-added',
+                                })}
+                              >
+                                <Box>
+                                  <Icon
+                                    className="mc-icon-Ok catalogPickerDisabledIcon"
+                                    style={{ color: 'var(--mdc-theme-gc-success)' }}
+                                  />
+                                </Box>
+                              </Tooltip>,
+                            ]
+                          : []),
                       ],
                 })}
               />

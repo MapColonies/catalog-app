@@ -801,6 +801,7 @@
   "basemaps.panels.add-layer": "הוספת שכבה",
   "basemaps.panels.update-layer": "עדכון שכבה",
   "basemaps.panels.create-base-map": "יצירת מפת בסיס",
+  "catalog-picker.layer-already-added": "כבר נוספה",
 
   "basemaps.list.title": "מפות בסיס",
   "basemaps.list.import": "ייבוא",

@@ -801,6 +801,7 @@
   "basemaps.panels.add-layer": "Add layer",
   "basemaps.panels.update-layer": "Update layer",
   "basemaps.panels.create-base-map": "Create base map",
+  "catalog-picker.layer-already-added": "Already added",
 
   "basemaps.list.title": "Basemaps",
   "basemaps.list.import": "Import",
