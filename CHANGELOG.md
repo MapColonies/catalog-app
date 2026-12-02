@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [6.9.1](https://github.com/MapColonies/catalog-app/compare/v6.9.0...v6.9.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* basemap composition data handling (MAPCO-11750) ([#1074](https://github.com/MapColonies/catalog-app/issues/1074)) ([c5638dd](https://github.com/MapColonies/catalog-app/commit/c5638ddf0e944613b3313aa6c9cb9cecb6152cb3))
+* bmm mock mode ([#1077](https://github.com/MapColonies/catalog-app/issues/1077)) ([69a06f6](https://github.com/MapColonies/catalog-app/commit/69a06f6073325076de3388afd6756d252d51fe9b))
+* external layer details with extras object prop ([#1075](https://github.com/MapColonies/catalog-app/issues/1075)) ([50101b4](https://github.com/MapColonies/catalog-app/commit/50101b4becc616fb70617067ace2735aca22c7ed))
+* revert generation patch from bff ([#1078](https://github.com/MapColonies/catalog-app/issues/1078)) ([b0be614](https://github.com/MapColonies/catalog-app/commit/b0be6143cd52e3d99e21c8f146aa4afcf99d55da))
+* tuned basemap models ([#1080](https://github.com/MapColonies/catalog-app/issues/1080)) ([8be797f](https://github.com/MapColonies/catalog-app/commit/8be797f0789b7623f37620c9192cbc7c58315d76))
+
 ## [6.9.0](https://github.com/MapColonies/catalog-app/compare/v6.8.0...v6.9.0) (2026-11-19)
 
 
