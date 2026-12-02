@@ -9,6 +9,7 @@ import { BasemapLayerModelType } from './BasemapLayerModel';
 import { SourceType } from './SourceTypeEnum';
 import { ResourceResolutionStatus } from './ResourceResolutionStatusEnum';
 import { BasemapLayerInput } from './RootStore.base';
+import { blobToDataUrl } from '../components/layer-details/links-management/links-management.utils';
 import { getLayerLink } from '../components/helpers/layersUtils';
 import { CapabilityModelType } from './CapabilityModel';
 import { LayerRasterRecordModelType } from './LayerRasterRecordModel';
@@ -206,9 +207,16 @@ export const basemapsManagementStore = ModelBase
 
     const addDraftLayers: (layers: LayerMetadataMixedUnion[]) => Promise<void> = flow(
       function* addDraftLayers(layers: LayerMetadataMixedUnion[]) {
-        const rasterLayers = layers.filter(
+        const candidateLayers = layers.filter(
           (layer) => layer.type === RecordType.RECORD_RASTER
         ) as LayerRasterRecordModelType[];
+        const rasterLayers = candidateLayers.filter((layer) => {
+          const isUsable = typeof layer.productId === 'string' && typeof layer.productType === 'string';
+          if (!isUsable) {
+            console.error(`layer "${layer.id}" is missing productId/productType and cannot be added to a basemap`);
+          }
+          return isUsable;
+        });
         if (rasterLayers.length === 0) {
           return;
         }
@@ -258,8 +266,7 @@ export const basemapsManagementStore = ModelBase
         layers: (self.draftBasemap.layers ?? []).map(toBasemapLayerInput),
       };
       if (thumbnail !== undefined) {
-        // TODO: Should be actual returned url.
-        const url = 'https://placehold.co/128x128?text=OSM'; // await mockUploadBasemapThumbnail(thumbnail);
+        const url = await blobToDataUrl(thumbnail);
         input.thumbnail = { ...input.thumbnail, url };
       }
       console.log('SAVE basemap', input);
