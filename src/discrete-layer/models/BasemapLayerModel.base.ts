@@ -22,7 +22,7 @@ export const BasemapLayerModelBase = ModelBase
   .props({
     __typename: types.optional(types.literal("BasemapLayer"), "BasemapLayer"),
     id: types.union(types.undefined, types.string),
-    order: types.union(types.undefined, types.number),
+    order: types.union(types.undefined, types.integer),
     opacity: types.union(types.undefined, types.number),
     shouldBeUsedInModelDraping: types.union(types.undefined, types.null, types.boolean),
     source: types.union(types.undefined, types.union(types.late((): any => CatalogResourceSourceModel), types.late((): any => ExternalLayerSourceModel))),
