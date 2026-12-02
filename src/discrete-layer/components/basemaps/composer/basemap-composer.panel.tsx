@@ -212,7 +212,7 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
       if (data?.source === undefined) {
         return;
       }
-      navigationRef.current.navigate('AddLayer', {
+      navigationRef.current.navigate('UpdateLayer', {
         sourceType: data.source.type as SourceType,
         existingLayers: getExistingLayersUniqueness(composition.layers, data.id),
         layer: data,

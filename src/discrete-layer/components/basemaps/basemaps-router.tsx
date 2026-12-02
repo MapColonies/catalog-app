@@ -13,6 +13,7 @@ import {
 import { Breadcrumb } from '../../../common/components/breadcrumb/breadcrumb';
 import { SourceType } from '../../models/SourceTypeEnum';
 import { BasemapLayerProps } from '../../models/BasemapLayerModelBase.props';
+import { getBasemapLayerName } from '../helpers/basemapLayerUtils';
 import { BasemapsListPanel } from './basemaps-list.panel';
 import { PickLayerPanel } from './pick-layer.panel';
 import { BasemapComposer } from './composer/basemap-composer.panel';
@@ -25,7 +26,12 @@ type BasemapsStackPanel = {
   AddLayer: {
     sourceType: SourceType;
     existingLayers?: Record<string, unknown>[];
-    layer?: BasemapLayerProps;
+    onBasemapLayerSelected: (layers: BasemapLayerProps[]) => void;
+  };
+  UpdateLayer: {
+    sourceType: SourceType;
+    existingLayers?: Record<string, unknown>[];
+    layer: BasemapLayerProps;
     onBasemapLayerSelected: (layers: BasemapLayerProps[]) => void;
   };
 };
@@ -36,22 +42,30 @@ const PANELS_IDS: Record<BasemapsRouteName, string> = {
   BasemapsList: 'basemaps.panels.base-maps-list',
   BasemapComposer: 'basemaps.panels.compose-base-map',
   AddLayer: 'basemaps.panels.add-layer',
+  UpdateLayer: 'basemaps.panels.update-layer',
 };
 
 const BasemapsBreadcrumb: React.FC<StackHeaderProps> = ({ route, navigation }) => {
   const intl = useIntl();
   const { routes } = navigation.getState();
   const trail = routes.slice(0, routes.findIndex(({ key }) => key === route.key) + 1);
-  const getLabel = (name: BasemapsRouteName): string =>
-    intl.formatMessage({ id: PANELS_IDS[name] });
+  const getLabel = ({ name, params }: (typeof trail)[number]): string => {
+    const label = intl.formatMessage({ id: PANELS_IDS[name as BasemapsRouteName] });
+    if (name !== 'UpdateLayer') {
+      return label;
+    }
+    const layerName = getBasemapLayerName(
+      (params as BasemapsStackPanel['UpdateLayer'] | undefined)?.layer.source
+    );
+    return layerName !== undefined ? `${label} - ${layerName}` : label;
+  };
 
   return (
     <Box className="basemapsHeader">
       <Breadcrumb
-        items={trail.map(({ key, name }) => ({
-          key,
-          label: getLabel(name as BasemapsRouteName),
-        }))}
+        items={trail.map((item) => {
+          return { key: item.key, label: getLabel(item) };
+        })}
         onCrumbClick={(key): void => {
           const target = trail.find((item) => item.key === key);
           if (target) {
@@ -69,6 +83,15 @@ export type BasemapsPanelProps<T extends BasemapsRouteName> = StackScreenProps<
 >;
 
 const AddLayerPanel: React.FC<BasemapsPanelProps<'AddLayer'>> = ({ navigation, route }) => (
+  <PickLayerPanel
+    sourceType={route.params.sourceType}
+    existingLayers={route.params.existingLayers}
+    onBasemapLayerSelected={route.params.onBasemapLayerSelected}
+    onClose={(): void => navigation.goBack()}
+  />
+);
+
+const UpdateLayerPanel: React.FC<BasemapsPanelProps<'UpdateLayer'>> = ({ navigation, route }) => (
   <PickLayerPanel
     sourceType={route.params.sourceType}
     existingLayers={route.params.existingLayers}
@@ -106,6 +129,7 @@ export const BasemapsRouter: React.FC = () => {
             <Stack.Screen name="BasemapsList" component={BasemapsListPanel} />
             <Stack.Screen name="BasemapComposer" component={BasemapComposer} />
             <Stack.Screen name="AddLayer" component={AddLayerPanel} />
+            <Stack.Screen name="UpdateLayer" component={UpdateLayerPanel} />
           </Stack.Navigator>
         </NavigationContainer>
       </Box>
