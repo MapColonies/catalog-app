@@ -28,7 +28,6 @@ import CONFIG from '../../../../common/config';
 import { isRtl } from '../../../../common/i18n/helpers';
 import { useStore } from '../../../models/RootStore';
 import { CatalogResourceSourceModelType } from '../../../models/CatalogResourceSourceModel';
-import { LayerMetadataMixedUnion } from '../../../models/LayerMetadataMixedModelSelector';
 import { SourceType } from '../../../models/SourceTypeEnum';
 import { useMapViewer } from '../../map-container/cesium-map-viewer.bridge';
 import type { BasemapsPanelProps } from '../basemaps-router';
@@ -38,11 +37,7 @@ import {
   isCatalogSource,
   isResolvedCatalogSource,
 } from '../../helpers/basemapLayerUtils';
-import {
-  BasemapLayerSettings,
-  DEFAULT_LAYER_SETTINGS,
-  useBasemapManager,
-} from './basemap-composition.hook';
+import { useBasemapManager } from './basemap-composition.hook';
 
 import './basemap-composer.panel.css';
 
@@ -218,23 +213,11 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
         return;
       }
       navigationRef.current.navigate('AddLayer', {
-        actionSelector: SourceType.CATALOG_RESOURCE,
-        existingLayersUniqueness: getExistingLayersUniqueness(composition.layers, data.id),
-        edit: {
-          layerUniqueness: data.source.uniqueness as Record<string, unknown>,
-          settings: {
-            opacity: data.opacity ?? DEFAULT_LAYER_SETTINGS.opacity,
-            shouldBeUsedInModelDraping:
-              data.shouldBeUsedInModelDraping ?? DEFAULT_LAYER_SETTINGS.shouldBeUsedInModelDraping,
-          },
-        },
-        onLayersSelected: (layers, settings): void => {
-          const [layer] = layers;
-          if (layer === undefined) {
-            composition.updateLayerSettings(data.id as string, settings);
-          } else {
-            void composition.replaceCatalogLayer(data.id as string, layer, settings);
-          }
+        sourceType: SourceType.CATALOG_RESOURCE,
+        existingLayers: getExistingLayersUniqueness(composition.layers, data.id),
+        layer: data,
+        onBasemapLayerSelected: (layers): void => {
+          composition.addBasemapLayer(layers);
         },
       });
     };
@@ -307,13 +290,10 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
             const selectedValue = event.currentTarget.value;
             if (selectedValue !== '') {
               navigation.navigate('AddLayer', {
-                actionSelector: selectedValue as SourceType,
-                existingLayersUniqueness: getExistingLayersUniqueness(basemapManager.layers),
-                onLayersSelected: (
-                  layers: LayerMetadataMixedUnion[],
-                  settings: BasemapLayerSettings
-                ): void => {
-                  void basemapManager.addCatalogLayers(layers, settings);
+                sourceType: selectedValue as SourceType,
+                existingLayers: getExistingLayersUniqueness(basemapManager.layers),
+                onBasemapLayerSelected: (layers): void => {
+                  basemapManager.addBasemapLayer(layers);
                 },
               });
             }

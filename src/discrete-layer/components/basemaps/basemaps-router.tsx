@@ -12,7 +12,7 @@ import {
 } from '../../../common/navigation/react-navigation.proxy';
 import { Breadcrumb } from '../../../common/components/breadcrumb/breadcrumb';
 import { SourceType } from '../../models/SourceTypeEnum';
-import { LayerMetadataMixedUnion } from '../../models/LayerMetadataMixedModelSelector';
+import { BasemapLayerProps } from '../../models/BasemapLayerModelBase.props';
 import { BasemapsListPanel } from './basemaps-list.panel';
 import { PickLayerPanel } from './pick-layer.panel';
 import { BasemapComposer } from './composer/basemap-composer.panel';
@@ -23,8 +23,10 @@ type BasemapsStackPanel = {
   BasemapsList: undefined;
   BasemapComposer: { id?: string };
   AddLayer: {
-    actionSelector: SourceType;
-    onLayersSelected: (layers: LayerMetadataMixedUnion[]) => void;
+    sourceType: SourceType;
+    existingLayers?: Record<string, unknown>[];
+    layer?: BasemapLayerProps;
+    onBasemapLayerSelected: (layers: BasemapLayerProps[]) => void;
   };
 };
 
@@ -68,9 +70,10 @@ export type BasemapsPanelProps<T extends BasemapsRouteName> = StackScreenProps<
 
 const AddLayerPanel: React.FC<BasemapsPanelProps<'AddLayer'>> = ({ navigation, route }) => (
   <PickLayerPanel
-    actionSelector={route.params.actionSelector}
-    existingLayers={undefined}
-    onLayersSelected={route.params.onLayersSelected}
+    sourceType={route.params.sourceType}
+    existingLayers={route.params.existingLayers}
+    layer={route.params.layer}
+    onBasemapLayerSelected={route.params.onBasemapLayerSelected}
     onClose={(): void => navigation.goBack()}
   />
 );
