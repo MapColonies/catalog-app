@@ -12,6 +12,7 @@ import {
 } from '../../../common/navigation/react-navigation.proxy';
 import { Breadcrumb } from '../../../common/components/breadcrumb/breadcrumb';
 import { SourceType } from '../../models/SourceTypeEnum';
+import { RasterUniquenessProps } from '../../models/RasterUniquenessModelBase.props';
 import { BasemapLayerProps } from '../../models/BasemapLayerModelBase.props';
 import { getBasemapLayerName } from '../helpers/basemapLayerUtils';
 import { BasemapsListPanel } from './basemaps-list.panel';
@@ -25,12 +26,12 @@ type BasemapsStackPanel = {
   BasemapComposer: { id?: string };
   AddLayer: {
     sourceType: SourceType;
-    existingLayers?: Record<string, unknown>[];
+    existingLayersUniqueness?: RasterUniquenessProps[];
     onBasemapLayerSelected: (layers: BasemapLayerProps[]) => void;
   };
   UpdateLayer: {
     sourceType: SourceType;
-    existingLayers?: Record<string, unknown>[];
+    existingLayersUniqueness?: RasterUniquenessProps[];
     layer: BasemapLayerProps;
     onBasemapLayerSelected: (layers: BasemapLayerProps[]) => void;
   };
@@ -85,7 +86,7 @@ export type BasemapsPanelProps<T extends BasemapsRouteName> = StackScreenProps<
 const AddLayerPanel: React.FC<BasemapsPanelProps<'AddLayer'>> = ({ navigation, route }) => (
   <PickLayerPanel
     sourceType={route.params.sourceType}
-    existingLayers={route.params.existingLayers}
+    existingLayersUniqueness={route.params.existingLayersUniqueness}
     onBasemapLayerSelected={route.params.onBasemapLayerSelected}
     onClose={(): void => navigation.goBack()}
   />
@@ -94,7 +95,7 @@ const AddLayerPanel: React.FC<BasemapsPanelProps<'AddLayer'>> = ({ navigation, r
 const UpdateLayerPanel: React.FC<BasemapsPanelProps<'UpdateLayer'>> = ({ navigation, route }) => (
   <PickLayerPanel
     sourceType={route.params.sourceType}
-    existingLayers={route.params.existingLayers}
+    existingLayersUniqueness={route.params.existingLayersUniqueness}
     layer={route.params.layer}
     onBasemapLayerSelected={route.params.onBasemapLayerSelected}
     onClose={(): void => navigation.goBack()}

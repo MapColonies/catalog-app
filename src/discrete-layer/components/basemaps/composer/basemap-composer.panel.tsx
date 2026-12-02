@@ -31,6 +31,7 @@ import { CatalogResourceSourceModelType } from '../../../models/CatalogResourceS
 import { SourceType } from '../../../models/SourceTypeEnum';
 import { useMapViewer } from '../../map-container/cesium-map-viewer.bridge';
 import type { BasemapsPanelProps } from '../basemaps-router';
+import { RasterUniquenessProps } from '../../../models/RasterUniquenessModelBase.props';
 import { BasemapLayerProps } from '../../../models/BasemapLayerModelBase.props';
 import {
   getBasemapLayerName,
@@ -55,14 +56,15 @@ const isUnresolvedLayer = ({ source }: BasemapLayerProps): boolean => {
 const getExistingLayersUniqueness = (
   layers: BasemapLayerProps[],
   excludedLayerId?: string
-): Record<string, unknown>[] => {
-  return layers
+): RasterUniquenessProps[] => {
+  const existingLayer = layers
     .filter((layer) => {
       return isCatalogSource(layer.source) && layer.id !== excludedLayerId;
     })
     .map((layer) => {
-      return (layer.source as CatalogResourceSourceModelType).uniqueness as Record<string, unknown>;
+      return (layer.source as CatalogResourceSourceModelType).uniqueness as RasterUniquenessProps;
     });
+  return existingLayer;
 };
 
 const BasemapThumbnail: React.FC<{
@@ -214,7 +216,7 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
       }
       navigationRef.current.navigate('UpdateLayer', {
         sourceType: data.source.type as SourceType,
-        existingLayers: getExistingLayersUniqueness(composition.layers, data.id),
+        existingLayersUniqueness: getExistingLayersUniqueness(composition.layers, data.id),
         layer: data,
         onBasemapLayerSelected: (layers): void => {
           composition.updateBasemapLayer(layers);
@@ -291,7 +293,7 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
             if (selectedValue !== '') {
               navigation.navigate('AddLayer', {
                 sourceType: selectedValue as SourceType,
-                existingLayers: getExistingLayersUniqueness(basemapManager.layers),
+                existingLayersUniqueness: getExistingLayersUniqueness(basemapManager.layers),
                 onBasemapLayerSelected: (layers): void => {
                   basemapManager.addBasemapLayer(layers);
                 },

@@ -4,12 +4,15 @@ import { Box } from '@map-colonies/react-components';
 import { Checkbox, Typography } from '@map-colonies/react-core';
 import { v4 as uuidv4 } from 'uuid';
 import { observer } from 'mobx-react';
+import { useEnums } from '../../../common/hooks/useEnum.hook';
 import { isPublished } from '../../../common/helpers/style';
 import {
   TreeRootSection,
   TreeRootName,
   getAllowedTreeRootSections,
 } from '../../models/catalogTreeStore';
+import { RasterUniquenessProps } from '../../models/RasterUniquenessModelBase.props';
+import { LayerRasterRecordModelType } from '../../models/LayerRasterRecordModel';
 import { ILayerImage } from '../../models/layerImage';
 import { BasemapLayerProps } from '../../models/BasemapLayerModelBase.props';
 import { isResolvedCatalogSource, toCatalogResourceSource } from '../helpers/basemapLayerUtils';
@@ -73,16 +76,16 @@ const BasemapLayerSettings: React.FC<BasemapLayerSettingsProps> = ({
 
 interface PickLayerPanelProps {
   sourceType: SourceType;
-  existingLayers?: Record<string, unknown>[];
-  /** The layer to update. Without it a new layer is added. */
+  existingLayersUniqueness?: RasterUniquenessProps[];
   layer?: BasemapLayerProps;
   onBasemapLayerSelected: (layers: BasemapLayerProps[]) => void;
   onClose: () => void;
 }
 
 export const PickLayerPanel: React.FC<PickLayerPanelProps> = observer(
-  ({ sourceType, existingLayers, layer, onBasemapLayerSelected, onClose }) => {
+  ({ sourceType, existingLayersUniqueness, layer, onBasemapLayerSelected, onClose }) => {
     const store = useStore();
+    const ENUMS = useEnums();
     const [opacity, setOpacity] = useState<number>(layer?.opacity ?? DEFAULT_OPACITY);
     const [shouldBeUsedInModelDraping, setShouldBeUsedInModelDraping] = useState<boolean>(
       layer?.shouldBeUsedInModelDraping ?? false
@@ -103,17 +106,19 @@ export const PickLayerPanel: React.FC<PickLayerPanelProps> = observer(
 
     const isLayerDisabled = useCallback(
       (record: ILayerImage): boolean => {
-        const layerRecord = record as unknown as Record<string, unknown>;
-        return (
-          existingLayers?.some((existingLayer) => {
-            const entries = Object.entries(existingLayer);
+        // The record holds the enum key of the product type, the uniqueness holds its real value
+        const rasterRecord = record as LayerRasterRecordModelType;
+        const productType = ENUMS[rasterRecord.productType as string]?.realValue;
+        const isLayerExist =
+          existingLayersUniqueness?.some((uniqueness) => {
             return (
-              entries.length > 0 && entries.every(([key, value]) => layerRecord[key] === value)
+              uniqueness.productId === rasterRecord.productId &&
+              uniqueness.productType === productType
             );
-          }) ?? false
-        );
+          }) ?? false;
+        return isLayerExist;
       },
-      [existingLayers]
+      [existingLayersUniqueness, ENUMS]
     );
 
     const handleSelection = (selections: CatalogPickerSelection[]): void => {
