@@ -42,6 +42,7 @@ export const useBasemapManager = (): {
   refreshLayers: () => void;
   addBasemap: (basemap: BasemapModelType | undefined) => void;
   addBasemapLayer: (basemapLayers: BasemapLayerProps[]) => void;
+  updateBasemapLayer: (basemapLayers: BasemapLayerProps[]) => void;
   removeLayer: (layerId: string) => void;
   setOpacity: (layerId: string, opacity: number) => void;
   setLayersOrder: (layerIds: string[]) => void;
@@ -102,34 +103,57 @@ export const useBasemapManager = (): {
     [layersManager, refreshLayers]
   );
 
-  // A layer whose id is already in the composer replaces the existing one, keeping its position.
-  // The other layers are placed above the existing ones.
+  const getComposerLayerIds = useCallback((): string[] => {
+    return getComposerLayers(layersManager).map((composerLayer) => {
+      return composerLayer.meta?.id as string;
+    });
+  }, [layersManager]);
+
+  // Only adds. A layer whose id is already in the composer is reported and skipped.
+  // The added layers are placed above the existing ones.
   const addBasemapLayer = useCallback(
     (basemapLayers: BasemapLayerProps[]): void => {
-      if (basemapLayers.length === 0) {
-        return;
-      }
-      const currentIds = getComposerLayers(layersManager).map((composerLayer) => {
-        return composerLayer.meta?.id as string;
-      });
-      const finalIds = [...currentIds];
+      const currentIds = getComposerLayerIds();
       const topOrder = getTopOrder();
-      let added = 0;
-      const placedLayers = basemapLayers.map((basemapLayer) => {
-        const currentIndex = currentIds.indexOf(basemapLayer.id as string);
-        if (currentIndex >= 0) {
-          removeLayerFromMap(basemapLayer.id as string);
-          return { ...basemapLayer, order: currentIndex };
+      const layersToAdd: BasemapLayerProps[] = [];
+      basemapLayers.forEach((basemapLayer) => {
+        if (
+          currentIds.includes(basemapLayer.id as string) ||
+          layersToAdd.some((layer) => layer.id === basemapLayer.id)
+        ) {
+          console.error(`Cannot add basemap layer, layer ${basemapLayer.id} already exists`);
+          return;
         }
-        finalIds.push(basemapLayer.id as string);
-        return { ...basemapLayer, order: topOrder + added++ };
+        layersToAdd.push({ ...basemapLayer, order: topOrder + layersToAdd.length });
       });
-      addBasemapLayersToMap(placedLayers);
-      if (placedLayers.length > added) {
-        setLayersOrder(finalIds);
+      if (layersToAdd.length > 0) {
+        addBasemapLayersToMap(layersToAdd);
       }
     },
-    [layersManager, getTopOrder, removeLayerFromMap, addBasemapLayersToMap, setLayersOrder]
+    [getComposerLayerIds, getTopOrder, addBasemapLayersToMap]
+  );
+
+  // Only updates. Each layer takes the place of the existing one, keeping its id and position.
+  // A layer that is not in the composer is reported and not added.
+  const updateBasemapLayer = useCallback(
+    (basemapLayers: BasemapLayerProps[]): void => {
+      const currentIds = getComposerLayerIds();
+      const layersToUpdate: BasemapLayerProps[] = [];
+      basemapLayers.forEach((basemapLayer) => {
+        const currentIndex = currentIds.indexOf(basemapLayer.id as string);
+        if (currentIndex < 0) {
+          console.error(`Cannot update basemap layer, layer ${basemapLayer.id} does not exist`);
+          return;
+        }
+        removeLayerFromMap(basemapLayer.id as string);
+        layersToUpdate.push({ ...basemapLayer, order: currentIndex });
+      });
+      if (layersToUpdate.length > 0) {
+        addBasemapLayersToMap(layersToUpdate);
+        setLayersOrder(currentIds);
+      }
+    },
+    [getComposerLayerIds, removeLayerFromMap, addBasemapLayersToMap, setLayersOrder]
   );
 
   const removeLayer = useCallback(
@@ -167,6 +191,7 @@ export const useBasemapManager = (): {
     refreshLayers,
     addBasemap,
     addBasemapLayer,
+    updateBasemapLayer,
     removeLayer,
     setOpacity,
     setLayersOrder,

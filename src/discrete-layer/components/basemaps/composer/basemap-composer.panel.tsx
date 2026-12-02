@@ -217,7 +217,7 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
         existingLayers: getExistingLayersUniqueness(composition.layers, data.id),
         layer: data,
         onBasemapLayerSelected: (layers): void => {
-          composition.addBasemapLayer(layers);
+          composition.updateBasemapLayer(layers);
         },
       });
     };
