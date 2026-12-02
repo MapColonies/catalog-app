@@ -50,12 +50,18 @@ interface CatalogPickerProps {
   onClose: () => void;
 }
 
+// Selects the layer and expands its ancestors, the rest of the tree stays as it is.
 const selectTreeNode = (nodes: TreeItem[], id: string): TreeItem[] =>
-  nodes.map((node) => ({
-    ...node,
-    isSelected: node.isSelected === true || (!node.isGroup && node.id === id),
-    children: Array.isArray(node.children) ? selectTreeNode(node.children, id) : node.children,
-  }));
+  nodes.map((node) => {
+    if (!node.isGroup) {
+      return node.id === id ? { ...node, isSelected: true } : node;
+    }
+    const children = Array.isArray(node.children) ? selectTreeNode(node.children, id) : [];
+    const hasSelected = children.some(
+      (child) => child.isSelected === true || child.expanded === true
+    );
+    return { ...node, children, expanded: node.expanded === true || hasSelected };
+  });
 
 export const CatalogPicker: React.FC<CatalogPickerProps> = observer(
   ({
@@ -76,6 +82,7 @@ export const CatalogPicker: React.FC<CatalogPickerProps> = observer(
     const [capabilities, setCapabilities] = useState<CapabilityModelType[]>([]);
     const [treeData, setTreeData] = useState<TreeItem[]>([]);
     const [activeLayer, setActiveLayer] = useState<ILayerImage>();
+    const [scrollToIndex, setScrollToIndex] = useState<number>();
 
     useEffect(() => {
       let isCancelled = false;
@@ -108,7 +115,17 @@ export const CatalogPicker: React.FC<CatalogPickerProps> = observer(
 
           setRecords(layers);
           setCapabilities(cloneDeep(layersCapabilities) as CapabilityModelType[]);
-          setTreeData(preselected ? selectTreeNode(tree, preselected.id) : tree);
+          const newTree = preselected ? selectTreeNode(tree, preselected.id) : tree;
+          setTreeData(newTree);
+          setScrollToIndex(
+            preselected
+              ? find({
+                  treeData: newTree,
+                  getNodeKey: keyFromTreeIndex,
+                  searchMethod: ({ node }) => node.id === preselected.id,
+                }).matches[0]?.treeIndex
+              : undefined
+          );
           setActiveLayer(preselected);
         } catch (err) {
           if (!isCancelled) {
@@ -181,6 +198,7 @@ export const CatalogPicker: React.FC<CatalogPickerProps> = observer(
               <TreeComponent
                 treeData={treeData}
                 onChange={(newTreeData): void => setTreeData(newTreeData)}
+                reactVirtualizedListProps={{ scrollToIndex }}
                 canDrag={(): boolean => false}
                 canDrop={(): boolean => false}
                 generateNodeProps={(rowInfo) => ({
