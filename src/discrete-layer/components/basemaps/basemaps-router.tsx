@@ -55,7 +55,7 @@ const BasemapsBreadcrumb: React.FC<StackHeaderProps> = ({ route, navigation }) =
         onCrumbClick={(key): void => {
           const target = trail.find((item) => item.key === key);
           if (target) {
-            navigation.popTo(target.name);
+            navigation.popTo(target.name, target.params as never);
           }
         }}
       />
