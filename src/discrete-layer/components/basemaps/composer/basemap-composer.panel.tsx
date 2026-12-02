@@ -206,14 +206,14 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
       ];
     }, [intl]);
 
-    // Opens the catalog picker on the layer of the row, to change it or its values
+    // Opens the layer panel on the layer of the row, to change it or its values
     const editLayer = ({ data }: RowDoubleClickedEvent<BasemapLayerProps>): void => {
       const composition = compositionRef.current;
-      if (!isCatalogSource(data?.source)) {
+      if (data?.source === undefined) {
         return;
       }
       navigationRef.current.navigate('AddLayer', {
-        sourceType: SourceType.CATALOG_RESOURCE,
+        sourceType: data.source.type as SourceType,
         existingLayers: getExistingLayersUniqueness(composition.layers, data.id),
         layer: data,
         onBasemapLayerSelected: (layers): void => {
@@ -283,7 +283,7 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
         />
 
         <Select
-          id="basemap-action-selector"
+          id="basemap-source-selector"
           enhanced
           outlined
           onChange={(event: React.ChangeEvent<HTMLSelectElement>): void => {
@@ -303,10 +303,10 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
             {intl.formatMessage({ id: 'basemap.composer.add-layer' })}
           </MenuItem>
           <MenuItem value={SourceType.CATALOG_RESOURCE}>
-            {intl.formatMessage({ id: 'basemap.composer.action-selector.catalog-resource' })}
+            {intl.formatMessage({ id: 'basemap.composer.source-selector.catalog-resource' })}
           </MenuItem>
           <MenuItem value={SourceType.EXTERNAL}>
-            {intl.formatMessage({ id: 'basemap.composer.action-selector.external' })}
+            {intl.formatMessage({ id: 'basemap.composer.source-selector.external' })}
           </MenuItem>
         </Select>
 
