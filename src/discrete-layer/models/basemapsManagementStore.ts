@@ -12,7 +12,7 @@ import { IRootStore, RootStoreType } from './RootStore';
 // aren't worth building through the generated selector classes here.
 const BASEMAPS_QUERY_SELECTOR = `
   id name isCurrent isForPreview
-  thumbnail { url width height }
+  thumbnail { url }
   layers {
     id order opacity shouldBeUsedInModelDraping
     source {
