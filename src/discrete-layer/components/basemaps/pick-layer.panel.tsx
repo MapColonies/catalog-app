@@ -7,6 +7,7 @@ import {
   getAllowedTreeRootSections,
 } from '../../models/catalogTreeStore';
 import { ILayerImage } from '../../models/layerImage';
+import { LayerMetadataMixedUnion } from '../../models/LayerMetadataMixedModelSelector';
 import { RecordType } from '../../models/RecordTypeEnum';
 import { useStore } from '../../models/RootStore';
 import { CatalogPicker } from '../catalog-picker/catalog-picker';
@@ -19,11 +20,12 @@ const CATALOGS_TO_FETCH = [RecordType.RECORD_RASTER];
 interface PickLayerPanelProps {
   actionSelector: SourceType;
   existingLayers?: Record<string, unknown>[];
+  onLayersSelected: (layers: LayerMetadataMixedUnion[]) => void;
   onClose: () => void;
 }
 
 export const PickLayerPanel: React.FC<PickLayerPanelProps> = observer(
-  ({ actionSelector, existingLayers, onClose }) => {
+  ({ actionSelector, existingLayers, onLayersSelected, onClose }) => {
     const store = useStore();
 
     const filteredCatalogRoots: TreeRootSection[] = useMemo(
@@ -56,7 +58,7 @@ export const PickLayerPanel: React.FC<PickLayerPanelProps> = observer(
             catalogsToFetch={CATALOGS_TO_FETCH}
             treeRootSections={filteredCatalogRoots}
             disableLayerPredicate={isLayerDisabled}
-            handleSelection={(items): void => void store.basemapsStore.addDraftLayers(items)}
+            handleSelection={onLayersSelected}
             onClose={onClose}
           />
         )}
