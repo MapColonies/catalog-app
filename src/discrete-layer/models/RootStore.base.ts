@@ -316,8 +316,6 @@ export type BasemapInput = {
 }
 export type BasemapThumbnailInput = {
   url: string
-  width: number
-  height: number
 }
 export type BasemapLayerInput = {
   id: string
