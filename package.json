@@ -90,6 +90,7 @@
     "@commitlint/cli": "^9.1.1",
     "@commitlint/config-conventional": "^9.1.1",
     "@formatjs/icu-messageformat-parser": "^2.6.0",
+    "@map-colonies/app-shared": "^0.2.8",
     "@map-colonies/error-types": "^1.1.5",
     "@map-colonies/mc-utils": "^1.6.1",
     "@map-colonies/react-components": "^4.24.0",
