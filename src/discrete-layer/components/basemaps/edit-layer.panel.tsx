@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React from 'react';
+import { useFormik } from 'formik';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { observer } from 'mobx-react';
 import { Button, useTheme } from '@map-colonies/react-core';
@@ -10,8 +11,9 @@ import { ILayerImage } from '../../models/layerImage';
 import { useStore } from '../../models/RootStore';
 import { SourceType } from '../../models/SourceTypeEnum';
 import { isResolvedCatalogSource } from '../helpers/basemapLayerUtils';
+import { ErrorPresentor } from '../error/error-presentor';
 import { LayersDetailsComponent } from '../layer-details/layer-details';
-import { BasemapLayerSettings } from './basemap-layer-settings';
+import { BasemapLayerSettings, BasemapLayerSettingsValues } from './basemap-layer-settings';
 
 import './edit-layer.panel.css';
 
@@ -26,52 +28,70 @@ export const EditLayerPanel: React.FC<EditLayerPanelProps> = observer(
     const store = useStore();
     const intl = useIntl();
     const theme = useTheme();
-    const [opacity, setOpacity] = useState<number>(layer.opacity ?? 1);
-    const [shouldBeUsedInModelDraping, setShouldBeUsedInModelDraping] = useState<boolean>(
-      layer.shouldBeUsedInModelDraping ?? false
-    );
+    const formik = useFormik<BasemapLayerSettingsValues>({
+      initialValues: {
+        opacity: layer.opacity ?? 1,
+        shouldBeUsedInModelDraping: layer.shouldBeUsedInModelDraping ?? false,
+      },
+      onSubmit: (values): void => {
+        onLayerUpdated({ ...layer, ...values });
+        onClose();
+      },
+    });
 
     const layerRecord = isResolvedCatalogSource(layer.source)
       ? (layer.source.layer as ILayerImage)
       : undefined;
 
-    const handleSave = (): void => {
-      onLayerUpdated({ ...layer, opacity, shouldBeUsedInModelDraping });
-      onClose();
+    const getDetailsErrorCode = (): string | undefined => {
+      if (layer.source?.type !== SourceType.CATALOG_RESOURCE) {
+        return 'XXX-not-supported-yet-XXX';
+      }
+      return layerRecord === undefined ? 'basemap.edit-layer.error.layer-not-found' : undefined;
     };
+    const detailsErrorCode = getDetailsErrorCode();
 
     return (
       <Box id="editLayerPanel">
-        {layer.source?.type === SourceType.CATALOG_RESOURCE && (
+        {detailsErrorCode === undefined ? (
           <Box
             className="editLayerDetails"
             style={{ backgroundColor: theme.custom?.GC_ALTERNATIVE_SURFACE as string }}
           >
-            {layerRecord !== undefined && (
-              <LayersDetailsComponent
-                isSearchTab={true}
-                className="detailsPanelProductView"
-                entityDescriptors={
-                  store.discreteLayersStore.entityDescriptors as EntityDescriptorModelType[]
-                }
-                layerRecord={layerRecord}
-                isBrief={true}
-                mode={Mode.VIEW}
-                intl={intl}
-              />
-            )}
+            <LayersDetailsComponent
+              isSearchTab={true}
+              className="detailsPanelProductView"
+              entityDescriptors={
+                store.discreteLayersStore.entityDescriptors as EntityDescriptorModelType[]
+              }
+              layerRecord={layerRecord}
+              isBrief={true}
+              mode={Mode.VIEW}
+              intl={intl}
+            />
+          </Box>
+        ) : (
+          <Box className="editLayerError">
+            <ErrorPresentor errors={[{ level: 'error', code: detailsErrorCode }]} />
           </Box>
         )}
         <Box className="editLayerSettings">
           <BasemapLayerSettings
-            opacity={opacity}
-            shouldBeUsedInModelDraping={shouldBeUsedInModelDraping}
-            onOpacityChange={setOpacity}
-            onModelDrapingChange={setShouldBeUsedInModelDraping}
+            values={formik.values}
+            onChange={(values): void => {
+              void formik.setValues(values);
+            }}
           />
         </Box>
         <Box className="editLayerActions">
-          <Button raised type="button" onClick={handleSave}>
+          <Button
+            raised
+            type="button"
+            disabled={detailsErrorCode !== undefined || !formik.dirty}
+            onClick={(): void => {
+              void formik.submitForm();
+            }}
+          >
             <FormattedMessage id="general.ok-btn.text" />
           </Button>
           <Button type="button" onClick={onClose}>

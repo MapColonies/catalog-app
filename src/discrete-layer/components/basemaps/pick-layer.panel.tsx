@@ -1,4 +1,5 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useMemo } from 'react';
+import { useFormik } from 'formik';
 import { v4 as uuidv4 } from 'uuid';
 import { observer } from 'mobx-react';
 import { useEnums } from '../../../common/hooks/useEnum.hook';
@@ -18,7 +19,7 @@ import { useStore } from '../../models/RootStore';
 import { CatalogPicker, CatalogPickerSelection } from '../catalog-picker/catalog-picker';
 import { SourceType } from '../../models/SourceTypeEnum';
 
-import { BasemapLayerSettings } from './basemap-layer-settings';
+import { BasemapLayerSettings, BasemapLayerSettingsValues } from './basemap-layer-settings';
 
 const LAYER_ROOTS_NAMES: TreeRootName[] = ['catalog', 'bests'];
 
@@ -37,8 +38,10 @@ export const PickLayerPanel: React.FC<PickLayerPanelProps> = observer(
   ({ sourceType, existingLayersUniqueness, onBasemapLayerSelected, onClose }) => {
     const store = useStore();
     const ENUMS = useEnums();
-    const [opacity, setOpacity] = useState<number>(DEFAULT_OPACITY);
-    const [shouldBeUsedInModelDraping, setShouldBeUsedInModelDraping] = useState<boolean>(false);
+    const formik = useFormik<BasemapLayerSettingsValues>({
+      initialValues: { opacity: DEFAULT_OPACITY, shouldBeUsedInModelDraping: false },
+      onSubmit: (): void => undefined,
+    });
 
     const filteredCatalogRoots: TreeRootSection[] = useMemo(
       () =>
@@ -80,8 +83,7 @@ export const PickLayerPanel: React.FC<PickLayerPanelProps> = observer(
           return {
             id: uuidv4(),
             order: undefined,
-            opacity,
-            shouldBeUsedInModelDraping,
+            ...formik.values,
             source,
           };
         })
@@ -100,10 +102,10 @@ export const PickLayerPanel: React.FC<PickLayerPanelProps> = observer(
             onClose={onClose}
           >
             <BasemapLayerSettings
-              opacity={opacity}
-              shouldBeUsedInModelDraping={shouldBeUsedInModelDraping}
-              onOpacityChange={setOpacity}
-              onModelDrapingChange={setShouldBeUsedInModelDraping}
+              values={formik.values}
+              onChange={(values): void => {
+                void formik.setValues(values);
+              }}
             />
           </CatalogPicker>
         )}

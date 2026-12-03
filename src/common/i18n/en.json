@@ -802,6 +802,7 @@
   "basemaps.panels.update-layer": "Update layer",
   "basemaps.panels.create-base-map": "Create base map",
   "catalog-picker.layer-already-added": "Already added",
+  "basemap.edit-layer.error.layer-not-found": "The layer was not found in the catalog",
 
   "basemaps.list.title": "Basemaps",
   "basemaps.list.import": "Import",
@@ -825,7 +826,8 @@
   "basemap.composer.layers.source.catalog-unresolved": "Catalog (unresolved)",
   "basemap.composer.layers.source.external": "External",
   "basemap.composer.layers.opacity": "Opacity (%)",
-  "basemap.composer.layers.model-draping": "Use for model draping",
+  "basemap.composer.layers.opacity-value": "Opacity {value}%",
+  "basemap.composer.layers.model-draping": "Models coverage",
   "basemap.composer.layers.remove": "Remove layer",
   "basemap.composer.new-basemap-name": "Basemap name",
   "basemap.composer.export": "Export",

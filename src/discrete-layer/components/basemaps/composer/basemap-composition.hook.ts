@@ -133,27 +133,30 @@ export const useBasemapManager = (): {
     [getComposerLayerIds, getTopOrder, addBasemapLayersToMap]
   );
 
-  // Only updates. Each layer takes the place of the existing one, keeping its id and position.
-  // A layer that is not in the composer is reported and not added.
   const updateBasemapLayer = useCallback(
     (basemapLayers: BasemapLayerProps[]): void => {
       const currentIds = getComposerLayerIds();
-      const layersToUpdate: BasemapLayerProps[] = [];
       basemapLayers.forEach((basemapLayer) => {
-        const currentIndex = currentIds.indexOf(basemapLayer.id as string);
-        if (currentIndex < 0) {
-          console.error(`Cannot update basemap layer, layer ${basemapLayer.id} does not exist`);
+        const layerId = basemapLayer.id as string;
+        if (!currentIds.includes(layerId)) {
+          console.error(`Cannot update basemap layer, layer ${layerId} does not exist`);
           return;
         }
-        removeLayerFromMap(basemapLayer.id as string);
-        layersToUpdate.push({ ...basemapLayer, order: currentIndex });
+        if (basemapLayer.opacity !== undefined) {
+          layersManager?.setLayerOpacity(layerId, basemapLayer.opacity);
+        }
+        if (basemapLayer.shouldBeUsedInModelDraping !== undefined) {
+          layersManager?.addMetaToLayer(
+            { shouldBeUsedInModelDraping: basemapLayer.shouldBeUsedInModelDraping },
+            (cesiumLayer: ICesiumImageryLayer): boolean => {
+              return cesiumLayer.meta?.id === layerId;
+            }
+          );
+        }
       });
-      if (layersToUpdate.length > 0) {
-        addBasemapLayersToMap(layersToUpdate);
-        setLayersOrder(currentIds);
-      }
+      refreshLayers();
     },
-    [getComposerLayerIds, removeLayerFromMap, addBasemapLayersToMap, setLayersOrder]
+    [layersManager, getComposerLayerIds, refreshLayers]
   );
 
   const removeLayer = useCallback(

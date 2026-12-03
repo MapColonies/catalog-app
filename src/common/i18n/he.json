@@ -802,6 +802,7 @@
   "basemaps.panels.update-layer": "עדכון שכבה",
   "basemaps.panels.create-base-map": "יצירת מפת בסיס",
   "catalog-picker.layer-already-added": "כבר נוספה",
+  "basemap.edit-layer.error.layer-not-found": "השכבה לא נמצאה בקטלוג",
 
   "basemaps.list.title": "מפות בסיס",
   "basemaps.list.import": "ייבוא",
@@ -825,7 +826,8 @@
   "basemap.composer.layers.source.catalog-unresolved": "קטלוג (לא נפתר)",
   "basemap.composer.layers.source.external": "חיצוני",
   "basemap.composer.layers.opacity": "שקיפות (%)",
-  "basemap.composer.layers.model-draping": "שימוש לעיטוף מודלים",
+  "basemap.composer.layers.opacity-value": "שקיפות {value}%",
+  "basemap.composer.layers.model-draping": "כיסוי מודלים",
   "basemap.composer.layers.remove": "הסר שכבה",
   "basemap.composer.new-basemap-name": "שם מפת הבסיס",
   "basemap.composer.export": "ייצוא",

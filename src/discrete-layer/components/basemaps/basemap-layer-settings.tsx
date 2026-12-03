@@ -2,47 +2,48 @@ import React from 'react';
 import { useIntl } from 'react-intl';
 import { Box } from '@map-colonies/react-components';
 import { Checkbox, Slider, Typography } from '@map-colonies/react-core';
+import { BasemapLayerProps } from '../../models/BasemapLayerModelBase.props';
 
 import './basemap-layer-settings.css';
 
+export type BasemapLayerSettingsValues = Pick<
+  BasemapLayerProps,
+  'opacity' | 'shouldBeUsedInModelDraping'
+>;
+
 export interface BasemapLayerSettingsProps {
-  opacity: number;
-  shouldBeUsedInModelDraping: boolean;
-  onOpacityChange: (opacity: number) => void;
-  onModelDrapingChange: (shouldBeUsedInModelDraping: boolean) => void;
+  values: BasemapLayerSettingsValues;
+  onChange: (values: BasemapLayerSettingsValues) => void;
 }
 
-export const BasemapLayerSettings: React.FC<BasemapLayerSettingsProps> = ({
-  opacity,
-  shouldBeUsedInModelDraping,
-  onOpacityChange,
-  onModelDrapingChange,
-}) => {
+export const BasemapLayerSettings: React.FC<BasemapLayerSettingsProps> = ({ values, onChange }) => {
   const intl = useIntl();
-  const opacityPercent = Math.round(opacity * 100);
+  const opacityPercent = Math.round((values.opacity ?? 1) * 100);
 
   return (
     <Box className="basemapLayerSettings">
       <Box className="basemapLayerOpacity">
-        <Typography use="body2">
-          {intl.formatMessage({ id: 'basemap.composer.layers.opacity' })}
+        <Typography use="body2" className="basemapLayerOpacityLabel">
+          {intl.formatMessage(
+            { id: 'basemap.composer.layers.opacity-value' },
+            { value: opacityPercent }
+          )}
         </Typography>
         <Slider
-          discrete
           min={0}
           max={100}
           step={1}
           value={opacityPercent}
           onInput={(event): void => {
-            onOpacityChange(event.detail.value / 100);
+            onChange({ ...values, opacity: event.detail.value / 100 });
           }}
         />
       </Box>
       <Checkbox
         label={intl.formatMessage({ id: 'basemap.composer.layers.model-draping' })}
-        checked={shouldBeUsedInModelDraping}
+        checked={values.shouldBeUsedInModelDraping ?? false}
         onChange={(event: React.ChangeEvent<HTMLInputElement>): void =>
-          onModelDrapingChange(event.currentTarget.checked)
+          onChange({ ...values, shouldBeUsedInModelDraping: event.currentTarget.checked })
         }
       />
     </Box>
