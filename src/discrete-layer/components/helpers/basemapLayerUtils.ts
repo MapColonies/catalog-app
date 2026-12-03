@@ -8,6 +8,11 @@ import { CatalogResourceSourceModelType } from '../../models/CatalogResourceSour
 import { ExternalLayerDetailsModelType } from '../../models/ExternalLayerDetailsModel';
 import { ExternalLayerSourceModelType } from '../../models/ExternalLayerSourceModel';
 import { ResourceResolutionStatus } from '../../models/ResourceResolutionStatusEnum';
+import { Domain } from '../../../common/models/domain';
+import { CapabilityModelType } from '../../models/CapabilityModel';
+import { CatalogResourceSourceProps } from '../../models/CatalogResourceSourceModelBase.props';
+import { LayerMetadataMixedUnion } from '../../models/LayerMetadataMixedModelSelector';
+import { RecordType } from '../../models/RecordTypeEnum';
 import { buildRasterLayerFromRecord, getLinksArrWithTokens, getTokenParam } from './layersUtils';
 import { WmtsOptionsInput, XyzOptionsInput } from '@map-colonies/react-components/dist/schemas';
 import { omitDeep } from '../../../common/helpers/object';
@@ -29,6 +34,16 @@ export const isResolvedCatalogSource = (
 export const isExternalSource = (
   source?: BasemapLayerSourceUnion
 ): source is ExternalLayerSourceModelType => source?.type === SourceType.EXTERNAL;
+
+export const getBasemapLayerName = (source?: BasemapLayerSourceUnion): string | undefined => {
+  if (isExternalSource(source)) {
+    return source.details?.name;
+  }
+  if (!isCatalogSource(source)) {
+    return undefined;
+  }
+  return source.layer?.productName ?? source.uniqueness?.productId;
+};
 
 export const buildRasterLayerFromBasemapLayer = (
   basemapLayer: BasemapLayerProps
@@ -149,3 +164,27 @@ export const toIBaseMaps = (basemaps: BasemapModelType[] | undefined): IBaseMaps
       .filter((layer): layer is IRasterLayer => layer !== undefined),
   })),
 });
+
+export const toCatalogResourceSource = (
+  layer: LayerMetadataMixedUnion,
+  capabilities: CapabilityModelType | null
+): CatalogResourceSourceProps | undefined => {
+  switch (layer.type) {
+    case RecordType.RECORD_RASTER: {
+      const rasterLayer = layer as LayerRasterRecordModelType;
+      return {
+        type: SourceType.CATALOG_RESOURCE,
+        domain: Domain.RASTER,
+        status: ResourceResolutionStatus.RESOLVED,
+        uniqueness: {
+          productId: rasterLayer.productId,
+          productType: rasterLayer.productType,
+        },
+        capabilities,
+        layer: JSON.parse(JSON.stringify(rasterLayer)) as LayerRasterRecordModelType,
+      };
+    }
+    default:
+      return undefined;
+  }
+};
