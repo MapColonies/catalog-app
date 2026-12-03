@@ -283,6 +283,7 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
           id="basemap-source-selector"
           enhanced
           outlined
+          value=""
           onChange={(event: React.ChangeEvent<HTMLSelectElement>): void => {
             const selectedValue = event.currentTarget.value;
             if (selectedValue !== '') {
