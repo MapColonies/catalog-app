@@ -17,6 +17,7 @@ import { BasemapLayerProps } from '../../models/BasemapLayerModelBase.props';
 import { getBasemapLayerName } from '../helpers/basemapLayerUtils';
 import { BasemapsListPanel } from './basemaps-list.panel';
 import { PickLayerPanel } from './pick-layer.panel';
+import { EditLayerPanel } from './edit-layer.panel';
 import { BasemapComposer } from './composer/basemap-composer.panel';
 
 import './basemaps-router.css';
@@ -30,10 +31,8 @@ type BasemapsStackPanel = {
     onBasemapLayerSelected: (layers: BasemapLayerProps[]) => void;
   };
   UpdateLayer: {
-    sourceType: SourceType;
-    existingLayersUniqueness?: RasterUniquenessProps[];
     layer: BasemapLayerProps;
-    onBasemapLayerSelected: (layers: BasemapLayerProps[]) => void;
+    onLayerUpdated: (layer: BasemapLayerProps) => void;
   };
 };
 
@@ -93,11 +92,9 @@ const AddLayerPanel: React.FC<BasemapsPanelProps<'AddLayer'>> = ({ navigation, r
 );
 
 const UpdateLayerPanel: React.FC<BasemapsPanelProps<'UpdateLayer'>> = ({ navigation, route }) => (
-  <PickLayerPanel
-    sourceType={route.params.sourceType}
-    existingLayersUniqueness={route.params.existingLayersUniqueness}
+  <EditLayerPanel
     layer={route.params.layer}
-    onBasemapLayerSelected={route.params.onBasemapLayerSelected}
+    onLayerUpdated={route.params.onLayerUpdated}
     onClose={(): void => navigation.goBack()}
   />
 );

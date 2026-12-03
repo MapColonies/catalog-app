@@ -1,0 +1,32 @@
+#editLayerPanel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+#editLayerPanel .editLayerDetails {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 8px;
+  padding-inline-start: 20px;
+  border: 1px solid var(--mdc-theme-gc-selection-background, #fff);
+  border-radius: 10px;
+  margin-inline-end: 8px;
+}
+
+#editLayerPanel .editLayerSettings {
+  flex: 0 0 auto;
+  margin-top: auto;
+  padding-top: 8px;
+  margin-inline-end: 8px;
+  border: 1px solid var(--mdc-theme-gc-selection-background, #fff);
+  border-radius: 10px;
+}
+
+#editLayerPanel .editLayerActions {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 8px;
+  padding: 12px 12px 0 12px;
+}

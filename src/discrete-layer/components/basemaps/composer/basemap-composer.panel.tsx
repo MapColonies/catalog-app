@@ -53,13 +53,10 @@ const isUnresolvedLayer = ({ source }: BasemapLayerProps): boolean => {
   return isCatalogSource(source) && !isResolvedCatalogSource(source);
 };
 
-const getExistingLayersUniqueness = (
-  layers: BasemapLayerProps[],
-  excludedLayerId?: string
-): RasterUniquenessProps[] => {
+const getExistingLayersUniqueness = (layers: BasemapLayerProps[]): RasterUniquenessProps[] => {
   const existingLayer = layers
     .filter((layer) => {
-      return isCatalogSource(layer.source) && layer.id !== excludedLayerId;
+      return isCatalogSource(layer.source);
     })
     .map((layer) => {
       return (layer.source as CatalogResourceSourceModelType).uniqueness as RasterUniquenessProps;
@@ -215,11 +212,9 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
         return;
       }
       navigationRef.current.navigate('UpdateLayer', {
-        sourceType: data.source.type as SourceType,
-        existingLayersUniqueness: getExistingLayersUniqueness(composition.layers, data.id),
         layer: data,
-        onBasemapLayerSelected: (layers): void => {
-          composition.updateBasemapLayer(layers);
+        onLayerUpdated: (updatedLayer): void => {
+          composition.updateBasemapLayer([updatedLayer]);
         },
       });
     };

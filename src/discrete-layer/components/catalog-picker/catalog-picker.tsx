@@ -256,7 +256,7 @@ export const CatalogPicker: React.FC<CatalogPickerProps> = observer(
             />
           </Box>
         </Box>
-        {children}
+        {children !== undefined && <Box className="catalogPickerChildren">{children}</Box>}
         <Box className="catalogPickerActions">
           <Button raised type="button" disabled={selectedIds.size === 0} onClick={handleSelect}>
             <FormattedMessage id="general.ok-btn.text" />

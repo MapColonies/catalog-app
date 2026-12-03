@@ -1,7 +1,4 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { useIntl } from 'react-intl';
-import { Box } from '@map-colonies/react-components';
-import { Checkbox, Typography } from '@map-colonies/react-core';
 import { v4 as uuidv4 } from 'uuid';
 import { observer } from 'mobx-react';
 import { useEnums } from '../../../common/hooks/useEnum.hook';
@@ -15,13 +12,13 @@ import { RasterUniquenessProps } from '../../models/RasterUniquenessModelBase.pr
 import { LayerRasterRecordModelType } from '../../models/LayerRasterRecordModel';
 import { ILayerImage } from '../../models/layerImage';
 import { BasemapLayerProps } from '../../models/BasemapLayerModelBase.props';
-import { isResolvedCatalogSource, toCatalogResourceSource } from '../helpers/basemapLayerUtils';
+import { toCatalogResourceSource } from '../helpers/basemapLayerUtils';
 import { RecordType } from '../../models/RecordTypeEnum';
 import { useStore } from '../../models/RootStore';
 import { CatalogPicker, CatalogPickerSelection } from '../catalog-picker/catalog-picker';
 import { SourceType } from '../../models/SourceTypeEnum';
 
-import './pick-layer.panel.css';
+import { BasemapLayerSettings } from './basemap-layer-settings';
 
 const LAYER_ROOTS_NAMES: TreeRootName[] = ['catalog', 'bests'];
 
@@ -29,67 +26,19 @@ const DEFAULT_OPACITY = 1;
 
 const CATALOGS_TO_FETCH = [RecordType.RECORD_RASTER];
 
-interface BasemapLayerSettingsProps {
-  opacity: number;
-  shouldBeUsedInModelDraping: boolean;
-  onOpacityChange: (opacity: number) => void;
-  onModelDrapingChange: (shouldBeUsedInModelDraping: boolean) => void;
-}
-
-const BasemapLayerSettings: React.FC<BasemapLayerSettingsProps> = ({
-  opacity,
-  shouldBeUsedInModelDraping,
-  onOpacityChange,
-  onModelDrapingChange,
-}) => {
-  const intl = useIntl();
-  const opacityPercent = Math.round(opacity * 100);
-
-  return (
-    <Box className="basemapLayerSettings">
-      <Box className="basemapLayerOpacity">
-        <Typography use="body2">
-          {intl.formatMessage({ id: 'basemap.composer.layers.opacity' })}
-        </Typography>
-        <input
-          type="range"
-          min={0}
-          max={100}
-          step={1}
-          value={opacityPercent}
-          onChange={(event: React.ChangeEvent<HTMLInputElement>): void =>
-            onOpacityChange(Number(event.currentTarget.value) / 100)
-          }
-        />
-        <Typography use="body2">{opacityPercent}</Typography>
-      </Box>
-      <Checkbox
-        label={intl.formatMessage({ id: 'basemap.composer.layers.model-draping' })}
-        checked={shouldBeUsedInModelDraping}
-        onChange={(event: React.ChangeEvent<HTMLInputElement>): void =>
-          onModelDrapingChange(event.currentTarget.checked)
-        }
-      />
-    </Box>
-  );
-};
-
 interface PickLayerPanelProps {
   sourceType: SourceType;
   existingLayersUniqueness?: RasterUniquenessProps[];
-  layer?: BasemapLayerProps;
   onBasemapLayerSelected: (layers: BasemapLayerProps[]) => void;
   onClose: () => void;
 }
 
 export const PickLayerPanel: React.FC<PickLayerPanelProps> = observer(
-  ({ sourceType, existingLayersUniqueness, layer, onBasemapLayerSelected, onClose }) => {
+  ({ sourceType, existingLayersUniqueness, onBasemapLayerSelected, onClose }) => {
     const store = useStore();
     const ENUMS = useEnums();
-    const [opacity, setOpacity] = useState<number>(layer?.opacity ?? DEFAULT_OPACITY);
-    const [shouldBeUsedInModelDraping, setShouldBeUsedInModelDraping] = useState<boolean>(
-      layer?.shouldBeUsedInModelDraping ?? false
-    );
+    const [opacity, setOpacity] = useState<number>(DEFAULT_OPACITY);
+    const [shouldBeUsedInModelDraping, setShouldBeUsedInModelDraping] = useState<boolean>(false);
 
     const filteredCatalogRoots: TreeRootSection[] = useMemo(
       () =>
@@ -129,8 +78,8 @@ export const PickLayerPanel: React.FC<PickLayerPanelProps> = observer(
             return undefined;
           }
           return {
-            id: layer?.id ?? uuidv4(),
-            order: layer?.order,
+            id: uuidv4(),
+            order: undefined,
             opacity,
             shouldBeUsedInModelDraping,
             source,
@@ -140,9 +89,6 @@ export const PickLayerPanel: React.FC<PickLayerPanelProps> = observer(
       onBasemapLayerSelected(basemapLayers);
     };
 
-    const initialLayer =
-      layer !== undefined && isResolvedCatalogSource(layer.source) ? layer.source.layer : undefined;
-
     return (
       <>
         {sourceType === SourceType.CATALOG_RESOURCE && (
@@ -150,7 +96,6 @@ export const PickLayerPanel: React.FC<PickLayerPanelProps> = observer(
             catalogsToFetch={CATALOGS_TO_FETCH}
             treeRootSections={filteredCatalogRoots}
             disableLayerPredicate={isLayerDisabled}
-            layer={initialLayer}
             handleSelection={handleSelection}
             onClose={onClose}
           >

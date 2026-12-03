@@ -2607,6 +2607,34 @@
     react-contexify "^6.0.0"
     tslib "^2.5.3"
 
+"@map-colonies/react-core@file:../shared-components/packages/react-ui-components":
+  version "4.2.2"
+  dependencies:
+    "@rmwc/avatar" "^8.0.8"
+    "@rmwc/button" "^8.0.8"
+    "@rmwc/checkbox" "^8.0.8"
+    "@rmwc/circular-progress" "^8.0.8"
+    "@rmwc/dialog" "^8.0.8"
+    "@rmwc/drawer" "^8.0.8"
+    "@rmwc/fab" "^8.0.8"
+    "@rmwc/icon" "^8.0.8"
+    "@rmwc/icon-button" "^8.0.8"
+    "@rmwc/linear-progress" "^8.0.8"
+    "@rmwc/menu" "^8.0.8"
+    "@rmwc/select" "^8.0.8"
+    "@rmwc/slider" "^8.0.8"
+    "@rmwc/snackbar" "^8.0.8"
+    "@rmwc/switch" "^8.0.8"
+    "@rmwc/tabs" "^8.0.8"
+    "@rmwc/textfield" "^8.0.8"
+    "@rmwc/theme" "^8.0.8"
+    "@rmwc/tooltip" "^8.0.8"
+    "@rmwc/typography" "^8.0.8"
+    date-fns "^2.30.0"
+    moment "^2.29.4"
+    react-contexify "^6.0.0"
+    tslib "^2.5.3"
+
 "@map-colonies/read-pkg@^2.0.0":
   version "2.0.0"
   resolved "https://registry.yarnpkg.com/@map-colonies/read-pkg/-/read-pkg-2.0.0.tgz#9db865a7e172fd4b3dfe57d51bc21b383516d16d"
@@ -2850,6 +2878,14 @@
     "@material/typography" "^8.0.0"
     tslib "^1.9.3"
 
+"@material/dom@^7.0.0":
+  version "7.0.0"
+  resolved "https://registry.yarnpkg.com/@material/dom/-/dom-7.0.0.tgz#0011f2c29d78facc67b9c32468f2f98afa6a609a"
+  integrity sha512-8wtiYpITidoEM+Oi2kksqaepmxip+NuThBudRdpM/BA7mx/WKSnWnyIA3b4anIdRsKdlaYTQ0ONOb69r4PjfuQ==
+  dependencies:
+    "@material/feature-targeting" "^7.0.0"
+    tslib "^1.9.3"
+
 "@material/dom@^8.0.0":
   version "8.0.0"
   resolved "https://registry.yarnpkg.com/@material/dom/-/dom-8.0.0.tgz#2bc70017d1608c3107a1a255066d2b727b7e605d"
@@ -3053,6 +3089,13 @@
     "@material/theme" "^8.0.0"
     tslib "^1.9.3"
 
+"@material/rtl@^7.0.0":
+  version "7.0.0"
+  resolved "https://registry.yarnpkg.com/@material/rtl/-/rtl-7.0.0.tgz#744a2c88bd06f6d51ffc883ded3b82e04de7f471"
+  integrity sha512-EaEoSWiRkbkmdGWxlp8eQGZviw1wJSaX0r7DTMuUEiO1ItztfT+bVagB58ZhkQaXwus8n14RH4tlms83/+ojcQ==
+  dependencies:
+    "@material/theme" "^7.0.0"
+
 "@material/rtl@^8.0.0":
   version "8.0.0"
   resolved "https://registry.yarnpkg.com/@material/rtl/-/rtl-8.0.0.tgz#8510e9c44391d62c8b1469940c1d7ee52137477d"
@@ -3091,6 +3134,20 @@
     "@material/feature-targeting" "^8.0.0"
     "@material/rtl" "^8.0.0"
     "@material/theme" "^8.0.0"
+
+"@material/slider@^7.0.0":
+  version "7.0.0"
+  resolved "https://registry.yarnpkg.com/@material/slider/-/slider-7.0.0.tgz#02bb99929728ff39ae4d1abf991754499bfc9513"
+  integrity sha512-/1X6F7voWxCrprJLnul0CwYKhbJUsqWA1bSmJGcmWYHDMG6pjCX/V1PITBB3A9Cifnig4WC3feLQdwhTCYXXfQ==
+  dependencies:
+    "@material/animation" "^7.0.0"
+    "@material/base" "^7.0.0"
+    "@material/dom" "^7.0.0"
+    "@material/feature-targeting" "^7.0.0"
+    "@material/rtl" "^7.0.0"
+    "@material/theme" "^7.0.0"
+    "@material/typography" "^7.0.0"
+    tslib "^1.9.3"
 
 "@material/snackbar@^8.0.0":
   version "8.0.0"
@@ -3218,6 +3275,14 @@
   dependencies:
     "@material/base" "^8.0.0"
     "@material/feature-targeting" "^8.0.0"
+
+"@material/typography@^7.0.0":
+  version "7.0.0"
+  resolved "https://registry.yarnpkg.com/@material/typography/-/typography-7.0.0.tgz#55203f746b46b6a0797ccca277f5b58e98278d7f"
+  integrity sha512-K4virioLangwuLgdi7QusEiT2/rcIH6fU55BS4K9FOWHLFb8a4jvNGAv6fUVjZbyV+c5hlOmTRbWHCpchjLzjw==
+  dependencies:
+    "@material/feature-targeting" "^7.0.0"
+    "@material/theme" "^7.0.0"
 
 "@material/typography@^8.0.0":
   version "8.0.0"
@@ -3808,6 +3873,15 @@
     "@rmwc/menu" "^8.0.8"
     "@rmwc/notched-outline" "^8.0.8"
     "@rmwc/ripple" "^8.0.8"
+    "@rmwc/types" "^8.0.8"
+
+"@rmwc/slider@^8.0.8":
+  version "8.0.8"
+  resolved "https://registry.yarnpkg.com/@rmwc/slider/-/slider-8.0.8.tgz#8fb6bba63f35613269fa12ce2cf409c1fcf4d5f6"
+  integrity sha512-K+dDDsQ05erbe9UecpIHWIL2qI9K+6RhJoaYp5EpKY/r6Dzb47nD0Bacsen4/jDpGfmMBJoCwru1l6CN85H10g==
+  dependencies:
+    "@material/slider" "^7.0.0"
+    "@rmwc/base" "^8.0.8"
     "@rmwc/types" "^8.0.8"
 
 "@rmwc/snackbar@^8.0.8":
