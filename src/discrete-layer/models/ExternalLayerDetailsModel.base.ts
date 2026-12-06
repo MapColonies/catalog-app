@@ -19,7 +19,7 @@ export const ExternalLayerDetailsModelBase = ModelBase
     protocol: types.union(types.undefined, types.string),
     name: types.union(types.undefined, types.string),
     url: types.union(types.undefined, types.string),
-    extras: types.union(types.undefined, types.frozen()),
+    extras: types.union(types.undefined, types.null, types.frozen()),
   })
   .views(self => ({
     get store() {

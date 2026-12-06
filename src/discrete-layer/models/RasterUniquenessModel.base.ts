@@ -16,8 +16,8 @@ export const RasterUniquenessModelBase = ModelBase
   .named('RasterUniqueness')
   .props({
     __typename: types.optional(types.literal("RasterUniqueness"), "RasterUniqueness"),
-    productId: types.union(types.undefined, types.null, types.string),
-    productType: types.union(types.undefined, types.null, types.string),
+    productId: types.union(types.undefined, types.string),
+    productType: types.union(types.undefined, types.string),
   })
   .views(self => ({
     get store() {

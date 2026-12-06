@@ -17,7 +17,7 @@
   },
   "scripts": {
     "postinstall": "patch-package",
-    "scaffold:client": "node ./node_modules/mst-gql/generator/mst-gql-scaffold.js --roots LayerRasterRecord,Layer3DRecord,LayerDemRecord,EntityDescriptor,VectorBestRecord,QuantizedMeshBestRecord,PolygonPartRecord --outDir src/discrete-layer/models/ --format ts http://localhost:8080/graphql",
+    "scaffold:client": "node ./node_modules/mst-gql/generator/mst-gql-scaffold.js --roots LayerRasterRecord,Layer3DRecord,LayerDemRecord,EntityDescriptor,VectorBestRecord,QuantizedMeshBestRecord,PolygonPartRecord,Basemap --outDir src/discrete-layer/models/ --format ts http://localhost:8080/graphql",
     "start": "yarn run copyassets:all && react-app-rewired start",
     "build": "react-app-rewired --max_old_space_size=4096 build && yarn run copyconf && yarn run copyassets:all",
     "test": "react-scripts test --verbose",
@@ -90,6 +90,7 @@
     "@commitlint/cli": "^9.1.1",
     "@commitlint/config-conventional": "^9.1.1",
     "@formatjs/icu-messageformat-parser": "^2.6.0",
+    "@map-colonies/app-shared": "^0.2.8",
     "@map-colonies/error-types": "^1.1.5",
     "@map-colonies/mc-utils": "^1.6.1",
     "@map-colonies/react-components": "^4.24.1",
