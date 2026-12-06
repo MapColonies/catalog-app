@@ -12,10 +12,10 @@ export type BasemapLayerSettingsValues = Pick<
   'opacity' | 'shouldBeUsedInModelDraping'
 >;
 
+const MODEL_DRAPING_TOOLTIP_ID = 'basemap.composer.layers.model-draping.tooltip';
 const MODEL_DRAPING_WARNING_CODE = 'basemap.composer.layers.model-draping.warning';
 
-// A mock image, until the real one exists
-const MODEL_DRAPING_IMAGE_URL = 'assets/img/map-marker.gif';
+const MODEL_DRAPING_IMAGE_URL = 'assets/img/app/3d_model_drapping_lines_labels.gif';
 
 export interface BasemapLayerSettingsProps {
   values: BasemapLayerSettingsValues;
@@ -62,7 +62,7 @@ export const BasemapLayerSettings: React.FC<BasemapLayerSettingsProps> = ({
         content={
           <Box className="basemapLayerDrapingTooltip">
             <img src={MODEL_DRAPING_IMAGE_URL} alt="" />
-            {intl.formatMessage({ id: MODEL_DRAPING_WARNING_CODE })}
+            {intl.formatMessage({ id: MODEL_DRAPING_TOOLTIP_ID })}
           </Box>
         }
       >

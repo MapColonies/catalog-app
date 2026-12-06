@@ -192,6 +192,7 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
         },
         {
           width: 50,
+          cellClass: 'basemapLayerActionCell',
           cellRenderer: ({ data }: ICellRendererParams<BasemapLayerProps>): React.ReactElement => (
             <IconButton
               className="mc-icon-Delete"
@@ -284,23 +285,18 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
           id="basemap-source-selector"
           enhanced
           outlined
+          label={intl.formatMessage({ id: 'basemap.composer.add-layer' })}
           value=""
           onChange={(event: React.ChangeEvent<HTMLSelectElement>): void => {
-            const selectedValue = event.currentTarget.value;
-            if (selectedValue !== '') {
-              navigation.navigate('AddLayer', {
-                sourceType: selectedValue as SourceType,
-                existingLayersUniqueness: getExistingLayersUniqueness(basemapManager.layers),
-                onBasemapLayerSelected: (layers): void => {
-                  basemapManager.addBasemapLayer(layers);
-                },
-              });
-            }
+            navigation.navigate('AddLayer', {
+              sourceType: event.currentTarget.value as SourceType,
+              existingLayersUniqueness: getExistingLayersUniqueness(basemapManager.layers),
+              onBasemapLayerSelected: (layers): void => {
+                basemapManager.addBasemapLayer(layers);
+              },
+            });
           }}
         >
-          <MenuItem value="" disabled>
-            {intl.formatMessage({ id: 'basemap.composer.add-layer' })}
-          </MenuItem>
           <MenuItem value={SourceType.CATALOG_RESOURCE}>
             {intl.formatMessage({ id: 'basemap.composer.source-selector.catalog-resource' })}
           </MenuItem>
