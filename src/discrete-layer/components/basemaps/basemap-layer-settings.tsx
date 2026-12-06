@@ -14,6 +14,9 @@ export type BasemapLayerSettingsValues = Pick<
 
 const MODEL_DRAPING_WARNING_CODE = 'basemap.composer.layers.model-draping.warning';
 
+// A mock image, until the real one exists
+const MODEL_DRAPING_IMAGE_URL = 'assets/img/map-marker.gif';
+
 export interface BasemapLayerSettingsProps {
   values: BasemapLayerSettingsValues;
   onChange: (values: BasemapLayerSettingsValues) => void;
@@ -55,7 +58,14 @@ export const BasemapLayerSettings: React.FC<BasemapLayerSettingsProps> = ({
           }}
         />
       </Box>
-      <Tooltip content={intl.formatMessage({ id: MODEL_DRAPING_WARNING_CODE })}>
+      <Tooltip
+        content={
+          <Box className="basemapLayerDrapingTooltip">
+            <img src={MODEL_DRAPING_IMAGE_URL} alt="" />
+            {intl.formatMessage({ id: MODEL_DRAPING_WARNING_CODE })}
+          </Box>
+        }
+      >
         <Box>
           <Checkbox
             label={intl.formatMessage({ id: 'basemap.composer.layers.model-draping' })}

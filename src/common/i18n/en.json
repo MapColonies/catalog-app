@@ -802,7 +802,6 @@
   "basemaps.panels.update-layer": "Update layer",
   "basemaps.panels.create-base-map": "Create base map",
   "catalog-picker.layer-already-added": "Already added",
-  "basemap.edit-layer.error.layer-not-found": "The layer was not found in the catalog",
 
   "basemaps.list.title": "Basemaps",
   "basemaps.list.import": "Import",

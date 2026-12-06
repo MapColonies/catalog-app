@@ -36,7 +36,7 @@ import { BasemapLayerProps } from '../../../models/BasemapLayerModelBase.props';
 import {
   getBasemapLayerName,
   isCatalogSource,
-  isResolvedCatalogSource,
+  isUnresolvedLayer,
 } from '../../helpers/basemapLayerUtils';
 import { useBasemapManager } from './basemap-composition.hook';
 
@@ -48,9 +48,11 @@ const SOURCE_TYPE_LABEL_IDS: Record<SourceType, string> = {
 };
 const UNRESOLVED_LABEL_ID = 'basemap.composer.layers.source.catalog-unresolved';
 
-// A catalog layer whose record was not found, it stays as a placeholder
-const isUnresolvedLayer = ({ source }: BasemapLayerProps): boolean => {
-  return isCatalogSource(source) && !isResolvedCatalogSource(source);
+const isBasemapSaveDisabled = (name: string, layers: BasemapLayerProps[]): boolean => {
+  const hasUnresolvedLayer = layers.some((layer) => {
+    return isUnresolvedLayer(layer);
+  });
+  return name.trim() === '' || layers.length === 0 || hasUnresolvedLayer;
 };
 
 const getExistingLayersUniqueness = (layers: BasemapLayerProps[]): RasterUniquenessProps[] => {
@@ -205,10 +207,9 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
       ];
     }, [intl]);
 
-    // Opens the layer panel on the layer of the row, to change it or its values
     const editLayer = ({ data }: RowDoubleClickedEvent<BasemapLayerProps>): void => {
       const composition = compositionRef.current;
-      if (data?.source === undefined) {
+      if (data?.source === undefined || isUnresolvedLayer(data)) {
         return;
       }
       navigationRef.current.navigate('UpdateLayer', {
@@ -362,7 +363,7 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
           <Button
             type="button"
             raised
-            disabled={formik.values.name.trim() === '' || basemapManager.layers.length === 0}
+            disabled={isBasemapSaveDisabled(formik.values.name, basemapManager.layers)}
             onClick={(): void => {
               void formik.submitForm();
             }}

@@ -22,3 +22,14 @@
 .basemapLayerSettings .basemapLayerOpacity .mdc-slider {
   width: 200px;
 }
+
+.basemapLayerDrapingTooltip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.basemapLayerDrapingTooltip img {
+  max-width: 200px;
+}

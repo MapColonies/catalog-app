@@ -31,6 +31,10 @@ export const isResolvedCatalogSource = (
   source.status === ResourceResolutionStatus.RESOLVED &&
   source.layer != null;
 
+export const isUnresolvedLayer = ({ source }: BasemapLayerProps): boolean => {
+  return isCatalogSource(source) && !isResolvedCatalogSource(source);
+};
+
 export const isExternalSource = (
   source?: BasemapLayerSourceUnion
 ): source is ExternalLayerSourceModelType => source?.type === SourceType.EXTERNAL;
