@@ -828,6 +828,7 @@
   "basemap.composer.layers.opacity": "שקיפות (%)",
   "basemap.composer.layers.opacity-value": "שקיפות {value}%",
   "basemap.composer.layers.model-draping": "כיסוי מודלים",
+  "basemap.composer.layers.model-draping.warning": "פעולה זו תכסה מודלים תלת-ממדיים בכל היישומים",
   "basemap.composer.layers.remove": "הסר שכבה",
   "basemap.composer.new-basemap-name": "שם מפת הבסיס",
   "basemap.composer.export": "ייצוא",

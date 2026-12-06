@@ -20,7 +20,8 @@ import { ILayerImage } from '../../models/layerImage';
 import { RecordType } from '../../models/RecordTypeEnum';
 import { useStore } from '../../models/RootStore';
 import { FilterField } from '../../models/RootStore.base';
-import { getResponseErrorMesssage, getResponseErrorURL } from '../helpers/errorUtils';
+import { ErrorPresentor } from '../error/error-presentor';
+import { getResponseErrorMesssage, getResponseErrorURL, IError } from '../helpers/errorUtils';
 import { getLayerLink, getLinkUrlWithToken } from '../helpers/layersUtils';
 import { LayersDetailsComponent } from '../layer-details/layer-details';
 
@@ -46,6 +47,7 @@ interface CatalogPickerProps {
   /** A layer to preselect, used to edit an already picked layer. */
   layer?: LayerMetadataMixedUnion;
   children?: React.ReactNode;
+  errors?: IError[];
   handleSelection: (selections: CatalogPickerSelection[]) => void;
   onClose: () => void;
 }
@@ -70,6 +72,7 @@ export const CatalogPicker: React.FC<CatalogPickerProps> = observer(
     disableLayerPredicate,
     layer: initialLayer,
     children,
+    errors,
     handleSelection,
     onClose,
   }) => {
@@ -226,7 +229,7 @@ export const CatalogPicker: React.FC<CatalogPickerProps> = observer(
                               >
                                 <Box>
                                   <Icon
-                                    className="mc-icon-Ok catalogPickerDisabledIcon"
+                                    className="catalogPickerDisabledIcon"
                                     style={{ color: 'var(--mdc-theme-gc-success)' }}
                                   />
                                 </Box>
@@ -257,6 +260,11 @@ export const CatalogPicker: React.FC<CatalogPickerProps> = observer(
           </Box>
         </Box>
         {children !== undefined && <Box className="catalogPickerChildren">{children}</Box>}
+        {errors !== undefined && (
+          <Box className="catalogPickerErrors">
+            <ErrorPresentor errors={errors} />
+          </Box>
+        )}
         <Box className="catalogPickerActions">
           <Button raised type="button" disabled={selectedIds.size === 0} onClick={handleSelect}>
             <FormattedMessage id="general.ok-btn.text" />

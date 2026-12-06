@@ -828,6 +828,7 @@
   "basemap.composer.layers.opacity": "Opacity (%)",
   "basemap.composer.layers.opacity-value": "Opacity {value}%",
   "basemap.composer.layers.model-draping": "Models coverage",
+  "basemap.composer.layers.model-draping.warning": "This will drape 3D models in all apps",
   "basemap.composer.layers.remove": "Remove layer",
   "basemap.composer.new-basemap-name": "Basemap name",
   "basemap.composer.export": "Export",

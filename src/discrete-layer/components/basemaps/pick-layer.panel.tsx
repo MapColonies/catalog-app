@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { useFormik } from 'formik';
 import { v4 as uuidv4 } from 'uuid';
 import { observer } from 'mobx-react';
@@ -18,6 +18,7 @@ import { RecordType } from '../../models/RecordTypeEnum';
 import { useStore } from '../../models/RootStore';
 import { CatalogPicker, CatalogPickerSelection } from '../catalog-picker/catalog-picker';
 import { SourceType } from '../../models/SourceTypeEnum';
+import { IError } from '../helpers/errorUtils';
 
 import { BasemapLayerSettings, BasemapLayerSettingsValues } from './basemap-layer-settings';
 
@@ -38,6 +39,7 @@ export const PickLayerPanel: React.FC<PickLayerPanelProps> = observer(
   ({ sourceType, existingLayersUniqueness, onBasemapLayerSelected, onClose }) => {
     const store = useStore();
     const ENUMS = useEnums();
+    const [settingsErrors, setSettingsErrors] = useState<IError[]>([]);
     const formik = useFormik<BasemapLayerSettingsValues>({
       initialValues: { opacity: DEFAULT_OPACITY, shouldBeUsedInModelDraping: false },
       onSubmit: (): void => undefined,
@@ -98,6 +100,7 @@ export const PickLayerPanel: React.FC<PickLayerPanelProps> = observer(
             catalogsToFetch={CATALOGS_TO_FETCH}
             treeRootSections={filteredCatalogRoots}
             disableLayerPredicate={isLayerDisabled}
+            errors={settingsErrors}
             handleSelection={handleSelection}
             onClose={onClose}
           >
@@ -106,6 +109,7 @@ export const PickLayerPanel: React.FC<PickLayerPanelProps> = observer(
               onChange={(values): void => {
                 void formik.setValues(values);
               }}
+              onErrors={setSettingsErrors}
             />
           </CatalogPicker>
         )}

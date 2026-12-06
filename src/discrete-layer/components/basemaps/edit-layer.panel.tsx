@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useFormik } from 'formik';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { observer } from 'mobx-react';
@@ -11,6 +11,7 @@ import { ILayerImage } from '../../models/layerImage';
 import { useStore } from '../../models/RootStore';
 import { SourceType } from '../../models/SourceTypeEnum';
 import { isResolvedCatalogSource } from '../helpers/basemapLayerUtils';
+import { IError } from '../helpers/errorUtils';
 import { ErrorPresentor } from '../error/error-presentor';
 import { LayersDetailsComponent } from '../layer-details/layer-details';
 import { BasemapLayerSettings, BasemapLayerSettingsValues } from './basemap-layer-settings';
@@ -28,6 +29,7 @@ export const EditLayerPanel: React.FC<EditLayerPanelProps> = observer(
     const store = useStore();
     const intl = useIntl();
     const theme = useTheme();
+    const [settingsErrors, setSettingsErrors] = useState<IError[]>([]);
     const formik = useFormik<BasemapLayerSettingsValues>({
       initialValues: {
         opacity: layer.opacity ?? 1,
@@ -50,10 +52,13 @@ export const EditLayerPanel: React.FC<EditLayerPanelProps> = observer(
       return layerRecord === undefined ? 'basemap.edit-layer.error.layer-not-found' : undefined;
     };
     const detailsErrorCode = getDetailsErrorCode();
+    const detailsErrors: IError[] =
+      detailsErrorCode === undefined ? [] : [{ level: 'error', code: detailsErrorCode }];
+    const errors: IError[] = [...detailsErrors, ...settingsErrors];
 
     return (
       <Box id="editLayerPanel">
-        {detailsErrorCode === undefined ? (
+        {detailsErrorCode === undefined && (
           <Box
             className="editLayerDetails"
             style={{ backgroundColor: theme.custom?.GC_ALTERNATIVE_SURFACE as string }}
@@ -70,10 +75,6 @@ export const EditLayerPanel: React.FC<EditLayerPanelProps> = observer(
               intl={intl}
             />
           </Box>
-        ) : (
-          <Box className="editLayerError">
-            <ErrorPresentor errors={[{ level: 'error', code: detailsErrorCode }]} />
-          </Box>
         )}
         <Box className="editLayerSettings">
           <BasemapLayerSettings
@@ -81,7 +82,11 @@ export const EditLayerPanel: React.FC<EditLayerPanelProps> = observer(
             onChange={(values): void => {
               void formik.setValues(values);
             }}
+            onErrors={setSettingsErrors}
           />
+        </Box>
+        <Box className="editLayerErrors">
+          <ErrorPresentor errors={errors} />
         </Box>
         <Box className="editLayerActions">
           <Button

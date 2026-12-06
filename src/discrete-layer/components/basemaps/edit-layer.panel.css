@@ -23,15 +23,13 @@
   border-radius: 10px;
 }
 
-#editLayerPanel .editLayerError {
-  flex: 0 0 auto;
-  padding: 8px;
-  margin-inline-end: 8px;
+#editLayerPanel .editLayerErrors {
+  margin-top: auto;
+  min-height: 60px;
 }
 
 #editLayerPanel .editLayerActions {
   flex: 0 0 auto;
-  margin-top: auto;
   display: flex;
   gap: 8px;
   padding: 12px 12px 0 12px;

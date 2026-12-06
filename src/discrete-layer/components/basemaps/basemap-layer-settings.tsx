@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useIntl } from 'react-intl';
 import { Box } from '@map-colonies/react-components';
-import { Checkbox, Slider, Typography } from '@map-colonies/react-core';
+import { Checkbox, Slider, Tooltip, Typography } from '@map-colonies/react-core';
 import { BasemapLayerProps } from '../../models/BasemapLayerModelBase.props';
+import { IError } from '../helpers/errorUtils';
 
 import './basemap-layer-settings.css';
 
@@ -11,14 +12,29 @@ export type BasemapLayerSettingsValues = Pick<
   'opacity' | 'shouldBeUsedInModelDraping'
 >;
 
+const MODEL_DRAPING_WARNING_CODE = 'basemap.composer.layers.model-draping.warning';
+
 export interface BasemapLayerSettingsProps {
   values: BasemapLayerSettingsValues;
   onChange: (values: BasemapLayerSettingsValues) => void;
+  onErrors: (errors: IError[]) => void;
 }
 
-export const BasemapLayerSettings: React.FC<BasemapLayerSettingsProps> = ({ values, onChange }) => {
+export const BasemapLayerSettings: React.FC<BasemapLayerSettingsProps> = ({
+  values,
+  onChange,
+  onErrors,
+}) => {
   const intl = useIntl();
   const opacityPercent = Math.round((values.opacity ?? 1) * 100);
+
+  useEffect(() => {
+    const errors: IError[] =
+      values.shouldBeUsedInModelDraping === true
+        ? [{ level: 'warning', code: MODEL_DRAPING_WARNING_CODE }]
+        : [];
+    onErrors(errors);
+  }, [values.shouldBeUsedInModelDraping]);
 
   return (
     <Box className="basemapLayerSettings">
@@ -39,13 +55,17 @@ export const BasemapLayerSettings: React.FC<BasemapLayerSettingsProps> = ({ valu
           }}
         />
       </Box>
-      <Checkbox
-        label={intl.formatMessage({ id: 'basemap.composer.layers.model-draping' })}
-        checked={values.shouldBeUsedInModelDraping ?? false}
-        onChange={(event: React.ChangeEvent<HTMLInputElement>): void =>
-          onChange({ ...values, shouldBeUsedInModelDraping: event.currentTarget.checked })
-        }
-      />
+      <Tooltip content={intl.formatMessage({ id: MODEL_DRAPING_WARNING_CODE })}>
+        <Box>
+          <Checkbox
+            label={intl.formatMessage({ id: 'basemap.composer.layers.model-draping' })}
+            checked={values.shouldBeUsedInModelDraping ?? false}
+            onChange={(event: React.ChangeEvent<HTMLInputElement>): void =>
+              onChange({ ...values, shouldBeUsedInModelDraping: event.currentTarget.checked })
+            }
+          />
+        </Box>
+      </Tooltip>
     </Box>
   );
 };
