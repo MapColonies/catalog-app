@@ -1,7 +1,8 @@
 import React, { useEffect } from 'react';
 import { useIntl } from 'react-intl';
 import { Box } from '@map-colonies/react-components';
-import { Checkbox, Slider, Tooltip, Typography } from '@map-colonies/react-core';
+import { Checkbox, Slider, Typography } from '@map-colonies/react-core';
+import { InfoTooltip } from '../info-tooltip/info-tooltip';
 import { BasemapLayerProps } from '../../models/BasemapLayerModelBase.props';
 import { IError } from '../helpers/errorUtils';
 
@@ -58,24 +59,24 @@ export const BasemapLayerSettings: React.FC<BasemapLayerSettingsProps> = ({
           }}
         />
       </Box>
-      <Tooltip
-        content={
-          <Box className="basemapLayerDrapingTooltip">
-            <img src={MODEL_DRAPING_IMAGE_URL} alt="" />
-            {intl.formatMessage({ id: MODEL_DRAPING_TOOLTIP_ID })}
-          </Box>
-        }
-      >
-        <Box>
-          <Checkbox
-            label={intl.formatMessage({ id: 'basemap.composer.layers.model-draping' })}
-            checked={values.shouldBeUsedInModelDraping ?? false}
-            onChange={(event: React.ChangeEvent<HTMLInputElement>): void =>
-              onChange({ ...values, shouldBeUsedInModelDraping: event.currentTarget.checked })
-            }
-          />
-        </Box>
-      </Tooltip>
+      <Box className="basemapLayerDraping">
+        <Checkbox
+          label={intl.formatMessage({ id: 'basemap.composer.layers.model-draping' })}
+          checked={values.shouldBeUsedInModelDraping ?? false}
+          onChange={(event: React.ChangeEvent<HTMLInputElement>): void =>
+            onChange({ ...values, shouldBeUsedInModelDraping: event.currentTarget.checked })
+          }
+        />
+        <InfoTooltip
+          className="basemapLayerDrapingInfoIcon"
+          content={
+            <Box className="basemapLayerDrapingTooltip">
+              <img src={MODEL_DRAPING_IMAGE_URL} alt="" />
+              {intl.formatMessage({ id: MODEL_DRAPING_TOOLTIP_ID })}
+            </Box>
+          }
+        />
+      </Box>
     </Box>
   );
 };

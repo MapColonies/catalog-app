@@ -1,0 +1,4 @@
+.infoTooltipIcon {
+  color: var(--mdc-theme-primary);
+  cursor: help;
+}
