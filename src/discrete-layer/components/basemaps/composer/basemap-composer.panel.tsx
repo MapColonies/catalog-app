@@ -46,7 +46,6 @@ const SOURCE_TYPE_LABEL_IDS: Record<SourceType, string> = {
   [SourceType.CATALOG_RESOURCE]: 'basemap.composer.layers.source.catalog-resolved',
   [SourceType.EXTERNAL]: 'basemap.composer.layers.source.external',
 };
-const UNRESOLVED_LABEL_ID = 'basemap.composer.layers.source.catalog-unresolved';
 
 const isBasemapSaveDisabled = (name: string, layers: BasemapLayerProps[]): boolean => {
   const hasUnresolvedLayer = layers.some((layer) => {
@@ -173,10 +172,7 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
         {
           valueGetter: ({ data }): string => {
             return intl.formatMessage({
-              id:
-                data && isUnresolvedLayer(data)
-                  ? UNRESOLVED_LABEL_ID
-                  : SOURCE_TYPE_LABEL_IDS[data?.source?.type as SourceType],
+              id: data && SOURCE_TYPE_LABEL_IDS[data?.source?.type as SourceType],
             });
           },
           headerName: intl.formatMessage({ id: 'basemap.composer.layers.source' }),
@@ -186,7 +182,7 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
         {
           valueGetter: ({ data }): number => Math.round((data?.opacity ?? 0) * 100),
           headerName: intl.formatMessage({ id: 'basemap.composer.layers.opacity' }),
-          width: 90,
+          width: 110,
           headerTooltip: intl.formatMessage({ id: 'basemap.composer.layers.opacity' }),
           valueFormatter: ({ value }): string => `${String(value)}%`,
         },
