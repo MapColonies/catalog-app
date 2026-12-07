@@ -5,7 +5,22 @@
   flex: 1;
   min-height: 0;
   margin: 12px;
+  overflow: hidden;
+}
+
+.basemapComposerBody {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
+  scrollbar-gutter: stable;
+  padding-inline-end: 8px;
+}
+
+.basemapComposerBody > * {
+  flex-shrink: 0;
 }
 
 .basemapComposerSectionTitle {
@@ -26,7 +41,7 @@
 .basemapComposerFooter {
   display: flex;
   justify-content: space-between;
-  margin-top: auto;
+  flex: 0 0 auto;
 }
 
 .basemapComposerPanel .ag-row.basemapLayerUnresolved .ag-cell {

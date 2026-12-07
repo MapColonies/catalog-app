@@ -267,85 +267,91 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
 
     return (
       <Box className="basemapComposerPanel">
-        <TextField
-          outlined
-          placeholder={intl.formatMessage({ id: 'basemap.composer.new-basemap-name' })}
-          name="name"
-          value={formik.values.name}
-          onChange={formik.handleChange}
-        />
-
-        <GridComponent
-          gridOptions={gridOptions}
-          rowData={basemapManager.layers}
-          style={{ width: '100%' }}
-        />
-
-        <Select
-          id="basemap-source-selector"
-          enhanced
-          outlined
-          label={intl.formatMessage({ id: 'basemap.composer.add-layer' })}
-          value=""
-          onChange={(event: React.ChangeEvent<HTMLSelectElement>): void => {
-            navigation.navigate('AddLayer', {
-              sourceType: event.currentTarget.value as SourceType,
-              existingLayersUniqueness: getExistingLayersUniqueness(basemapManager.layers),
-              onBasemapLayerSelected: (layers): void => {
-                basemapManager.addBasemapLayer(layers);
-              },
-            });
-          }}
-        >
-          <MenuItem value={SourceType.CATALOG_RESOURCE}>
-            {intl.formatMessage({ id: 'basemap.composer.source-selector.catalog-resource' })}
-          </MenuItem>
-          <MenuItem value={SourceType.EXTERNAL}>
-            {intl.formatMessage({ id: 'basemap.composer.source-selector.external' })}
-          </MenuItem>
-        </Select>
-
-        <Typography tag="span" className="basemapComposerSectionTitle">
-          {intl.formatMessage({ id: 'basemap.composer.thumbnail.title' })}
-        </Typography>
-        {mapViewer && (
-          <BasemapThumbnail
-            mapViewer={mapViewer}
-            thumbnailBlob={thumbnailBlob}
-            defaultUrl={originalBasemap?.thumbnail?.url}
-            onCaptured={setThumbnailBlob}
+        <Box className="basemapComposerBody">
+          <TextField
+            outlined
+            placeholder={intl.formatMessage({ id: 'basemap.composer.new-basemap-name' })}
+            name="name"
+            value={formik.values.name}
+            onChange={formik.handleChange}
           />
-        )}
 
-        <Box>
-          <Button
-            type="button"
-            className="basemapComposerOpenComprehensiveDropdown"
-            // className={`basemapComposerOpenComprehensiveDropdown ${isComprehensiveChangeOpen ? 'mc-icon-Collapce-Panel' : 'mc-icon-Expand-Panel'}`}
-            icon={isComprehensiveChangeOpen ? 'expand_less' : 'expand_more'}
-            onClick={(): void => setIsComprehensiveChangeOpen(!isComprehensiveChangeOpen)}
+          <GridComponent
+            gridOptions={gridOptions}
+            rowData={basemapManager.layers}
+            style={{ width: '100%' }}
+          />
+
+          <Select
+            id="basemap-source-selector"
+            enhanced
+            outlined
+            label={intl.formatMessage({ id: 'basemap.composer.add-layer' })}
+            value=""
+            onChange={(event: React.ChangeEvent<HTMLSelectElement>): void => {
+              navigation.navigate('AddLayer', {
+                sourceType: event.currentTarget.value as SourceType,
+                existingLayersUniqueness: getExistingLayersUniqueness(basemapManager.layers),
+                onBasemapLayerSelected: (layers): void => {
+                  basemapManager.addBasemapLayer(layers);
+                },
+              });
+            }}
           >
-            {intl.formatMessage({ id: 'basemap.composer.comprehensive-change.title' })}
-          </Button>
-          {isComprehensiveChangeOpen && (
-            <Box className="basemapComposerComprehensiveChangeOpenBody">
-              <Typography tag="h4" className="basemapComposerSectionTitle">
-                {intl.formatMessage({ id: 'basemap.composer.comprehensive-change.title' })}
-              </Typography>
-              <Checkbox
-                label={intl.formatMessage({ id: 'basemap.composer.comprehensive-change.current' })}
-                name="isCurrent"
-                checked={formik.values.isCurrent}
-                onChange={formik.handleChange}
-              />
-              <Checkbox
-                label={intl.formatMessage({ id: 'basemap.composer.comprehensive-change.preview' })}
-                name="isForPreview"
-                checked={formik.values.isForPreview}
-                onChange={formik.handleChange}
-              />
-            </Box>
+            <MenuItem value={SourceType.CATALOG_RESOURCE}>
+              {intl.formatMessage({ id: 'basemap.composer.source-selector.catalog-resource' })}
+            </MenuItem>
+            <MenuItem value={SourceType.EXTERNAL}>
+              {intl.formatMessage({ id: 'basemap.composer.source-selector.external' })}
+            </MenuItem>
+          </Select>
+
+          <Typography tag="span" className="basemapComposerSectionTitle">
+            {intl.formatMessage({ id: 'basemap.composer.thumbnail.title' })}
+          </Typography>
+          {mapViewer && (
+            <BasemapThumbnail
+              mapViewer={mapViewer}
+              thumbnailBlob={thumbnailBlob}
+              defaultUrl={originalBasemap?.thumbnail?.url}
+              onCaptured={setThumbnailBlob}
+            />
           )}
+
+          <Box>
+            <Button
+              type="button"
+              className="basemapComposerOpenComprehensiveDropdown"
+              // className={`basemapComposerOpenComprehensiveDropdown ${isComprehensiveChangeOpen ? 'mc-icon-Collapce-Panel' : 'mc-icon-Expand-Panel'}`}
+              icon={isComprehensiveChangeOpen ? 'expand_less' : 'expand_more'}
+              onClick={(): void => setIsComprehensiveChangeOpen(!isComprehensiveChangeOpen)}
+            >
+              {intl.formatMessage({ id: 'basemap.composer.comprehensive-change.title' })}
+            </Button>
+            {isComprehensiveChangeOpen && (
+              <Box className="basemapComposerComprehensiveChangeOpenBody">
+                <Typography tag="h4" className="basemapComposerSectionTitle">
+                  {intl.formatMessage({ id: 'basemap.composer.comprehensive-change.title' })}
+                </Typography>
+                <Checkbox
+                  label={intl.formatMessage({
+                    id: 'basemap.composer.comprehensive-change.current',
+                  })}
+                  name="isCurrent"
+                  checked={formik.values.isCurrent}
+                  onChange={formik.handleChange}
+                />
+                <Checkbox
+                  label={intl.formatMessage({
+                    id: 'basemap.composer.comprehensive-change.preview',
+                  })}
+                  name="isForPreview"
+                  checked={formik.values.isForPreview}
+                  onChange={formik.handleChange}
+                />
+              </Box>
+            )}
+          </Box>
         </Box>
 
         <Box className="basemapComposerFooter">

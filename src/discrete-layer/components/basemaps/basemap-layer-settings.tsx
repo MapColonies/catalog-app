@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { useIntl } from 'react-intl';
 import { Box } from '@map-colonies/react-components';
 import { Checkbox, Slider, Typography } from '@map-colonies/react-core';
@@ -32,14 +32,6 @@ export const BasemapLayerSettings: React.FC<BasemapLayerSettingsProps> = ({
   const intl = useIntl();
   const opacityPercent = Math.round((values.opacity ?? 1) * 100);
 
-  useEffect(() => {
-    const errors: IError[] =
-      values.shouldBeUsedInModelDraping === true
-        ? [{ level: 'warning', code: MODEL_DRAPING_WARNING_CODE }]
-        : [];
-    onErrors(errors);
-  }, [values.shouldBeUsedInModelDraping]);
-
   return (
     <Box className="basemapLayerSettings">
       <Box className="basemapLayerOpacity">
@@ -63,9 +55,11 @@ export const BasemapLayerSettings: React.FC<BasemapLayerSettingsProps> = ({
         <Checkbox
           label={intl.formatMessage({ id: 'basemap.composer.layers.model-draping' })}
           checked={values.shouldBeUsedInModelDraping ?? false}
-          onChange={(event: React.ChangeEvent<HTMLInputElement>): void =>
-            onChange({ ...values, shouldBeUsedInModelDraping: event.currentTarget.checked })
-          }
+          onChange={(event: React.ChangeEvent<HTMLInputElement>): void => {
+            const { checked } = event.currentTarget;
+            onChange({ ...values, shouldBeUsedInModelDraping: checked });
+            onErrors(checked ? [{ level: 'warning', code: MODEL_DRAPING_WARNING_CODE }] : []);
+          }}
         />
         <InfoTooltip
           className="basemapLayerDrapingInfoIcon"
