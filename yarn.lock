@@ -2475,6 +2475,14 @@
   resolved "https://registry.yarnpkg.com/@leichtgewicht/ip-codec/-/ip-codec-2.0.4.tgz#b2ac626d6cb9c8718ab459166d4bb405b8ffa78b"
   integrity sha512-Hcv+nVC0kZnQ3tD9GVu5xSMR4VVYOteQIr/hwFPVEvPdlXqgGEuRjiheChHgdM+JyqdgNcmzZOX/tnl0JOiI7A==
 
+"@map-colonies/app-shared@^0.2.8":
+  version "0.2.8"
+  resolved "https://registry.yarnpkg.com/@map-colonies/app-shared/-/app-shared-0.2.8.tgz#1bca5a37c59d7c9d24d4b7d779eccad89ab26116"
+  integrity sha512-Ikh4v2AWnLgCJ/zmVCn3RXykDotaLEtaIzYzstaYzj2N+xJxbtXvaZFNwmBQvthgn+l1DtvgK4us3Z9bCU/m3g==
+  dependencies:
+    "@map-colonies/types" "^1.12.5"
+    zod "^3.24.1"
+
 "@map-colonies/error-express-handler@^2.0.0":
   version "2.1.0"
   resolved "https://registry.yarnpkg.com/@map-colonies/error-express-handler/-/error-express-handler-2.1.0.tgz#3595d21a57a0059f401c65273ca2a1684c05fe51"
@@ -2631,6 +2639,18 @@
     "@types/mime-types" "^2.1.1"
     copyfiles "^2.4.1"
     epsg-index "^1.3.0"
+    ts-morph "^18.0.0"
+
+"@map-colonies/types@^1.12.5":
+  version "1.12.5"
+  resolved "https://registry.yarnpkg.com/@map-colonies/types/-/types-1.12.5.tgz#7599e51b6ef6f14b8d206b51e9100052c79ec0ca"
+  integrity sha512-Ih6yFXEOZdGt/OPSjZ9PLYJMhX9R/fyNeAUX+7S/O9lYXjdJ2TJWKz9kzekWhd3WFP7fqfRGnOL8bj+AQKruRQ==
+  dependencies:
+    "@types/geojson" "^7946.0.16"
+    "@types/mime-types" "^2.1.1"
+    copyfiles "^2.4.1"
+    epsg-index "^1.3.0"
+    mime-types "^2.1.35"
     ts-morph "^18.0.0"
 
 "@map-colonies/wmts-client@^0.2.0":
@@ -19562,7 +19582,7 @@ zod-to-json-schema@~3.24.6:
   resolved "https://registry.yarnpkg.com/zod-to-json-schema/-/zod-to-json-schema-3.24.6.tgz#5920f020c4d2647edfbb954fa036082b92c9e12d"
   integrity sha512-h/z3PKvcTcTetyjl1fkj79MHNEjm+HpD6NXheWjzOekY7kV+lwDYnHw+ivHkijnCSMz1yJaWBD9vu/Fcmk+vEg==
 
-zod@~3.25.76:
+zod@^3.24.1, zod@~3.25.76:
   version "3.25.76"
   resolved "https://registry.yarnpkg.com/zod/-/zod-3.25.76.tgz#26841c3f6fd22a6a2760e7ccb719179768471e34"
   integrity sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ==

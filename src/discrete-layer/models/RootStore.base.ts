@@ -135,14 +135,6 @@ import { ExternalLayerDetailsModel, ExternalLayerDetailsModelType } from "./Exte
 import { externalLayerDetailsModelPrimitives, ExternalLayerDetailsModelSelector } from "./ExternalLayerDetailsModel.base"
 import { BasemapExportPackageModel, BasemapExportPackageModelType } from "./BasemapExportPackageModel"
 import { basemapExportPackageModelPrimitives, BasemapExportPackageModelSelector } from "./BasemapExportPackageModel.base"
-import { ImportReviewModel, ImportReviewModelType } from "./ImportReviewModel"
-import { importReviewModelPrimitives, ImportReviewModelSelector } from "./ImportReviewModel.base"
-import { ImportReviewRoleConflictModel, ImportReviewRoleConflictModelType } from "./ImportReviewRoleConflictModel"
-import { importReviewRoleConflictModelPrimitives, ImportReviewRoleConflictModelSelector } from "./ImportReviewRoleConflictModel.base"
-import { ImportReviewThumbnailModel, ImportReviewThumbnailModelType } from "./ImportReviewThumbnailModel"
-import { importReviewThumbnailModelPrimitives, ImportReviewThumbnailModelSelector } from "./ImportReviewThumbnailModel.base"
-import { ImportReviewLayerModel, ImportReviewLayerModelType } from "./ImportReviewLayerModel"
-import { importReviewLayerModelPrimitives, ImportReviewLayerModelSelector } from "./ImportReviewLayerModel.base"
 
 import { layerMetadataMixedModelPrimitives, LayerMetadataMixedModelSelector , LayerMetadataMixedUnion } from "./"
 import { basemapLayerSourceModelPrimitives, BasemapLayerSourceModelSelector , BasemapLayerSourceUnion } from "./"
@@ -315,13 +307,15 @@ export type SourceGpkgValidationParams = {
   gpkgFilesPath: string[]
   type: RecordType
 }
-export type CreateBasemapInput = {
+export type BasemapInput = {
   name: string
+  thumbnail: BasemapThumbnailInput
   isCurrent: boolean
   isForPreview: boolean
   layers: BasemapLayerInput[]
-  thumbnailBase64: string
-  thumbnailContentType: string
+}
+export type BasemapThumbnailInput = {
+  url: string
 }
 export type BasemapLayerInput = {
   id: string
@@ -337,22 +331,14 @@ export type BasemapLayerSourceInput = {
   details?: (ExternalLayerDetailsInput | null)
 }
 export type RasterUniquenessInput = {
-  productId?: (string | null)
-  productType?: (string | null)
+  productId: string
+  productType: string
 }
 export type ExternalLayerDetailsInput = {
   protocol: string
   name: string
   url: string
   extras?: (any | null)
-}
-export type UpdateBasemapInput = {
-  name: string
-  isCurrent: boolean
-  isForPreview: boolean
-  layers: BasemapLayerInput[]
-  thumbnailBase64?: (string | null)
-  thumbnailContentType?: (string | null)
 }
 export type RecordUpdatePartial = {
   id: string
@@ -599,6 +585,7 @@ queryDummyForTypesOnClient="queryDummyForTypesOnClient"
 export enum RootStoreBaseMutations {
 mutateCreateBasemap="mutateCreateBasemap",
 mutateUpdateBasemap="mutateUpdateBasemap",
+mutateUploadBasemapThumbnail="mutateUploadBasemapThumbnail",
 mutateDeleteBasemap="mutateDeleteBasemap",
 mutateValidateBasemapImport="mutateValidateBasemapImport",
 mutateUpdateStatus="mutateUpdateStatus",
@@ -621,7 +608,7 @@ mutateRevertRasterLayer="mutateRevertRasterLayer"
 */
 export const RootStoreBase = withTypedRefs<Refs>()(MSTGQLStore
   .named("RootStore")
-  .extend(configureStoreMixin([['Capability', () => CapabilityModel], ['Style', () => StyleModel], ['TileMatrixSet', () => TileMatrixSetModel], ['ResourceURL', () => ResourceUrlModel], ['CSWCatalogs', () => CswCatalogsModel], ['CSWCatalog', () => CswCatalogModel], ['Layer3DRecord', () => Layer3DRecordModel], ['Link', () => LinkModel], ['LayerRasterRecord', () => LayerRasterRecordModel], ['LayerDemRecord', () => LayerDemRecordModel], ['VectorBestRecord', () => VectorBestRecordModel], ['VectorFeatureTypeStructure', () => VectorFeatureTypeStructureModel], ['FieldFeatureType', () => FieldFeatureTypeModel], ['QuantizedMeshBestRecord', () => QuantizedMeshBestRecordModel], ['CSWQuerySummary', () => CswQuerySummaryModel], ['StringArrayObjectType', () => StringArrayObjectTypeModel], ['EntityDescriptor', () => EntityDescriptorModel], ['CategoryConfig', () => CategoryConfigModel], ['FieldConfig', () => FieldConfigModel], ['FilterableFieldConfig', () => FilterableFieldConfigModel], ['FilterFieldValidation', () => FilterFieldValidationModel], ['BriefFieldConfig', () => BriefFieldConfigModel], ['Autocompletion', () => AutocompletionModel], ['ValidationConfig', () => ValidationConfigModel], ['EnumAspects', () => EnumAspectsModel], ['UpdateRules', () => UpdateRulesModel], ['UpdateRulesValue', () => UpdateRulesValueModel], ['UpdateRulesOperation', () => UpdateRulesOperationModel], ['LookupTableBinding', () => LookupTableBindingModel], ['DependentField', () => DependentFieldModel], ['ShapeMapping', () => ShapeMappingModel], ['MCEnums', () => McEnumsModel], ['PolygonPartRecord', () => PolygonPartRecordModel], ['EstimatedSize', () => EstimatedSizeModel], ['FreeDiskSpace', () => FreeDiskSpaceModel], ['TriggerExportTask', () => TriggerExportTaskModel], ['ExternalService', () => ExternalServiceModel], ['Job', () => JobModel], ['AvailableActions', () => AvailableActionsModel], ['LookupTableData', () => LookupTableDataModel], ['DeploymentWithServices', () => DeploymentWithServicesModel], ['K8sService', () => K8SServiceModel], ['File', () => FileModel], ['DecryptedId', () => DecryptedIdModel], ['TasksGroup', () => TasksGroupModel], ['Task', () => TaskModel], ['GetFeature', () => GetFeatureModel], ['WfsFeature', () => WfsFeatureModel], ['GetFeatureTypes', () => GetFeatureTypesModel], ['PositionsWithHeights', () => PositionsWithHeightsModel], ['PositionWithHeight', () => PositionWithHeightModel], ['GeojsonFeatureCollection', () => GeojsonFeatureCollectionModel], ['GeojsonFeature', () => GeojsonFeatureModel], ['UserLogin', () => UserLoginModel], ['SourceValidation', () => SourceValidationModel], ['DummyForTypesOnClient', () => DummyForTypesOnClientModel], ['Basemap', () => BasemapModel], ['BasemapThumbnail', () => BasemapThumbnailModel], ['BasemapLayer', () => BasemapLayerModel], ['CatalogResourceSource', () => CatalogResourceSourceModel], ['RasterUniqueness', () => RasterUniquenessModel], ['ExternalLayerSource', () => ExternalLayerSourceModel], ['ExternalLayerDetails', () => ExternalLayerDetailsModel], ['BasemapExportPackage', () => BasemapExportPackageModel], ['ImportReview', () => ImportReviewModel], ['ImportReviewRoleConflict', () => ImportReviewRoleConflictModel], ['ImportReviewThumbnail', () => ImportReviewThumbnailModel], ['ImportReviewLayer', () => ImportReviewLayerModel], ['RasterIngestion', () => RasterIngestionModel]], ['LayerRasterRecord', 'Layer3DRecord', 'LayerDemRecord', 'EntityDescriptor', 'VectorBestRecord', 'QuantizedMeshBestRecord', 'PolygonPartRecord', 'Basemap'], "js"))
+  .extend(configureStoreMixin([['Capability', () => CapabilityModel], ['Style', () => StyleModel], ['TileMatrixSet', () => TileMatrixSetModel], ['ResourceURL', () => ResourceUrlModel], ['CSWCatalogs', () => CswCatalogsModel], ['CSWCatalog', () => CswCatalogModel], ['Layer3DRecord', () => Layer3DRecordModel], ['Link', () => LinkModel], ['LayerRasterRecord', () => LayerRasterRecordModel], ['LayerDemRecord', () => LayerDemRecordModel], ['VectorBestRecord', () => VectorBestRecordModel], ['VectorFeatureTypeStructure', () => VectorFeatureTypeStructureModel], ['FieldFeatureType', () => FieldFeatureTypeModel], ['QuantizedMeshBestRecord', () => QuantizedMeshBestRecordModel], ['CSWQuerySummary', () => CswQuerySummaryModel], ['StringArrayObjectType', () => StringArrayObjectTypeModel], ['EntityDescriptor', () => EntityDescriptorModel], ['CategoryConfig', () => CategoryConfigModel], ['FieldConfig', () => FieldConfigModel], ['FilterableFieldConfig', () => FilterableFieldConfigModel], ['FilterFieldValidation', () => FilterFieldValidationModel], ['BriefFieldConfig', () => BriefFieldConfigModel], ['Autocompletion', () => AutocompletionModel], ['ValidationConfig', () => ValidationConfigModel], ['EnumAspects', () => EnumAspectsModel], ['UpdateRules', () => UpdateRulesModel], ['UpdateRulesValue', () => UpdateRulesValueModel], ['UpdateRulesOperation', () => UpdateRulesOperationModel], ['LookupTableBinding', () => LookupTableBindingModel], ['DependentField', () => DependentFieldModel], ['ShapeMapping', () => ShapeMappingModel], ['MCEnums', () => McEnumsModel], ['PolygonPartRecord', () => PolygonPartRecordModel], ['EstimatedSize', () => EstimatedSizeModel], ['FreeDiskSpace', () => FreeDiskSpaceModel], ['TriggerExportTask', () => TriggerExportTaskModel], ['ExternalService', () => ExternalServiceModel], ['Job', () => JobModel], ['AvailableActions', () => AvailableActionsModel], ['LookupTableData', () => LookupTableDataModel], ['DeploymentWithServices', () => DeploymentWithServicesModel], ['K8sService', () => K8SServiceModel], ['File', () => FileModel], ['DecryptedId', () => DecryptedIdModel], ['TasksGroup', () => TasksGroupModel], ['Task', () => TaskModel], ['GetFeature', () => GetFeatureModel], ['WfsFeature', () => WfsFeatureModel], ['GetFeatureTypes', () => GetFeatureTypesModel], ['PositionsWithHeights', () => PositionsWithHeightsModel], ['PositionWithHeight', () => PositionWithHeightModel], ['GeojsonFeatureCollection', () => GeojsonFeatureCollectionModel], ['GeojsonFeature', () => GeojsonFeatureModel], ['UserLogin', () => UserLoginModel], ['SourceValidation', () => SourceValidationModel], ['DummyForTypesOnClient', () => DummyForTypesOnClientModel], ['Basemap', () => BasemapModel], ['BasemapThumbnail', () => BasemapThumbnailModel], ['BasemapLayer', () => BasemapLayerModel], ['CatalogResourceSource', () => CatalogResourceSourceModel], ['RasterUniqueness', () => RasterUniquenessModel], ['ExternalLayerSource', () => ExternalLayerSourceModel], ['ExternalLayerDetails', () => ExternalLayerDetailsModel], ['BasemapExportPackage', () => BasemapExportPackageModel], ['RasterIngestion', () => RasterIngestionModel]], ['LayerRasterRecord', 'Layer3DRecord', 'LayerDemRecord', 'EntityDescriptor', 'VectorBestRecord', 'QuantizedMeshBestRecord', 'PolygonPartRecord', 'Basemap'], "js"))
   .props({
     layerRasterRecords: types.optional(types.map(types.late((): any => LayerRasterRecordModel)), {}),
     layer3DRecords: types.optional(types.map(types.late((): any => Layer3DRecordModel)), {}),
@@ -831,22 +818,27 @@ export const RootStoreBase = withTypedRefs<Refs>()(MSTGQLStore
         ${typeof resultSelector === "function" ? resultSelector(new DummyForTypesOnClientModelSelector()).toString() : resultSelector}
       } }`, variables, options)
     },
-    mutateCreateBasemap(variables: { data: CreateBasemapInput }, resultSelector: string | ((qb: BasemapModelSelector) => BasemapModelSelector) = basemapModelPrimitives.toString(), optimisticUpdate?: () => void) {
-      return self.mutate<{ createBasemap: BasemapModelType }>(`mutation createBasemap($data: CreateBasemapInput!) { createBasemap(data: $data) {
+    mutateCreateBasemap(variables: { data: BasemapInput }, resultSelector: string | ((qb: BasemapModelSelector) => BasemapModelSelector) = basemapModelPrimitives.toString(), optimisticUpdate?: () => void) {
+      return self.mutate<{ createBasemap: BasemapModelType }>(`mutation createBasemap($data: BasemapInput!) { createBasemap(data: $data) {
         ${typeof resultSelector === "function" ? resultSelector(new BasemapModelSelector()).toString() : resultSelector}
       } }`, variables, optimisticUpdate)
     },
-    mutateUpdateBasemap(variables: { data: UpdateBasemapInput, id: string }, resultSelector: string | ((qb: BasemapModelSelector) => BasemapModelSelector) = basemapModelPrimitives.toString(), optimisticUpdate?: () => void) {
-      return self.mutate<{ updateBasemap: BasemapModelType }>(`mutation updateBasemap($data: UpdateBasemapInput!, $id: String!) { updateBasemap(data: $data, id: $id) {
+    mutateUpdateBasemap(variables: { data: BasemapInput, id: string }, resultSelector: string | ((qb: BasemapModelSelector) => BasemapModelSelector) = basemapModelPrimitives.toString(), optimisticUpdate?: () => void) {
+      return self.mutate<{ updateBasemap: BasemapModelType }>(`mutation updateBasemap($data: BasemapInput!, $id: String!) { updateBasemap(data: $data, id: $id) {
         ${typeof resultSelector === "function" ? resultSelector(new BasemapModelSelector()).toString() : resultSelector}
+      } }`, variables, optimisticUpdate)
+    },
+    mutateUploadBasemapThumbnail(variables: { base64: string }, resultSelector: string | ((qb: BasemapThumbnailModelSelector) => BasemapThumbnailModelSelector) = basemapThumbnailModelPrimitives.toString(), optimisticUpdate?: () => void) {
+      return self.mutate<{ uploadBasemapThumbnail: BasemapThumbnailModelType }>(`mutation uploadBasemapThumbnail($base64: String!) { uploadBasemapThumbnail(base64: $base64) {
+        ${typeof resultSelector === "function" ? resultSelector(new BasemapThumbnailModelSelector()).toString() : resultSelector}
       } }`, variables, optimisticUpdate)
     },
     mutateDeleteBasemap(variables: { id: string }, optimisticUpdate?: () => void) {
       return self.mutate<{ deleteBasemap: string }>(`mutation deleteBasemap($id: String!) { deleteBasemap(id: $id) }`, variables, optimisticUpdate)
     },
-    mutateValidateBasemapImport(variables: { filename: string, fileBase64: string }, resultSelector: string | ((qb: ImportReviewModelSelector) => ImportReviewModelSelector) = importReviewModelPrimitives.toString(), optimisticUpdate?: () => void) {
-      return self.mutate<{ validateBasemapImport: ImportReviewModelType }>(`mutation validateBasemapImport($filename: String!, $fileBase64: String!) { validateBasemapImport(filename: $filename, fileBase64: $fileBase64) {
-        ${typeof resultSelector === "function" ? resultSelector(new ImportReviewModelSelector()).toString() : resultSelector}
+    mutateValidateBasemapImport(variables: { filename: string, fileBase64: string }, resultSelector: string | ((qb: BasemapModelSelector) => BasemapModelSelector) = basemapModelPrimitives.toString(), optimisticUpdate?: () => void) {
+      return self.mutate<{ validateBasemapImport: BasemapModelType }>(`mutation validateBasemapImport($filename: String!, $fileBase64: String!) { validateBasemapImport(filename: $filename, fileBase64: $fileBase64) {
+        ${typeof resultSelector === "function" ? resultSelector(new BasemapModelSelector()).toString() : resultSelector}
       } }`, variables, optimisticUpdate)
     },
     mutateUpdateStatus(variables: { data: RecordUpdatePartial }, optimisticUpdate?: () => void) {

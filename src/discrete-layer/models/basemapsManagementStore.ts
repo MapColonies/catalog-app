@@ -5,6 +5,7 @@ import { ResponseState } from '../../common/models/response-state.enum';
 import { ModelBase } from './ModelBase';
 import { BasemapModelType } from './BasemapModel';
 import { BasemapLayerInput } from './RootStore.base';
+import { blobToDataUrl } from '../components/layer-details/links-management/links-management.utils';
 import { IRootStore, RootStoreType } from './RootStore';
 
 // Requests the full basemap entity against `catalog-web-app-bff`'s `basemaps` query, including both
@@ -126,12 +127,11 @@ export const basemapsManagementStore = ModelBase
       const input = {
         ...details,
         id: self.composingBasemapId,
-        thumbnail: savedThumbnail ?? { url: '', width: 128, height: 128 },
+        thumbnail: savedThumbnail ?? { url: '' },
         layers,
       };
       if (thumbnail !== undefined) {
-        // TODO: Should be actual returned url.
-        const url = 'https://placehold.co/128x128?text=OSM'; // await mockUploadBasemapThumbnail(thumbnail);
+        const url = await blobToDataUrl(thumbnail);
         input.thumbnail = { ...input.thumbnail, url };
       }
       console.log('SAVE basemap', input);
