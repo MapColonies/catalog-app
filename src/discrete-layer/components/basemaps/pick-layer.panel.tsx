@@ -2,6 +2,7 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { useFormik } from 'formik';
 import { v4 as uuidv4 } from 'uuid';
 import { observer } from 'mobx-react';
+import { PanelActions } from '../../../common/components/panel-actions/panel-actions';
 import { useEnums } from '../../../common/hooks/useEnum.hook';
 import { isPublished } from '../../../common/helpers/style';
 import {
@@ -100,17 +101,31 @@ export const PickLayerPanel: React.FC<PickLayerPanelProps> = observer(
             catalogsToFetch={CATALOGS_TO_FETCH}
             treeRootSections={filteredCatalogRoots}
             disableLayerPredicate={isLayerDisabled}
-            errors={settingsErrors}
-            handleSelection={handleSelection}
-            onClose={onClose}
           >
-            <BasemapLayerSettings
-              values={formik.values}
-              onChange={(values): void => {
-                void formik.setValues(values);
-              }}
-              onErrors={setSettingsErrors}
-            />
+            {{
+              children: (
+                <BasemapLayerSettings
+                  values={formik.values}
+                  onChange={(values): void => {
+                    void formik.setValues(values);
+                  }}
+                  onErrors={setSettingsErrors}
+                />
+              ),
+              footer: (selections): React.ReactNode => (
+                <PanelActions
+                  errors={settingsErrors}
+                  preserveErrorsPlace
+                  primaryLabelId="general.ok-btn.text"
+                  isPrimaryDisabled={selections.length === 0}
+                  onPrimary={(): void => {
+                    handleSelection(selections);
+                    onClose();
+                  }}
+                  onCancel={onClose}
+                />
+              ),
+            }}
           </CatalogPicker>
         )}
       </>

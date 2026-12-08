@@ -5,7 +5,6 @@ import { observer } from 'mobx-react';
 import { ExtendedNodeData, find } from 'react-sortable-tree';
 import { Icon, Tooltip, useTheme } from '@map-colonies/react-core';
 import { Box } from '@map-colonies/react-components';
-import { PanelActions } from '../../../common/components/panel-actions/panel-actions';
 import { TreeComponent, TreeItem } from '../../../common/components/tree';
 import { toggleTreeSelection } from '../../../common/components/tree/selection';
 import { ProductTypeRenderer } from '../../../common/components/tree/icon-renderers/product-type.icon-renderer';
@@ -21,7 +20,7 @@ import { ILayerImage } from '../../models/layerImage';
 import { RecordType } from '../../models/RecordTypeEnum';
 import { useStore } from '../../models/RootStore';
 import { FilterField } from '../../models/RootStore.base';
-import { getResponseErrorMesssage, getResponseErrorURL, IError } from '../helpers/errorUtils';
+import { getResponseErrorMesssage, getResponseErrorURL } from '../helpers/errorUtils';
 import { getLayerLink, getLinkUrlWithToken } from '../helpers/layersUtils';
 import { LayersDetailsComponent } from '../layer-details/layer-details';
 
@@ -44,12 +43,11 @@ interface CatalogPickerProps {
   catalogsToFetch: RecordType[];
   treeRootSections: TreeRootSection[];
   disableLayerPredicate: (layer: LayerMetadataMixedUnion) => boolean;
-  /** A layer to preselect, used to edit an already picked layer. */
   layer?: LayerMetadataMixedUnion;
-  children?: React.ReactNode;
-  errors?: IError[];
-  handleSelection: (selections: CatalogPickerSelection[]) => void;
-  onClose: () => void;
+  children?: {
+    children?: React.ReactNode;
+    footer?: (selections: CatalogPickerSelection[]) => React.ReactNode;
+  };
 }
 
 // Selects the layer and expands its ancestors, the rest of the tree stays as it is.
@@ -66,16 +64,7 @@ const selectTreeNode = (nodes: TreeItem[], id: string): TreeItem[] =>
   });
 
 export const CatalogPicker: React.FC<CatalogPickerProps> = observer(
-  ({
-    catalogsToFetch,
-    treeRootSections,
-    disableLayerPredicate,
-    layer: initialLayer,
-    children,
-    errors,
-    handleSelection,
-    onClose,
-  }) => {
+  ({ catalogsToFetch, treeRootSections, disableLayerPredicate, layer: initialLayer, children }) => {
     const store = useStore();
     const intl = useIntl();
     const theme = useTheme();
@@ -165,21 +154,13 @@ export const CatalogPicker: React.FC<CatalogPickerProps> = observer(
       setActiveLayer(records.find((record) => record.id === rowInfo.node.id));
     };
 
-    const handleSelect = (): void => {
-      if (selectedIds.size > 0) {
-        handleSelection(
-          records
-            .filter((record) => selectedIds.has(record.id))
-            .map((record) => ({
-              layer: record,
-              capabilities:
-                capabilities.find((capability) => capability.id === getLayerLink(record)?.name) ??
-                null,
-            }))
-        );
-        onClose();
-      }
-    };
+    const selections: CatalogPickerSelection[] = records
+      .filter((record) => selectedIds.has(record.id))
+      .map((record) => ({
+        layer: record,
+        capabilities:
+          capabilities.find((capability) => capability.id === getLayerLink(record)?.name) ?? null,
+      }));
 
     if (error) {
       return (
@@ -259,15 +240,10 @@ export const CatalogPicker: React.FC<CatalogPickerProps> = observer(
             />
           </Box>
         </Box>
-        {children !== undefined && <Box className="catalogPickerChildren">{children}</Box>}
-        <PanelActions
-          errors={errors}
-          preserveErrorsPlace
-          primaryLabelId="general.ok-btn.text"
-          isPrimaryDisabled={selectedIds.size === 0}
-          onPrimary={handleSelect}
-          onCancel={onClose}
-        />
+        {children?.children !== undefined && (
+          <Box className="catalogPickerChildren">{children.children}</Box>
+        )}
+        {children?.footer?.(selections)}
       </Box>
     );
   }
