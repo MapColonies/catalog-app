@@ -23,13 +23,12 @@
   flex-shrink: 0;
 }
 
-.basemapComposerSectionTitle {
-  font-weight: bold;
+.basemapComposerSourceSelect {
+  width: 100%;
 }
 
-.basemapComposerOpenComprehensiveDropdown {
-  width: 100%;
-  /* justify-content: space-between; */
+.basemapComposerSectionTitle {
+  font-weight: bold;
 }
 
 .basemapComposerComprehensiveChangeOpenBody {
@@ -40,7 +39,8 @@
 
 .basemapComposerFooter {
   display: flex;
-  justify-content: space-between;
+  gap: 8px;
+  justify-content: flex-end;
   flex: 0 0 auto;
 }
 

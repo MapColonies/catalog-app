@@ -6,10 +6,13 @@ import { Box, CesiumViewer } from '@map-colonies/react-components';
 import {
   Button,
   Checkbox,
+  CollapsibleList,
   IconButton,
   MenuItem,
   Select,
+  SimpleListItem,
   TextField,
+  Tooltip,
   Typography,
 } from '@map-colonies/react-core';
 import type { ColDef, ICellRendererParams, RowDoubleClickedEvent } from 'ag-grid-community';
@@ -38,6 +41,8 @@ import {
   isCatalogSource,
   isUnresolvedLayer,
 } from '../../helpers/basemapLayerUtils';
+import { ErrorPresentor } from '../../error/error-presentor';
+import { IError, formatError } from '../../helpers/errorUtils';
 import { useBasemapManager } from './basemap-composition.hook';
 
 import './basemap-composer.panel.css';
@@ -97,8 +102,8 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
   ({ navigation, route }) => {
     const intl = useIntl();
     const { basemapsStore } = useStore();
-    const [isComprehensiveChangeOpen, setIsComprehensiveChangeOpen] = useState(false);
     const [thumbnailBlob, setThumbnailBlob] = useState<Blob>();
+    const [saveErrors, setSaveErrors] = useState<IError[]>();
     const mapViewer = useMapViewer();
     const basemapId = route.params?.id;
 
@@ -138,15 +143,15 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
         isForPreview: originalBasemap?.isForPreview ?? false,
       },
       onSubmit: async (values): Promise<void> => {
+        setSaveErrors(undefined);
         try {
           await basemapsStore.saveBasemap(values, basemapManager.buildInput(), thumbnailBlob);
-          basemapManager.clear();
-          await basemapsStore.getBasemaps();
-          basemapsStore.stopComposing();
-          navigation.goBack();
         } catch (error) {
-          console.error(error);
+          setSaveErrors(formatError(intl, error as Error));
+          return;
         }
+        navigation.goBack();
+        await basemapsStore.getBasemaps();
       },
     });
 
@@ -280,6 +285,7 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
 
           <Select
             id="basemap-source-selector"
+            className="basemapComposerSourceSelect"
             enhanced
             outlined
             label={intl.formatMessage({ id: 'basemap.composer.add-layer' })}
@@ -314,50 +320,38 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
             />
           )}
 
-          <Box>
-            <Button
-              type="button"
-              className="basemapComposerOpenComprehensiveDropdown"
-              // className={`basemapComposerOpenComprehensiveDropdown ${isComprehensiveChangeOpen ? 'mc-icon-Collapce-Panel' : 'mc-icon-Expand-Panel'}`}
-              icon={isComprehensiveChangeOpen ? 'expand_less' : 'expand_more'}
-              onClick={(): void => setIsComprehensiveChangeOpen(!isComprehensiveChangeOpen)}
-            >
-              {intl.formatMessage({ id: 'basemap.composer.comprehensive-change.title' })}
-            </Button>
-            {isComprehensiveChangeOpen && (
-              <Box className="basemapComposerComprehensiveChangeOpenBody">
-                <Typography tag="h4" className="basemapComposerSectionTitle">
-                  {intl.formatMessage({ id: 'basemap.composer.comprehensive-change.title' })}
-                </Typography>
-                <Checkbox
-                  label={intl.formatMessage({
-                    id: 'basemap.composer.comprehensive-change.current',
-                  })}
-                  name="isCurrent"
-                  checked={formik.values.isCurrent}
-                  onChange={formik.handleChange}
-                />
-                <Checkbox
-                  label={intl.formatMessage({
-                    id: 'basemap.composer.comprehensive-change.preview',
-                  })}
-                  name="isForPreview"
-                  checked={formik.values.isForPreview}
-                  onChange={formik.handleChange}
-                />
-              </Box>
-            )}
-          </Box>
+          <CollapsibleList
+            handle={
+              <SimpleListItem
+                text={intl.formatMessage({ id: 'basemap.composer.comprehensive-change.title' })}
+                metaIcon="chevron_right"
+              />
+            }
+          >
+            <Box className="basemapComposerComprehensiveChangeOpenBody">
+              <Checkbox
+                label={intl.formatMessage({
+                  id: 'basemap.composer.comprehensive-change.current',
+                })}
+                name="isCurrent"
+                checked={formik.values.isCurrent}
+                onChange={formik.handleChange}
+              />
+              <Checkbox
+                label={intl.formatMessage({
+                  id: 'basemap.composer.comprehensive-change.preview',
+                })}
+                name="isForPreview"
+                checked={formik.values.isForPreview}
+                onChange={formik.handleChange}
+              />
+            </Box>
+          </CollapsibleList>
         </Box>
 
+        <ErrorPresentor errors={saveErrors} />
+
         <Box className="basemapComposerFooter">
-          <Button
-            type="button"
-            outlined
-            onClick={(): void => basemapsStore.exportComposedBasemap()}
-          >
-            {intl.formatMessage({ id: 'basemap.composer.export' })}
-          </Button>
           <Button
             type="button"
             raised
@@ -367,6 +361,9 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
             }}
           >
             {intl.formatMessage({ id: 'general.save-btn.text' })}
+          </Button>
+          <Button type="button" onClick={(): void => navigation.goBack()}>
+            {intl.formatMessage({ id: 'general.cancel-btn.text' })}
           </Button>
         </Box>
       </Box>
