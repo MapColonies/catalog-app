@@ -10,6 +10,7 @@ interface ThumbnailCaptureProps {
   thumbnailUrl: string | undefined;
   capture: ThumbnailCaptureState;
   dimensions?: Readonly<ICaptureDimensions>;
+  showDimensionsLabel?: boolean;
 }
 
 export const THUMBNAIL_128_DIMENSIONS: Readonly<ICaptureDimensions> = { width: 128, height: 128 };
@@ -18,6 +19,7 @@ export const ThumbnailCapture: React.FC<ThumbnailCaptureProps> = ({
   thumbnailUrl,
   capture,
   dimensions = THUMBNAIL_128_DIMENSIONS,
+  showDimensionsLabel = true,
 }) => {
   const {
     isPreviewing,
@@ -41,9 +43,11 @@ export const ThumbnailCapture: React.FC<ThumbnailCaptureProps> = ({
           </Typography>
         )}
       </Box>
-      <Typography tag="span" className="thumbnailCaptureLabel" dir="ltr">
-        {dimensionsLabel}
-      </Typography>
+      {showDimensionsLabel && (
+        <Typography tag="span" className="thumbnailCaptureLabel" dir="ltr">
+          {dimensionsLabel}
+        </Typography>
+      )}
       {isPreviewing ? (
         <Box className="thumbnailCaptureActions">
           <Button

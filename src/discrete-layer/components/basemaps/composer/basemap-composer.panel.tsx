@@ -91,7 +91,11 @@ const BasemapThumbnail: React.FC<{
     onCaptured,
   });
   return (
-    <ThumbnailCapture thumbnailUrl={thumbnailUrl ?? (defaultUrl || undefined)} capture={capture} />
+    <ThumbnailCapture
+      thumbnailUrl={thumbnailUrl ?? (defaultUrl || undefined)}
+      capture={capture}
+      showDimensionsLabel={false}
+    />
   );
 };
 
