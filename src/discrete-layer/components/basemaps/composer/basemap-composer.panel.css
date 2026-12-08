@@ -23,8 +23,41 @@
   flex-shrink: 0;
 }
 
+.basemapComposerPanel .basemapComposerNameField {
+  height: 40px;
+  border-radius: 6px;
+}
+
+.basemapComposerPanel .basemapComposerNameField .mdc-text-field__input {
+  font-size: 20px;
+}
+
 .basemapComposerSectionTitle {
   font-weight: bold;
+}
+
+.basemapComposerPanel .basemapComposerGrid,
+.basemapComposerPanel .basemapComposerThumbnail {
+  border: 1px solid var(--mdc-theme-gc-selection-background, #fff);
+  border-radius: 6px;
+}
+
+.basemapComposerPanel .basemapComposerThumbnail {
+  padding: 12px;
+}
+
+.basemapComposerPanel .basemapComposerCollapsible {
+  border: 1px solid var(--mdc-theme-gc-selection-background, #fff);
+  border-radius: 6px;
+}
+
+.basemapComposerPanel .basemapComposerCollapsible .rmwc-collapsible-list__children-inner {
+  border: none;
+  margin-bottom: 0;
+}
+
+.basemapComposerPanel .basemapComposerCollapsible .mdc-ripple-upgraded--background-focused::before {
+  content: unset;
 }
 
 .basemapComposerComprehensiveChangeOpenBody {
@@ -45,4 +78,10 @@
 
 .basemapComposerPanel .basemapAddLayerHeaderCell .ag-header-cell-comp-wrapper {
   justify-content: center;
+}
+
+.basemapComposerPanel .basemapAddLayerHeader .basemapAddLayerButton {
+  color: var(--mdc-theme-primary) !important;
+  border: 1px solid var(--mdc-theme-gc-selection-background, #fff);
+  border-radius: 6px;
 }

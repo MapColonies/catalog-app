@@ -1,16 +1,12 @@
 .panelActions {
   flex: 0 0 auto;
   margin-top: auto;
+  padding-top: 8px;
 }
 
 .panelActions .panelActionsErrorsPreserved {
   box-sizing: border-box;
-  padding: 8px;
   height: 60px;
-}
-
-.panelActions .panelActionsErrorsPreserved .errorsList {
-  height: 44px;
 }
 
 .panelActions .panelActionsButtons {

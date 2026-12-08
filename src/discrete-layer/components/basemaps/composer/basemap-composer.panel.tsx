@@ -288,6 +288,7 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
       <Box className="basemapComposerPanel">
         <Box className="basemapComposerBody">
           <TextField
+            className="basemapComposerNameField"
             outlined
             placeholder={intl.formatMessage({ id: 'basemap.composer.new-basemap-name' })}
             name="name"
@@ -295,25 +296,27 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
             onChange={formik.handleChange}
           />
 
-          <GridComponent
-            gridOptions={gridOptions}
-            rowData={basemapManager.layers}
-            style={{ width: '100%' }}
-          />
-
-          <Typography tag="span" className="basemapComposerSectionTitle">
-            {intl.formatMessage({ id: 'basemap.composer.thumbnail.title' })}
-          </Typography>
-          {mapViewer && (
-            <BasemapThumbnail
-              mapViewer={mapViewer}
-              thumbnailBlob={thumbnailBlob}
-              defaultUrl={originalBasemap?.thumbnail?.url}
-              onCaptured={setThumbnailBlob}
+          <Box className="basemapComposerGrid">
+            <GridComponent
+              gridOptions={gridOptions}
+              rowData={basemapManager.layers}
+              style={{ width: '100%' }}
             />
+          </Box>
+
+          {mapViewer && (
+            <Box className="basemapComposerThumbnail">
+              <BasemapThumbnail
+                mapViewer={mapViewer}
+                thumbnailBlob={thumbnailBlob}
+                defaultUrl={originalBasemap?.thumbnail?.url}
+                onCaptured={setThumbnailBlob}
+              />
+            </Box>
           )}
 
           <CollapsibleList
+            className="basemapComposerCollapsible"
             handle={
               <SimpleListItem
                 text={intl.formatMessage({ id: 'basemap.composer.comprehensive-change.title' })}

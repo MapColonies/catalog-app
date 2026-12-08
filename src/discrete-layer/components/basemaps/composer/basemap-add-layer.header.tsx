@@ -46,7 +46,10 @@ export const BasemapAddLayerHeader: React.FC<BasemapAddLayerHeaderParams> = ({
         </MenuItem>
       </Menu>
       <Tooltip content={intl.formatMessage({ id: 'basemap.composer.add-layer' })}>
-        <IconButton className="mc-icon-Plus" onClick={(): void => setIsMenuOpen(!isMenuOpen)} />
+        <IconButton
+          className="basemapAddLayerButton mc-icon-Plus"
+          onClick={(): void => setIsMenuOpen(!isMenuOpen)}
+        />
       </Tooltip>
     </MenuSurfaceAnchor>
   );

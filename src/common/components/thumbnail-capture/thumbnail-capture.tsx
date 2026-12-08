@@ -1,5 +1,5 @@
 import React from 'react';
-import { FormattedMessage } from 'react-intl';
+import { FormattedMessage, useIntl } from 'react-intl';
 import { Box, ICaptureDimensions } from '@map-colonies/react-components';
 import { Button, CircularProgress, Typography } from '@map-colonies/react-core';
 import { ThumbnailCaptureState } from './use-thumbnail-capture.hook';
@@ -12,6 +12,8 @@ interface ThumbnailCaptureProps {
   dimensions?: Readonly<ICaptureDimensions>;
   showDimensionsLabel?: boolean;
 }
+
+const NO_THUMBNAIL_IMAGE_URL = 'assets/img/app/no-thumbnail.svg';
 
 export const THUMBNAIL_128_DIMENSIONS: Readonly<ICaptureDimensions> = { width: 128, height: 128 };
 
@@ -29,6 +31,7 @@ export const ThumbnailCapture: React.FC<ThumbnailCaptureProps> = ({
     cancelPreview,
     captureThumbnail,
   } = capture;
+  const intl = useIntl();
   const { width, height } = dimensions;
   const dimensionsLabel = `${width}×${height}`;
 
@@ -38,9 +41,11 @@ export const ThumbnailCapture: React.FC<ThumbnailCaptureProps> = ({
         {thumbnailUrl ? (
           <img src={thumbnailUrl} alt={dimensionsLabel} />
         ) : (
-          <Typography tag="span" className="thumbnailCaptureEmpty">
-            <FormattedMessage id="thumbnail-capture.empty" />
-          </Typography>
+          <img
+            className="thumbnailCaptureEmpty"
+            src={NO_THUMBNAIL_IMAGE_URL}
+            alt={intl.formatMessage({ id: 'thumbnail-capture.empty' })}
+          />
         )}
       </Box>
       {showDimensionsLabel && (
