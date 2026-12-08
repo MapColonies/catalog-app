@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { useFormik } from 'formik';
-import { FormattedMessage, useIntl } from 'react-intl';
+import { useIntl } from 'react-intl';
 import { observer } from 'mobx-react';
-import { Button, useTheme } from '@map-colonies/react-core';
+import { useTheme } from '@map-colonies/react-core';
 import { Box } from '@map-colonies/react-components';
+import { PanelActions } from '../../../common/components/panel-actions/panel-actions';
 import { Mode } from '../../../common/models/mode.enum';
 import { EntityDescriptorModelType } from '../../models';
 import { BasemapLayerProps } from '../../models/BasemapLayerModelBase.props';
@@ -12,7 +13,6 @@ import { useStore } from '../../models/RootStore';
 import { SourceType } from '../../models/SourceTypeEnum';
 import { isResolvedCatalogSource } from '../helpers/basemapLayerUtils';
 import { IError } from '../helpers/errorUtils';
-import { ErrorPresentor } from '../error/error-presentor';
 import { LayersDetailsComponent } from '../layer-details/layer-details';
 import { BasemapLayerSettings, BasemapLayerSettingsValues } from './basemap-layer-settings';
 
@@ -85,24 +85,16 @@ export const EditLayerPanel: React.FC<EditLayerPanelProps> = observer(
             onErrors={setSettingsErrors}
           />
         </Box>
-        <Box className="editLayerErrors">
-          <ErrorPresentor errors={errors} />
-        </Box>
-        <Box className="editLayerActions">
-          <Button
-            raised
-            type="button"
-            disabled={detailsErrorCode !== undefined || !formik.dirty}
-            onClick={(): void => {
-              void formik.submitForm();
-            }}
-          >
-            <FormattedMessage id="general.ok-btn.text" />
-          </Button>
-          <Button type="button" onClick={onClose}>
-            <FormattedMessage id="general.cancel-btn.text" />
-          </Button>
-        </Box>
+        <PanelActions
+          errors={errors}
+          preserveErrorsPlace
+          primaryLabelId="general.ok-btn.text"
+          isPrimaryDisabled={detailsErrorCode !== undefined || !formik.dirty}
+          onPrimary={(): void => {
+            void formik.submitForm();
+          }}
+          onCancel={onClose}
+        />
       </Box>
     );
   }

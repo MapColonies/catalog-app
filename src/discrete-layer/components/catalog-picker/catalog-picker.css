@@ -25,16 +25,6 @@
   margin-top: 8px;
 }
 
-#catalogPicker .catalogPickerErrors {
-  box-sizing: border-box;
-  padding: 8px;
-  height: 60px;
-}
-
-#catalogPicker .catalogPickerErrors .errorsList {
-  height: 44px;
-}
-
 #catalogPicker .catalogPickerTree {
   flex: 1 1 0;
   min-height: 0;
@@ -68,12 +58,4 @@
   padding-top: 8px;
   font-size: 40px;
   line-height: 32px;
-}
-
-#catalogPicker .catalogPickerActions {
-  flex: 0 0 auto;
-  display: flex;
-  gap: 8px;
-  justify-content: flex-end;
-  padding: 12px 12px 0 12px;
 }

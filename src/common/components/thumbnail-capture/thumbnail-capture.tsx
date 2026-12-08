@@ -46,9 +46,6 @@ export const ThumbnailCapture: React.FC<ThumbnailCaptureProps> = ({
       </Typography>
       {isPreviewing ? (
         <Box className="thumbnailCaptureActions">
-          <Button type="button" disabled={isCapturing || isPreviewLoading} onClick={cancelPreview}>
-            <FormattedMessage id="general.cancel-btn.text" />
-          </Button>
           <Button
             raised
             type="button"
@@ -61,10 +58,13 @@ export const ThumbnailCapture: React.FC<ThumbnailCaptureProps> = ({
               <FormattedMessage id="thumbnail-capture.capture-btn.text" />
             )}
           </Button>
+          <Button type="button" disabled={isCapturing || isPreviewLoading} onClick={cancelPreview}>
+            <FormattedMessage id="general.cancel-btn.text" />
+          </Button>
         </Box>
       ) : (
         <Box className="thumbnailCaptureActions">
-          <Button outlined type="button" onClick={startPreview}>
+          <Button type="button" onClick={startPreview}>
             <FormattedMessage id="thumbnail-capture.take" />
           </Button>
         </Box>

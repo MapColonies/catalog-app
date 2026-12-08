@@ -4,7 +4,6 @@ import { useFormik } from 'formik';
 import { useIntl } from 'react-intl';
 import { Box, CesiumViewer } from '@map-colonies/react-components';
 import {
-  Button,
   Checkbox,
   CollapsibleList,
   IconButton,
@@ -41,7 +40,7 @@ import {
   isCatalogSource,
   isUnresolvedLayer,
 } from '../../helpers/basemapLayerUtils';
-import { ErrorPresentor } from '../../error/error-presentor';
+import { PanelActions } from '../../../../common/components/panel-actions/panel-actions';
 import { IError, formatError } from '../../helpers/errorUtils';
 import { useBasemapManager } from './basemap-composition.hook';
 
@@ -349,23 +348,15 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
           </CollapsibleList>
         </Box>
 
-        <ErrorPresentor errors={saveErrors} />
-
-        <Box className="basemapComposerFooter">
-          <Button
-            type="button"
-            raised
-            disabled={isBasemapSaveDisabled(formik.values.name, basemapManager.layers)}
-            onClick={(): void => {
-              void formik.submitForm();
-            }}
-          >
-            {intl.formatMessage({ id: 'general.save-btn.text' })}
-          </Button>
-          <Button type="button" onClick={(): void => navigation.goBack()}>
-            {intl.formatMessage({ id: 'general.cancel-btn.text' })}
-          </Button>
-        </Box>
+        <PanelActions
+          errors={saveErrors}
+          primaryLabelId="general.save-btn.text"
+          isPrimaryDisabled={isBasemapSaveDisabled(formik.values.name, basemapManager.layers)}
+          onPrimary={(): void => {
+            void formik.submitForm();
+          }}
+          onCancel={(): void => navigation.goBack()}
+        />
       </Box>
     );
   }

@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { cloneDeep } from 'lodash';
-import { FormattedMessage, useIntl } from 'react-intl';
+import { useIntl } from 'react-intl';
 import { observer } from 'mobx-react';
 import { ExtendedNodeData, find } from 'react-sortable-tree';
-import { Button, Icon, Tooltip, useTheme } from '@map-colonies/react-core';
+import { Icon, Tooltip, useTheme } from '@map-colonies/react-core';
 import { Box } from '@map-colonies/react-components';
+import { PanelActions } from '../../../common/components/panel-actions/panel-actions';
 import { TreeComponent, TreeItem } from '../../../common/components/tree';
 import { toggleTreeSelection } from '../../../common/components/tree/selection';
 import { ProductTypeRenderer } from '../../../common/components/tree/icon-renderers/product-type.icon-renderer';
@@ -20,7 +21,6 @@ import { ILayerImage } from '../../models/layerImage';
 import { RecordType } from '../../models/RecordTypeEnum';
 import { useStore } from '../../models/RootStore';
 import { FilterField } from '../../models/RootStore.base';
-import { ErrorPresentor } from '../error/error-presentor';
 import { getResponseErrorMesssage, getResponseErrorURL, IError } from '../helpers/errorUtils';
 import { getLayerLink, getLinkUrlWithToken } from '../helpers/layersUtils';
 import { LayersDetailsComponent } from '../layer-details/layer-details';
@@ -260,19 +260,14 @@ export const CatalogPicker: React.FC<CatalogPickerProps> = observer(
           </Box>
         </Box>
         {children !== undefined && <Box className="catalogPickerChildren">{children}</Box>}
-        {errors !== undefined && (
-          <Box className="catalogPickerErrors">
-            <ErrorPresentor errors={errors} />
-          </Box>
-        )}
-        <Box className="catalogPickerActions">
-          <Button raised type="button" disabled={selectedIds.size === 0} onClick={handleSelect}>
-            <FormattedMessage id="general.ok-btn.text" />
-          </Button>
-          <Button type="button" onClick={onClose}>
-            <FormattedMessage id="general.cancel-btn.text" />
-          </Button>
-        </Box>
+        <PanelActions
+          errors={errors}
+          preserveErrorsPlace
+          primaryLabelId="general.ok-btn.text"
+          isPrimaryDisabled={selectedIds.size === 0}
+          onPrimary={handleSelect}
+          onCancel={onClose}
+        />
       </Box>
     );
   }
