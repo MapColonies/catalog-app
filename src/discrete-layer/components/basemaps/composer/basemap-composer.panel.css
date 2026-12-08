@@ -5,16 +5,59 @@
   flex: 1;
   min-height: 0;
   margin: 12px;
+  overflow: hidden;
+}
+
+.basemapComposerBody {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
+  scrollbar-gutter: stable;
+  padding-inline-end: 8px;
+}
+
+.basemapComposerBody > * {
+  flex-shrink: 0;
+}
+
+.basemapComposerPanel .basemapComposerNameField {
+  height: 40px;
+  border-radius: 6px;
+}
+
+.basemapComposerPanel .basemapComposerNameField .mdc-text-field__input {
+  font-size: 20px;
 }
 
 .basemapComposerSectionTitle {
   font-weight: bold;
 }
 
-.basemapComposerOpenComprehensiveDropdown {
-  width: 100%;
-  /* justify-content: space-between; */
+.basemapComposerPanel .basemapComposerGrid,
+.basemapComposerPanel .basemapComposerThumbnail {
+  border: 1px solid var(--mdc-theme-gc-selection-background, #fff);
+  border-radius: 6px;
+}
+
+.basemapComposerPanel .basemapComposerThumbnail {
+  padding: 12px;
+}
+
+.basemapComposerPanel .basemapComposerCollapsible {
+  border: 1px solid var(--mdc-theme-gc-selection-background, #fff);
+  border-radius: 6px;
+}
+
+.basemapComposerPanel .basemapComposerCollapsible .rmwc-collapsible-list__children-inner {
+  border: none;
+  margin-bottom: 0;
+}
+
+.basemapComposerPanel .basemapComposerCollapsible .mdc-ripple-upgraded--background-focused::before {
+  content: unset;
 }
 
 .basemapComposerComprehensiveChangeOpenBody {
@@ -23,12 +66,22 @@
   padding: 0 8px;
 }
 
-.basemapComposerFooter {
-  display: flex;
-  justify-content: space-between;
-  margin-top: auto;
-}
-
 .basemapComposerPanel .ag-row.basemapLayerUnresolved .ag-cell {
   color: var(--mdc-theme-error, #d32f2f);
+}
+
+.basemapComposerPanel .basemapLayerActionCell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.basemapComposerPanel .basemapAddLayerHeaderCell .ag-header-cell-comp-wrapper {
+  justify-content: center;
+}
+
+.basemapComposerPanel .basemapAddLayerHeader .basemapAddLayerButton {
+  color: var(--mdc-theme-primary) !important;
+  border: 1px solid var(--mdc-theme-gc-selection-background, #fff);
+  border-radius: 6px;
 }

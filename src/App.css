@@ -240,3 +240,8 @@ input:disabled {
     opacity: 1; /* Fully visible again */
   }
 }
+
+.mdc-slider {
+  --slider-track-height: 6px;
+  --slider-thumb-scale: 0.8;
+}

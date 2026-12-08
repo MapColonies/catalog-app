@@ -18,6 +18,7 @@ import '@map-colonies/react-core/dist/theme/styles';
 import '@map-colonies/react-core/dist/button/styles';
 import '@map-colonies/react-core/dist/tooltip/styles';
 import '@map-colonies/react-core/dist/menu/styles';
+import '@map-colonies/react-core/dist/slider/styles';
 import '@map-colonies/react-core/dist/context-menu/styles';
 import '@map-colonies/react-core/dist/select/styles';
 import '@map-colonies/react-core/dist/circular-progress/styles';
@@ -66,6 +67,7 @@ const App: React.FC = () => {
   const theme = {
     ...Themes.darkTheme,
     background: '#151A22',
+    secondary: Themes.darkTheme.primary,
     surface: '#151A22',
     alternativeSurface: '#2D3748',
     ...customThemeProps,

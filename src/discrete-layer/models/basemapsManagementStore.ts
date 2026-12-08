@@ -4,7 +4,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { ResponseState } from '../../common/models/response-state.enum';
 import { ModelBase } from './ModelBase';
 import { BasemapModelType } from './BasemapModel';
-import { BasemapLayerInput } from './RootStore.base';
+import { BasemapInput, BasemapLayerInput } from './RootStore.base';
 import { blobToDataUrl } from '../components/layer-details/links-management/links-management.utils';
 import { IRootStore, RootStoreType } from './RootStore';
 
@@ -72,6 +72,7 @@ export const basemapsManagementStore = ModelBase
   .actions((self) => {
     const getBasemaps: () => Promise<void> = flow(
       function* getBasemaps() {
+        self.basemaps = [];
         try {
           const response: { basemaps: BasemapModelType[] } = yield self.root
             .queryBasemaps({}, BASEMAPS_QUERY_SELECTOR)
@@ -114,27 +115,28 @@ export const basemapsManagementStore = ModelBase
     };
 
     const saveBasemap = async (
-      details: Pick<BasemapModelType, 'name' | 'isCurrent' | 'isForPreview'>,
+      details: Pick<BasemapInput, 'name' | 'isCurrent' | 'isForPreview'>,
       layers: BasemapLayerInput[],
       thumbnail?: Blob
     ): Promise<void> => {
-      if (self.composingBasemapId === undefined) {
+      const composingBasemapId = self.composingBasemapId;
+      if (composingBasemapId === undefined) {
         throw new Error('Cannot save a basemap that is not being composed');
       }
-      const savedThumbnail = self.basemaps?.find((basemap) => {
-        return basemap.id === self.composingBasemapId;
-      })?.thumbnail;
-      const input = {
-        ...details,
-        id: self.composingBasemapId,
-        thumbnail: savedThumbnail ?? { url: '' },
-        layers,
-      };
+      const savedBasemap = self.composingBasemap;
+      let thumbnailUrl = savedBasemap?.thumbnail?.url ?? '';
       if (thumbnail !== undefined) {
-        const url = await blobToDataUrl(thumbnail);
-        input.thumbnail = { ...input.thumbnail, url };
+        const dataUrl = await blobToDataUrl(thumbnail);
+        const base64 = dataUrl.slice(dataUrl.indexOf(',') + 1);
+        const { uploadBasemapThumbnail } = await self.root.mutateUploadBasemapThumbnail({ base64 });
+        thumbnailUrl = uploadBasemapThumbnail.url;
       }
-      console.log('SAVE basemap', input);
+      const data: BasemapInput = { ...details, thumbnail: { url: thumbnailUrl }, layers };
+      if (savedBasemap === undefined) {
+        await self.root.mutateCreateBasemap({ data }, 'id');
+      } else {
+        await self.root.mutateUpdateBasemap({ id: composingBasemapId, data }, 'id');
+      }
     };
 
     const exportComposedBasemap = (): void => {

@@ -1,0 +1,20 @@
+.panelActions {
+  flex: 0 0 auto;
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+.panelActions .panelActionsErrorsPreserved {
+  box-sizing: border-box;
+  height: 60px;
+}
+
+.panelActions .panelActionsButtons {
+  display: flex;
+  gap: 8px;
+  padding: 12px 12px 0 12px;
+}
+
+.panelActions .panelActionsPrimary {
+  flex: 1;
+}

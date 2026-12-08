@@ -1,32 +1,50 @@
-import React, { useMemo } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
+import { useFormik } from 'formik';
+import { v4 as uuidv4 } from 'uuid';
 import { observer } from 'mobx-react';
+import { PanelActions } from '../../../common/components/panel-actions/panel-actions';
+import { useEnums } from '../../../common/hooks/useEnum.hook';
 import { isPublished } from '../../../common/helpers/style';
 import {
   TreeRootSection,
   TreeRootName,
   getAllowedTreeRootSections,
 } from '../../models/catalogTreeStore';
+import { RasterUniquenessProps } from '../../models/RasterUniquenessModelBase.props';
+import { LayerRasterRecordModelType } from '../../models/LayerRasterRecordModel';
 import { ILayerImage } from '../../models/layerImage';
-import { LayerMetadataMixedUnion } from '../../models/LayerMetadataMixedModelSelector';
+import { BasemapLayerProps } from '../../models/BasemapLayerModelBase.props';
+import { toCatalogResourceSource } from '../helpers/basemapLayerUtils';
 import { RecordType } from '../../models/RecordTypeEnum';
 import { useStore } from '../../models/RootStore';
-import { CatalogPicker } from '../catalog-picker/catalog-picker';
+import { CatalogPicker, CatalogPickerSelection } from '../catalog-picker/catalog-picker';
 import { SourceType } from '../../models/SourceTypeEnum';
+import { IError } from '../helpers/errorUtils';
+
+import { BasemapLayerSettings, BasemapLayerSettingsValues } from './basemap-layer-settings';
 
 const LAYER_ROOTS_NAMES: TreeRootName[] = ['catalog', 'bests'];
+
+const DEFAULT_OPACITY = 1;
 
 const CATALOGS_TO_FETCH = [RecordType.RECORD_RASTER];
 
 interface PickLayerPanelProps {
-  actionSelector: SourceType;
-  existingLayers?: Record<string, unknown>[];
-  onLayersSelected: (layers: LayerMetadataMixedUnion[]) => void;
+  sourceType: SourceType;
+  existingLayersUniqueness?: RasterUniquenessProps[];
+  onBasemapLayerSelected: (layers: BasemapLayerProps[]) => void;
   onClose: () => void;
 }
 
 export const PickLayerPanel: React.FC<PickLayerPanelProps> = observer(
-  ({ actionSelector, existingLayers, onLayersSelected, onClose }) => {
+  ({ sourceType, existingLayersUniqueness, onBasemapLayerSelected, onClose }) => {
     const store = useStore();
+    const ENUMS = useEnums();
+    const [settingsErrors, setSettingsErrors] = useState<IError[]>([]);
+    const formik = useFormik<BasemapLayerSettingsValues>({
+      initialValues: { opacity: DEFAULT_OPACITY, shouldBeUsedInModelDraping: false },
+      onSubmit: (): void => undefined,
+    });
 
     const filteredCatalogRoots: TreeRootSection[] = useMemo(
       () =>
@@ -41,26 +59,74 @@ export const PickLayerPanel: React.FC<PickLayerPanelProps> = observer(
       [store.userStore.user]
     );
 
-    const isLayerDisabled = (layer: ILayerImage): boolean => {
-      const layerRecord = layer as unknown as Record<string, unknown>;
-      return (
-        existingLayers?.some((existingLayer) => {
-          const entries = Object.entries(existingLayer);
-          return entries.length > 0 && entries.every(([key, value]) => layerRecord[key] === value);
-        }) ?? false
-      );
+    const isLayerDisabled = useCallback(
+      (record: ILayerImage): boolean => {
+        // The record holds the enum key of the product type, the uniqueness holds its real value
+        const rasterRecord = record as LayerRasterRecordModelType;
+        const productType = ENUMS[rasterRecord.productType as string]?.realValue;
+        const isLayerExist =
+          existingLayersUniqueness?.some((uniqueness) => {
+            return (
+              uniqueness.productId === rasterRecord.productId &&
+              uniqueness.productType === productType
+            );
+          }) ?? false;
+        return isLayerExist;
+      },
+      [existingLayersUniqueness, ENUMS]
+    );
+
+    const handleSelection = (selections: CatalogPickerSelection[]): void => {
+      const basemapLayers = selections
+        .map(({ layer: selectedLayer, capabilities }): BasemapLayerProps | undefined => {
+          const source = toCatalogResourceSource(selectedLayer, capabilities);
+          if (source === undefined) {
+            return undefined;
+          }
+          return {
+            id: uuidv4(),
+            order: undefined,
+            ...formik.values,
+            source,
+          };
+        })
+        .filter((basemapLayer): basemapLayer is BasemapLayerProps => basemapLayer !== undefined);
+      onBasemapLayerSelected(basemapLayers);
     };
 
     return (
       <>
-        {actionSelector === SourceType.CATALOG_RESOURCE && (
+        {sourceType === SourceType.CATALOG_RESOURCE && (
           <CatalogPicker
             catalogsToFetch={CATALOGS_TO_FETCH}
             treeRootSections={filteredCatalogRoots}
             disableLayerPredicate={isLayerDisabled}
-            handleSelection={onLayersSelected}
-            onClose={onClose}
-          />
+          >
+            {{
+              children: (
+                <BasemapLayerSettings
+                  values={formik.values}
+                  onChange={(values): void => {
+                    void formik.setValues(values);
+                  }}
+                  onErrors={setSettingsErrors}
+                />
+              ),
+              footer: (selections): React.ReactNode => (
+                <PanelActions
+                  errors={settingsErrors}
+                  preserveErrorsPlace
+                  primaryLabelId="general.ok-btn.text"
+                  isPrimaryDisabled={selections.length === 0}
+                  onPrimary={(): void => {
+                    handleSelection(selections);
+                    onClose();
+                  }}
+                  onCancel={onClose}
+                />
+              ),
+            }}
+          </CatalogPicker>
         )}
       </>
     );

@@ -1,0 +1,47 @@
+.basemapLayerSettings {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 12px;
+}
+
+.basemapLayerSettings .basemapLayerOpacity {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.basemapLayerSettings .basemapLayerOpacity .basemapLayerOpacityLabel {
+  display: inline-block;
+  min-width: 12ch;
+  text-align: start;
+}
+
+.basemapLayerSettings .basemapLayerOpacity .mdc-slider {
+  width: 200px;
+}
+
+.basemapLayerDrapingTooltip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: min-content;
+  text-align: start;
+}
+
+.basemapLayerDrapingTooltip img {
+  width: 300px;
+}
+
+.basemapLayerSettings .basemapLayerDraping {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.basemapLayerSettings .basemapLayerDrapingInfoIcon {
+  margin-inline-start: 4px;
+}
