@@ -834,6 +834,7 @@
   "basemap.composer.comprehensive-change.title": "שינוי מקיף",
   "basemap.composer.comprehensive-change.current": "מפה ראשית",
   "basemap.composer.comprehensive-change.preview": "מפת תצוגה מקדימה",
+  "basemap.composer.no-layers": "אין שכבות",
   "basemap.composer.add-layer": "הוספת שכבה",
   "basemaps.edit.action-selector.catalog-resource": "משאב קטלוג",
   "basemaps.edit.action-selector.external": "חיצוני",

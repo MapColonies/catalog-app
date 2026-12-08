@@ -251,6 +251,9 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
         rowDragText: (params) => {
           return getBasemapLayerName(params.rowNode?.data?.source) ?? '';
         },
+        overlayNoRowsTemplate: intl.formatMessage({
+          id: 'basemap.composer.no-layers',
+        }),
         suppressMovableColumns: true,
         suppressCellFocus: true,
         defaultColDef: {

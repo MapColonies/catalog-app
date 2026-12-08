@@ -834,6 +834,7 @@
   "basemap.composer.comprehensive-change.title": "Comprehensive change",
   "basemap.composer.comprehensive-change.current": "Main Map",
   "basemap.composer.comprehensive-change.preview": "Preview Map (OpenLayers)",
+  "basemap.composer.no-layers": "No layers to show",
   "basemap.composer.add-layer": "Add layer",
   "basemaps.edit.action-selector.catalog-resource": "Catalog resource",
   "basemaps.edit.action-selector.external": "External",
