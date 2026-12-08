@@ -84,10 +84,6 @@
   color: var(--mdc-theme-on-surface);
 }
 
-.dark-theme .mdc-select:not(.mdc-select--disabled) .mdc-floating-label {
-  color: var(--mdc-theme-text-primary-on-dark);
-}
-
 .dark-theme .mdc-select__anchor .mdc-line-ripple::before {
   border-bottom-width: 0px;
 }

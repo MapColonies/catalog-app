@@ -7,11 +7,8 @@ import {
   Checkbox,
   CollapsibleList,
   IconButton,
-  MenuItem,
-  Select,
   SimpleListItem,
   TextField,
-  Tooltip,
   Typography,
 } from '@map-colonies/react-core';
 import type { ColDef, ICellRendererParams, RowDoubleClickedEvent } from 'ag-grid-community';
@@ -42,6 +39,7 @@ import {
 } from '../../helpers/basemapLayerUtils';
 import { PanelActions } from '../../../../common/components/panel-actions/panel-actions';
 import { IError, formatError } from '../../helpers/errorUtils';
+import { BasemapAddLayerHeader } from './basemap-add-layer.header';
 import { useBasemapManager } from './basemap-composition.hook';
 
 import './basemap-composer.panel.css';
@@ -154,6 +152,17 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
       },
     });
 
+    // Used by the grid header, so it reads the latest composition from the refs
+    const addLayer = (sourceType: SourceType): void => {
+      navigationRef.current.navigate('AddLayer', {
+        sourceType,
+        existingLayersUniqueness: getExistingLayersUniqueness(compositionRef.current.layers),
+        onBasemapLayerSelected: (layers): void => {
+          compositionRef.current.addBasemapLayer(layers);
+        },
+      });
+    };
+
     // The grid gets new options, columns or rows on every change, which cancels a row drag in progress,
     // so they must keep their identity between renders that do not change the layers.
     const columnDefs = useMemo((): ColDef<BasemapLayerProps>[] => {
@@ -164,6 +173,9 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
           maxWidth: 50,
           sortable: false,
           resizable: false,
+          headerClass: 'basemapAddLayerHeaderCell',
+          headerComponent: BasemapAddLayerHeader,
+          headerComponentParams: { onSourceSelected: addLayer },
         },
         {
           valueGetter: ({ data }): string | undefined => {
@@ -233,7 +245,7 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
       return {
         enableRtl: isRtl(CONFIG.I18N.DEFAULT_LANGUAGE),
         domLayout: 'autoHeight',
-        headerHeight: 28,
+        headerHeight: 40,
         rowHeight: 40,
         rowDragManaged: true,
         rowDragText: (params) => {
@@ -281,31 +293,6 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
             rowData={basemapManager.layers}
             style={{ width: '100%' }}
           />
-
-          <Select
-            id="basemap-source-selector"
-            className="basemapComposerSourceSelect"
-            enhanced
-            outlined
-            label={intl.formatMessage({ id: 'basemap.composer.add-layer' })}
-            value=""
-            onChange={(event: React.ChangeEvent<HTMLSelectElement>): void => {
-              navigation.navigate('AddLayer', {
-                sourceType: event.currentTarget.value as SourceType,
-                existingLayersUniqueness: getExistingLayersUniqueness(basemapManager.layers),
-                onBasemapLayerSelected: (layers): void => {
-                  basemapManager.addBasemapLayer(layers);
-                },
-              });
-            }}
-          >
-            <MenuItem value={SourceType.CATALOG_RESOURCE}>
-              {intl.formatMessage({ id: 'basemap.composer.source-selector.catalog-resource' })}
-            </MenuItem>
-            <MenuItem value={SourceType.EXTERNAL}>
-              {intl.formatMessage({ id: 'basemap.composer.source-selector.external' })}
-            </MenuItem>
-          </Select>
 
           <Typography tag="span" className="basemapComposerSectionTitle">
             {intl.formatMessage({ id: 'basemap.composer.thumbnail.title' })}

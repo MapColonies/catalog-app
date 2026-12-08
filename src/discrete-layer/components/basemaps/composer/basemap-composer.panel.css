@@ -23,10 +23,6 @@
   flex-shrink: 0;
 }
 
-.basemapComposerSourceSelect {
-  width: 100%;
-}
-
 .basemapComposerSectionTitle {
   font-weight: bold;
 }
@@ -44,5 +40,9 @@
 .basemapComposerPanel .basemapLayerActionCell {
   display: flex;
   align-items: center;
+  justify-content: center;
+}
+
+.basemapComposerPanel .basemapAddLayerHeaderCell .ag-header-cell-comp-wrapper {
   justify-content: center;
 }
