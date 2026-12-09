@@ -5,7 +5,7 @@ import { Copy } from '../../../../common/components/copy/copy';
 import { Hyperlink } from '../../../../common/components/hyperlink/hyperlink';
 import TooltippedValue from '../../../../common/components/form/tooltipped.value';
 import { ILink } from '../../../models/links';
-import { getTokenParam } from '../../helpers/layersUtils';
+import { withTokenParam } from '../../helpers/layersUtils';
 
 import './url.value-presentor.css';
 
@@ -26,7 +26,7 @@ export const UrlValuePresentorComponent: React.FC<UrlValuePresentorProps> = ({
     <>
       <TooltippedValue className="detailsFieldValue detailsUrlFieldValue" customTooltipText={value}>
         {linkInfo?.linkAction === LINK ? (
-          <Hyperlink url={value} token={getTokenParam()} />
+          <Hyperlink url={withTokenParam(value)} />
         ) : (
           <Typography tag="span">{value}</Typography>
         )}

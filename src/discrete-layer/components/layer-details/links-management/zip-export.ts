@@ -1,6 +1,6 @@
 import JSZip from 'jszip';
 import { LinkType } from '../../../../common/models/link-type.enum';
-import { getLinkUrl, getTokenParam } from '../../helpers/layersUtils';
+import { getLinkUrl, withTokenParam } from '../../helpers/layersUtils';
 import { ILayerImage } from '../../../models/layerImage';
 import { CaptureSize, THUMBNAIL_SIZE_TO_PROTOCOL } from './links-management.utils';
 
@@ -23,12 +23,8 @@ const THUMBNAIL_FILENAMES: Record<CaptureSize, string> = {
   [CaptureSize.LARGE]: 'large.png',
 };
 
-const resolveFetchableUrl = (rawUrl: string): string => {
-  return rawUrl.startsWith('data:') ? rawUrl : `${rawUrl}${getTokenParam()}`;
-};
-
 const fetchAsBlob = async (rawUrl: string): Promise<Blob> => {
-  const response = await fetch(resolveFetchableUrl(rawUrl));
+  const response = await fetch(withTokenParam(rawUrl));
   if (!response.ok) {
     throw new Error(`Failed to fetch resource for export: ${rawUrl}`);
   }
