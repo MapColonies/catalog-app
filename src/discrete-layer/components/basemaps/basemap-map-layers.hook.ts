@@ -18,6 +18,7 @@ export const useBasemapMapLayers = (): {
         return [];
       }
       return basemapLayers
+        .sort((l1, l2) => (l1.order ?? 0) - (l2.order ?? 0))
         .map((basemapLayer) => {
           return addBasemapLayerToMap(layersManager, basemapLayer, mode, parentBasemapId);
         })
