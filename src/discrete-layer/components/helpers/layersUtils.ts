@@ -85,6 +85,35 @@ export const getTokenParam = (): string => {
   return '';
 };
 
+export const withTokenParam = (url: string): string => {
+  if (url.startsWith('data:')) {
+    return url;
+  }
+
+  const tokenParam = getTokenParam();
+  if (tokenParam === '') {
+    return url;
+  }
+
+  const tokenName = tokenParam.slice(1).split('=')[0];
+  const hashIndex = url.indexOf('#');
+  const base = hashIndex === -1 ? url : url.slice(0, hashIndex);
+  const fragment = hashIndex === -1 ? '' : url.slice(hashIndex);
+  const queryIndex = base.indexOf('?');
+
+  const alreadyTagged =
+    queryIndex !== -1 &&
+    base
+      .slice(queryIndex + 1)
+      .split('&')
+      .some((pair) => pair.split('=')[0] === tokenName);
+  if (alreadyTagged) {
+    return url;
+  }
+
+  return `${base}${queryIndex === -1 ? '?' : '&'}${tokenParam.slice(1)}${fragment}`;
+};
+
 export const getLinkUrl = (links: LinkModelType[], protocol: string): string | undefined => {
   return links.find((link: LinkModelType) => link.protocol === protocol)?.url;
 };
@@ -100,7 +129,7 @@ export const getLinkUrlWithToken = (
     if (typeof protocol !== 'undefined') {
       linkUrl = getLinkUrl(links, protocol);
     }
-    const urlWithToken = `${linkUrl ?? ''}${linkUrl !== undefined ? getTokenParam() : ''}`;
+    const urlWithToken = linkUrl !== undefined ? withTokenParam(linkUrl) : '';
     return !isEmpty(urlWithToken) ? urlWithToken : undefined;
   }
 };

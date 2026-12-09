@@ -13,7 +13,7 @@ import { CapabilityModelType } from '../../models/CapabilityModel';
 import { CatalogResourceSourceProps } from '../../models/CatalogResourceSourceModelBase.props';
 import { LayerMetadataMixedUnion } from '../../models/LayerMetadataMixedModelSelector';
 import { RecordType } from '../../models/RecordTypeEnum';
-import { buildRasterLayerFromRecord, getLinksArrWithTokens, getTokenParam } from './layersUtils';
+import { buildRasterLayerFromRecord, getLinksArrWithTokens, withTokenParam } from './layersUtils';
 import { WmtsOptionsInput, XyzOptionsInput } from '@map-colonies/react-components/dist/schemas';
 import { omitDeep } from '../../../common/helpers/object';
 import { BasemapLayerProps } from '../../models/BasemapLayerModelBase.props';
@@ -151,9 +151,6 @@ export const buildRasterLayerFromBasemapLayer = (
     }
   );
 };
-
-const withTokenParam = (url: string): string =>
-  url.startsWith('data:') ? url : `${url}${getTokenParam()}`;
 
 /** The only place `IBaseMaps` is built: it is the shape the Cesium/OL map components take, the app itself works with `BasemapModelType`. */
 export const toIBaseMaps = (basemaps: BasemapModelType[] | undefined): IBaseMaps => ({
