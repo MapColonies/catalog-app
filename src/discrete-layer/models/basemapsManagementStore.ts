@@ -4,9 +4,11 @@ import { v4 as uuidv4 } from 'uuid';
 import { ResponseState } from '../../common/models/response-state.enum';
 import { ModelBase } from './ModelBase';
 import { BasemapModelType } from './BasemapModel';
+import type { BasemapTopLevelDetails } from '../components/basemaps/composer/basemap-composition.hook';
 import { BasemapInput, BasemapLayerInput } from './RootStore.base';
-import { blobToDataUrl } from '../components/layer-details/links-management/links-management.utils';
 import { IRootStore, RootStoreType } from './RootStore';
+
+const DATA_URL_PREFIX = 'data:';
 
 // Requests the full basemap entity against `catalog-web-app-bff`'s `basemaps` query, including both
 // `BasemapLayerSource` union branches - a plain string selector, since the union's inline fragments
@@ -115,24 +117,22 @@ export const basemapsManagementStore = ModelBase
     };
 
     const saveBasemap = async (
-      details: Pick<BasemapInput, 'name' | 'isCurrent' | 'isForPreview'>,
-      layers: BasemapLayerInput[],
-      thumbnail?: Blob
+      topLevelDetails: BasemapTopLevelDetails,
+      layers: BasemapLayerInput[]
     ): Promise<void> => {
       const composingBasemapId = self.composingBasemapId;
       if (composingBasemapId === undefined) {
         throw new Error('Cannot save a basemap that is not being composed');
       }
-      const savedBasemap = self.composingBasemap;
-      let thumbnailUrl = savedBasemap?.thumbnail?.url ?? '';
-      if (thumbnail !== undefined) {
-        const dataUrl = await blobToDataUrl(thumbnail);
-        const base64 = dataUrl.slice(dataUrl.indexOf(',') + 1);
-        const { uploadBasemapThumbnail } = await self.root.mutateUploadBasemapThumbnail({ base64 });
-        thumbnailUrl = uploadBasemapThumbnail.url;
+      let thumbnailUrl = topLevelDetails.thumbnail.url;
+      if (thumbnailUrl.startsWith(DATA_URL_PREFIX)) {
+        const { uploadBasemapThumbnail } = await self.root.mutateUploadBasemapThumbnail({
+          base64: thumbnailUrl,
+        });
+        thumbnailUrl = uploadBasemapThumbnail.url as string;
       }
-      const data: BasemapInput = { ...details, thumbnail: { url: thumbnailUrl }, layers };
-      if (savedBasemap === undefined) {
+      const data: BasemapInput = { ...topLevelDetails, thumbnail: { url: thumbnailUrl }, layers };
+      if (self.composingBasemap === undefined) {
         await self.root.mutateCreateBasemap({ data }, 'id');
       } else {
         await self.root.mutateUpdateBasemap({ id: composingBasemapId, data }, 'id');

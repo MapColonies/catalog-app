@@ -107,8 +107,11 @@ export const isEmptyLayerRecord = (record?: ILayerImage | null): boolean => {
   return record?.id === DEFAULT_ID;
 };
 
+export const BasemapDescriptorTypeName = 'Basemap';
+export type BasemapDescriptorType = typeof BasemapDescriptorTypeName;
+
 export const getEntityDescriptors = (
-  layerRecordTypename: LayerRecordTypes | UiDescriptorsType,
+  layerRecordTypename: LayerRecordTypes | UiDescriptorsType | BasemapDescriptorType,
   entityDescriptors: EntityDescriptorModelType[]
 ): IRecordCategoryFieldsInfo[] => {
   let entityDesc;
@@ -139,6 +142,11 @@ export const getEntityDescriptors = (
         (descriptor) => descriptor.type === UiDescriptorsTypeName
       );
       break;
+    case BasemapDescriptorTypeName:
+      entityDesc = entityDescriptors.find(
+        (descriptor) => descriptor.type === BasemapDescriptorTypeName
+      );
+      break;
     default:
       entityDesc = entityDescriptors.find(
         (descriptor) => descriptor.type === 'PycswLayerCatalogRecord'
@@ -158,6 +166,39 @@ export const getFlatEntityDescriptors = (
     flat = [...flat, ...(category.fields ?? [])];
   });
   return flat;
+};
+
+const isValueFilled = (value: unknown): boolean => {
+  if (value === undefined || value === null) {
+    return false;
+  }
+  if (typeof value === 'string') {
+    return value.trim() !== '';
+  }
+  if (Array.isArray(value)) {
+    return value.length > 0;
+  }
+  return true;
+};
+
+export const isRequiredFieldsSatisfied = (
+  fields: FieldConfigModelType[],
+  values: Record<string, unknown>
+): boolean => {
+  return fields.every((field) => {
+    const value = values[field.fieldName as string];
+    if (!isValueFilled(value)) {
+      return field.isRequired !== true;
+    }
+    if (isEmpty(field.subFields)) {
+      return true;
+    }
+    const subFields = field.subFields as FieldConfigModelType[];
+    const items = Array.isArray(value) ? value : [value];
+    return items.every((item) => {
+      return isRequiredFieldsSatisfied(subFields, item as Record<string, unknown>);
+    });
+  });
 };
 
 export const getFieldNamesByEntityDescriptorMap = (

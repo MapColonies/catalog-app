@@ -9,7 +9,6 @@ import {
   IconButton,
   SimpleListItem,
   TextField,
-  Typography,
 } from '@map-colonies/react-core';
 import type { ColDef, ICellRendererParams, RowDoubleClickedEvent } from 'ag-grid-community';
 import {
@@ -26,6 +25,7 @@ import {
 import CONFIG from '../../../../common/config';
 import { isRtl } from '../../../../common/i18n/helpers';
 import { useStore } from '../../../models/RootStore';
+import { blobToDataUrl } from '../../layer-details/links-management/links-management.utils';
 import { CatalogResourceSourceModelType } from '../../../models/CatalogResourceSourceModel';
 import { SourceType } from '../../../models/SourceTypeEnum';
 import { useMapViewer } from '../../map-container/cesium-map-viewer.bridge';
@@ -40,20 +40,13 @@ import {
 import { PanelActions } from '../../../../common/components/panel-actions/panel-actions';
 import { IError, formatError } from '../../helpers/errorUtils';
 import { BasemapAddLayerHeader } from './basemap-add-layer.header';
-import { useBasemapManager } from './basemap-composition.hook';
+import { BasemapTopLevelDetails, useBasemapManager } from './basemap-composition.hook';
 
 import './basemap-composer.panel.css';
 
 const SOURCE_TYPE_LABEL_IDS: Record<SourceType, string> = {
   [SourceType.CATALOG_RESOURCE]: 'basemap.composer.layers.source.catalog-resolved',
   [SourceType.EXTERNAL]: 'basemap.composer.layers.source.external',
-};
-
-const isBasemapSaveDisabled = (name: string, layers: BasemapLayerProps[]): boolean => {
-  const hasUnresolvedLayer = layers.some((layer) => {
-    return isUnresolvedLayer(layer);
-  });
-  return name.trim() === '' || layers.length === 0 || hasUnresolvedLayer;
 };
 
 const getExistingLayersUniqueness = (layers: BasemapLayerProps[]): RasterUniquenessProps[] => {
@@ -69,41 +62,24 @@ const getExistingLayersUniqueness = (layers: BasemapLayerProps[]): RasterUniquen
 
 const BasemapThumbnail: React.FC<{
   mapViewer: CesiumViewer;
-  thumbnailBlob?: Blob;
-  defaultUrl?: string;
+  thumbnailUrl?: string;
   onCaptured: (blob: Blob) => void;
-}> = ({ mapViewer, thumbnailBlob, defaultUrl, onCaptured }) => {
-  const [thumbnailUrl, setThumbnailUrl] = useState<string>();
-
-  useEffect(() => {
-    if (!thumbnailBlob) {
-      setThumbnailUrl(undefined);
-      return;
-    }
-    const url = URL.createObjectURL(thumbnailBlob);
-    setThumbnailUrl(url);
-    return (): void => URL.revokeObjectURL(url);
-  }, [thumbnailBlob]);
-
+}> = ({ mapViewer, thumbnailUrl, onCaptured }) => {
   const capture = useThumbnailCapture({
     mapViewer,
     dimensions: THUMBNAIL_128_DIMENSIONS,
     onCaptured,
   });
   return (
-    <ThumbnailCapture
-      thumbnailUrl={thumbnailUrl ?? (defaultUrl || undefined)}
-      capture={capture}
-      showDimensionsLabel={false}
-    />
+    <ThumbnailCapture thumbnailUrl={thumbnailUrl} capture={capture} showDimensionsLabel={false} />
   );
 };
 
 export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = observer(
   ({ navigation, route }) => {
     const intl = useIntl();
-    const { basemapsStore } = useStore();
-    const [thumbnailBlob, setThumbnailBlob] = useState<Blob>();
+    const store = useStore();
+    const { basemapsStore } = store;
     const [saveErrors, setSaveErrors] = useState<IError[]>();
     const mapViewer = useMapViewer();
     const basemapId = route.params?.id;
@@ -117,7 +93,6 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
     const originalBasemap = basemapsStore.composingBasemap;
 
     useEffect(() => {
-      setThumbnailBlob(undefined);
       basemapsStore.startComposing(basemapId);
       return (): void => {
         compositionRef.current.clear();
@@ -136,17 +111,18 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
       };
     }, [mapViewer?.layersManager, basemapsStore.composingBasemapId, originalBasemap]);
 
-    const formik = useFormik({
+    const formik = useFormik<BasemapTopLevelDetails>({
       enableReinitialize: true,
       initialValues: {
         name: originalBasemap?.name ?? '',
         isCurrent: originalBasemap?.isCurrent ?? false,
         isForPreview: originalBasemap?.isForPreview ?? false,
+        thumbnail: { url: originalBasemap?.thumbnail?.url ?? '' },
       },
       onSubmit: async (values): Promise<void> => {
         setSaveErrors(undefined);
         try {
-          await basemapsStore.saveBasemap(values, basemapManager.buildInput(), thumbnailBlob);
+          await basemapsStore.saveBasemap(values, basemapManager.convertToInputLayers());
         } catch (error) {
           setSaveErrors(formatError(intl, error as Error));
           return;
@@ -155,6 +131,12 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
         await basemapsStore.getBasemaps();
       },
     });
+    const formikRef = useRef(formik);
+    formikRef.current = formik;
+
+    const resetThumbnail = (): void => {
+      void formikRef.current.setFieldValue('thumbnail.url', '');
+    };
 
     // Used by the grid header, so it reads the latest composition from the refs
     const addLayer = (sourceType: SourceType): void => {
@@ -163,6 +145,7 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
         existingLayersUniqueness: getExistingLayersUniqueness(compositionRef.current.layers),
         onBasemapLayerSelected: (layers): void => {
           compositionRef.current.addBasemapLayer(layers);
+          resetThumbnail();
         },
       });
     };
@@ -216,6 +199,7 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
               onClick={(): void => {
                 if (data) {
                   compositionRef.current.removeLayer(data.id as string);
+                  resetThumbnail();
                 }
               }}
             />
@@ -233,6 +217,7 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
         layer: data,
         onLayerUpdated: (updatedLayer): void => {
           composition.updateBasemapLayer([updatedLayer]);
+          resetThumbnail();
         },
       });
     };
@@ -243,6 +228,7 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
         layerIds.push((node.data as BasemapLayerProps).id as string);
       });
       compositionRef.current.setLayersOrder(layerIds);
+      resetThumbnail();
     };
 
     const gridOptions = useMemo((): GridComponentOptions => {
@@ -308,9 +294,12 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
             <Box className="basemapComposerThumbnail">
               <BasemapThumbnail
                 mapViewer={mapViewer}
-                thumbnailBlob={thumbnailBlob}
-                defaultUrl={originalBasemap?.thumbnail?.url}
-                onCaptured={setThumbnailBlob}
+                thumbnailUrl={formik.values.thumbnail.url}
+                onCaptured={(blob): void => {
+                  void blobToDataUrl(blob).then((dataUrl) => {
+                    return formik.setFieldValue('thumbnail.url', dataUrl);
+                  });
+                }}
               />
             </Box>
           )}
@@ -348,7 +337,7 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
         <PanelActions
           errors={saveErrors}
           primaryLabelId="general.save-btn.text"
-          isPrimaryDisabled={isBasemapSaveDisabled(formik.values.name, basemapManager.layers)}
+          isPrimaryDisabled={!basemapManager.isSaveAllowed(formik.values)}
           onPrimary={(): void => {
             void formik.submitForm();
           }}

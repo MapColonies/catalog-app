@@ -3,7 +3,8 @@ import type { ICesiumImageryLayer } from '@map-colonies/react-components';
 import { Mode } from '../../../../common/models/mode.enum';
 import { BasemapModelType } from '../../../models/BasemapModel';
 import { BasemapLayerProps } from '../../../models/BasemapLayerModelBase.props';
-import { BasemapLayerInput } from '../../../models/RootStore.base';
+import { BasemapInput, BasemapLayerInput } from '../../../models/RootStore.base';
+import { EntityDescriptorModelType, FieldConfigModelType } from '../../../models';
 import { useStore } from '../../../models/RootStore';
 import {
   COMPOSER_META_KEY,
@@ -11,8 +12,19 @@ import {
   LayersManager,
   toInputLayerSource,
 } from '../basemap-map-layers.utils';
+import { isUnresolvedLayer } from '../../helpers/basemapLayerUtils';
+import {
+  isRequiredFieldsSatisfied,
+  BasemapDescriptorTypeName,
+  getEntityDescriptors,
+} from '../../layer-details/utils';
 import { useMapViewer } from '../../map-container/cesium-map-viewer.bridge';
 import { useBasemapMapLayers } from '../basemap-map-layers.hook';
+
+export type BasemapTopLevelDetails = Pick<
+  BasemapInput,
+  'name' | 'isCurrent' | 'isForPreview' | 'thumbnail'
+>;
 
 const getComposerMeta = (layer: ICesiumImageryLayer): IComposerMeta | undefined => {
   return layer.meta?.[COMPOSER_META_KEY] as IComposerMeta | undefined;
@@ -46,7 +58,8 @@ export const useBasemapManager = (): {
   removeLayer: (layerId: string) => void;
   setOpacity: (layerId: string, opacity: number) => void;
   setLayersOrder: (layerIds: string[]) => void;
-  buildInput: () => BasemapLayerInput[];
+  convertToInputLayers: () => BasemapLayerInput[];
+  isSaveAllowed: (details: BasemapTopLevelDetails) => boolean;
   clear: () => void;
 } => {
   const store = useStore();
@@ -175,11 +188,34 @@ export const useBasemapManager = (): {
     [layersManager, refreshLayers]
   );
 
-  const buildInput = (): BasemapLayerInput[] => {
+  const convertToInputLayers = (): BasemapLayerInput[] => {
     return getComposerLayers(layersManager).map((layer, index) => {
       const row = toBasemapLayerRow(layer, index);
       return { ...row, source: toInputLayerSource(row.source) } as BasemapLayerInput;
     });
+  };
+
+  // The values are checked by the `isRequired` of the basemap descriptor, so it is not allowed without one.
+  const isSaveAllowed = (details: BasemapTopLevelDetails): boolean => {
+    const entityDescriptors = store.discreteLayersStore.entityDescriptors as
+      | EntityDescriptorModelType[]
+      | undefined;
+    const categories = getEntityDescriptors(BasemapDescriptorTypeName, entityDescriptors ?? []);
+    const fields = categories.flatMap((category) => {
+      return (category.fields ?? []) as FieldConfigModelType[];
+    });
+    if (fields.length === 0) {
+      return false;
+    }
+    const hasUnresolvedLayer = layers.some((layer) => {
+      return isUnresolvedLayer(layer);
+    });
+    const values = {
+      ...details,
+      id: composingBasemapId,
+      layers: convertToInputLayers(),
+    };
+    return !hasUnresolvedLayer && isRequiredFieldsSatisfied(fields, values);
   };
 
   const clear = useCallback((): void => {
@@ -198,7 +234,8 @@ export const useBasemapManager = (): {
     removeLayer,
     setOpacity,
     setLayersOrder,
-    buildInput,
+    convertToInputLayers,
+    isSaveAllowed,
     clear,
   };
 };
