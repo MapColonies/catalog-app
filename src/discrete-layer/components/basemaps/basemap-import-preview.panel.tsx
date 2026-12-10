@@ -38,18 +38,27 @@ const PreviewLayerRow: React.FC<{ layer: BasemapLayerProps; position: number }> 
   const intl = useIntl();
   const { source } = layer;
   const name = getBasemapLayerName(source);
+  const isUnresolved = isUnresolvedLayer(layer);
+  const unresolvedClass = isUnresolved ? 'basemapImportPreviewRowUnresolved' : undefined;
 
   return (
-    <tr className={isUnresolvedLayer(layer) ? 'basemapImportPreviewRowUnresolved' : undefined}>
-      <td className="basemapImportPreviewCellIndex">{position}</td>
-      <td className="basemapImportPreviewCellName">
-        <span title={name}>{name ?? layer.id}</span>
-      </td>
-      <td>{intl.formatMessage({ id: SOURCE_TYPE_LABEL_IDS[source?.type as SourceType] })}</td>
-      <td className="basemapImportPreviewCellOpacity">
-        {`${Math.round((layer.opacity ?? 0) * 100)}%`}
-      </td>
-    </tr>
+    <>
+      <tr className={unresolvedClass}>
+        <td className="basemapImportPreviewCellIndex">{position}</td>
+        <td className="basemapImportPreviewCellName">
+          <span title={name}>{name ?? layer.id}</span>
+        </td>
+        <td>{intl.formatMessage({ id: SOURCE_TYPE_LABEL_IDS[source?.type as SourceType] })}</td>
+      </tr>
+      {isUnresolved && (
+        <tr className={`basemapImportPreviewDetailsRow ${unresolvedClass as string}`}>
+          <td />
+          <td colSpan={2}>
+            {intl.formatMessage({ id: 'basemap.import-preview.layer.unresolved' })}
+          </td>
+        </tr>
+      )}
+    </>
   );
 };
 
@@ -144,9 +153,6 @@ export const BasemapImportPreview: React.FC<BasemapsPanelProps<'BasemapImportPre
                         {intl.formatMessage({ id: 'basemap.composer.layers.name' })}
                       </th>
                       <th>{intl.formatMessage({ id: 'basemap.composer.layers.source' })}</th>
-                      <th className="basemapImportPreviewCellOpacity">
-                        {intl.formatMessage({ id: 'basemap.composer.layers.opacity' })}
-                      </th>
                     </tr>
                   </thead>
                   <tbody>

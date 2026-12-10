@@ -149,13 +149,15 @@ describe('BasemapImportPreview', () => {
     expect(getByText('A rather long imported basemap name')).toBeTruthy();
     expect(container.querySelector('img')?.getAttribute('src')).toBe(THUMBNAIL_DATA_URL);
     expect(getByText('Layers (3)')).toBeTruthy();
-    expect(getByText('50%')).toBeTruthy();
+    expect(getByText('OpenStreetMap Standard')).toBeTruthy();
   });
 
   it('keeps one line per layer, without the resource details the form shows', () => {
     const { queryByText, container } = renderPreview(IMPORTED_BASEMAP);
 
-    expect(container.querySelectorAll('tbody tr')).toHaveLength(3);
+    expect(container.querySelectorAll('tbody tr')).toHaveLength(4);
+    expect(queryByText('50%')).toBeNull();
+    expect(queryByText('Opacity')).toBeNull();
     expect(queryByText('ORTHO_1')).toBeNull();
     expect(queryByText('OrthophotoBest')).toBeNull();
     expect(queryByText('Models coverage')).toBeNull();
@@ -183,8 +185,8 @@ describe('BasemapImportPreview', () => {
     const headers = Array.from(container.querySelectorAll('thead th')).map(
       (node) => node.textContent
     );
-    expect(headers).toEqual(['', 'Name', 'Source', 'Opacity']);
-    expect(container.querySelectorAll('tbody tr')).toHaveLength(3);
+    expect(headers).toEqual(['', 'Name', 'Source']);
+    expect(container.querySelectorAll('tbody tr')).toHaveLength(4);
   });
 
   it('lists the layers by their imported order', () => {
@@ -204,10 +206,12 @@ describe('BasemapImportPreview', () => {
     const { container, getByText, queryByText } = renderPreview(IMPORTED_BASEMAP);
 
     const unresolvedRows = container.querySelectorAll('tr.basemapImportPreviewRowUnresolved');
-    expect(unresolvedRows).toHaveLength(1);
+    expect(unresolvedRows).toHaveLength(2);
     expect(unresolvedRows[0].textContent).toContain('NOT_EXISTING_LAYER');
-    expect(unresolvedRows[0].querySelectorAll('td')).toHaveLength(4);
-    expect(container.querySelectorAll('tbody tr')).toHaveLength(3);
+    expect(unresolvedRows[0].querySelectorAll('td')).toHaveLength(3);
+    expect(unresolvedRows[1].classList.contains('basemapImportPreviewDetailsRow')).toBe(true);
+    expect(unresolvedRows[1].textContent).toBe('Unresolved layer');
+    expect(container.querySelectorAll('tbody tr')).toHaveLength(4);
     expect(getByText('Unresolved catalog resources: 1')).toBeTruthy();
     expect(queryByText('Status')).toBeNull();
     expect(queryByText('Unresolved')).toBeNull();
@@ -237,7 +241,24 @@ describe('BasemapImportPreview', () => {
 
     expect((getByText('Next') as HTMLButtonElement).disabled).toBe(true);
     expect(getByText('Cannot continue: 2 catalog resource(s) could not be resolved.')).toBeTruthy();
-    expect(container.querySelectorAll('tr.basemapImportPreviewRowUnresolved')).toHaveLength(2);
+    expect(container.querySelectorAll('tr.basemapImportPreviewRowUnresolved')).toHaveLength(4);
+    expect(container.querySelectorAll('.basemapImportPreviewDetailsRow')).toHaveLength(2);
+  });
+
+  it('notes the unresolved layers only', () => {
+    const { getAllByText, container } = renderPreview(
+      basemapWith([
+        externalLayer('x', 0),
+        catalogLayer('a', 1, ResourceResolutionStatus.RESOLVED),
+        catalogLayer('b', 2, ResourceResolutionStatus.UNRESOLVED),
+      ])
+    );
+
+    expect(getAllByText('Unresolved layer')).toHaveLength(1);
+    const notes = container.querySelectorAll('.basemapImportPreviewDetailsRow');
+    expect(notes).toHaveLength(1);
+    expect(notes[0].classList.contains('basemapImportPreviewRowUnresolved')).toBe(true);
+    expect(container.querySelectorAll('tbody tr')).toHaveLength(4);
   });
 
   it('blocks Next when every layer is unresolved', () => {
@@ -262,6 +283,7 @@ describe('BasemapImportPreview', () => {
     expect((getByText('Next') as HTMLButtonElement).disabled).toBe(false);
     expect(queryByText(/Cannot continue/)).toBeNull();
     expect(container.querySelectorAll('tr.basemapImportPreviewRowUnresolved')).toHaveLength(0);
+    expect(queryByText('Unresolved layer')).toBeNull();
   });
 
   it('keeps Next available for a package of external layers only', () => {
@@ -300,7 +322,10 @@ describe('BasemapImportPreview', () => {
     expect(container.querySelectorAll('select')).toHaveLength(0);
     expect(container.querySelectorAll('a')).toHaveLength(0);
     expect(container.querySelector('.ag-root')).toBeNull();
-    expect(container.querySelectorAll('button')).toHaveLength(2);
+    expect(
+      container.querySelector('.basemapImportPreviewBody')?.querySelectorAll('button')
+    ).toHaveLength(0);
+    expect(container.querySelectorAll('.panelActionsButtons button')).toHaveLength(2);
     expect(getByText('OpenStreetMap Standard').tagName).not.toBe('A');
   });
 

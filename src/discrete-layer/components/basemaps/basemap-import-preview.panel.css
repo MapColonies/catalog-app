@@ -154,7 +154,6 @@
   text-align: start;
   white-space: nowrap;
   color: var(--mdc-theme-text-hint-on-dark, rgba(255, 255, 255, 0.6));
-  border-bottom: 1px solid var(--mdc-theme-gc-selection-background, #fff);
 }
 
 .basemapImportPreviewTable td {
@@ -167,10 +166,6 @@
 body[dir='rtl'] .basemapImportPreviewTable th,
 body[dir='rtl'] .basemapImportPreviewTable td {
   padding: 8px 12px 8px 0;
-}
-
-.basemapImportPreviewTable tbody tr:not(:first-child) td {
-  border-top: 1px solid var(--mdc-theme-gc-selection-background, #fff);
 }
 
 .basemapImportPreviewCellIndex {
@@ -190,10 +185,12 @@ body[dir='rtl'] .basemapImportPreviewTable td {
   padding-inline-end: 8px;
 }
 
-.basemapImportPreviewCellOpacity {
-  width: 70px;
-}
-
 .basemapImportPreviewRowUnresolved td {
   color: var(--mdc-theme-gc-error-high, #ff3636);
+}
+
+.basemapImportPreviewDetailsRow td {
+  padding-top: 0;
+  padding-bottom: 8px;
+  font-size: 11px;
 }
