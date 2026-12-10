@@ -76,3 +76,12 @@
   align-items: center;
   gap: 4px;
 }
+
+.basemapExportProgress {
+  flex-shrink: 0;
+}
+
+.basemapMenuItemProgress {
+  width: 24px;
+  flex-shrink: 0;
+}

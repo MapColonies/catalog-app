@@ -5,6 +5,7 @@ import { Box } from '@map-colonies/react-components';
 import type { BasemapsPanelProps } from './basemaps-router';
 import {
   Button,
+  CircularProgress,
   IconButton,
   List,
   ListDivider,
@@ -20,6 +21,8 @@ import {
   Tooltip,
   Typography,
 } from '@map-colonies/react-core';
+import { Error as ErrorNotification } from '../../../common/components/tree/statuses/error';
+import { queue } from '../snackbar/notification-queue';
 import { shouldRenderSeparator } from '../../../common/helpers/actionsHelper';
 import {
   BASEMAP_ENTITY,
@@ -43,6 +46,7 @@ interface BasemapRowProps {
   actions: IActionGroup[];
   onAction: (action: IAction['action'], id: string) => void;
   scrollTick: number;
+  isExporting: boolean;
 }
 
 const BasemapRow: React.FC<BasemapRowProps> = ({
@@ -52,6 +56,7 @@ const BasemapRow: React.FC<BasemapRowProps> = ({
   actions,
   onAction,
   scrollTick,
+  isExporting,
 }) => {
   const intl = useIntl();
   const [isMenuOpen, setIsMenuOpen] = useState<boolean>(false);
@@ -90,6 +95,13 @@ const BasemapRow: React.FC<BasemapRowProps> = ({
           )}
         </ListItemText>
         <ListItemMeta className="basemapListItemActions">
+          {isExporting && (
+            <Tooltip
+              content={intl.formatMessage({ id: 'basemaps.list.actions.export.in-progress' })}
+            >
+              <CircularProgress className="basemapExportProgress" size="small" />
+            </Tooltip>
+          )}
           <IconButton
             className={isShown ? 'mc-icon-Show' : 'mc-icon-Hide'}
             onClick={(): void => onToggleShow(basemap.id)}
@@ -115,24 +127,36 @@ const BasemapRow: React.FC<BasemapRowProps> = ({
                     {shouldRenderSeparator(actionGroup, groupIdx) && (
                       <Box className="menuSeparator" />
                     )}
-                    {actionGroup.group.map((action) => (
-                      <MenuItem
-                        key={action.action}
-                        onClick={(): void => {
-                          onAction(action.action, basemap.id);
-                          setIsMenuOpen(false);
-                        }}
-                      >
-                        <Box className="basemapMenuItem">
-                          {(action.symbol.class || action.symbol.icon) && (
-                            <IconButton className={action.symbol.class} icon={action.symbol.icon} />
-                          )}
-                          <Typography tag="span">
-                            {intl.formatMessage({ id: action.title.translationId })}
-                          </Typography>
-                        </Box>
-                      </MenuItem>
-                    ))}
+                    {actionGroup.group.map((action) => {
+                      const isActionBusy = action.action === GeneralAction.export && isExporting;
+                      return (
+                        <MenuItem
+                          key={action.action}
+                          disabled={isActionBusy}
+                          onClick={(): void => {
+                            if (isActionBusy) return;
+                            onAction(action.action, basemap.id);
+                            setIsMenuOpen(false);
+                          }}
+                        >
+                          <Box className="basemapMenuItem">
+                            {isActionBusy ? (
+                              <CircularProgress className="basemapMenuItemProgress" size="small" />
+                            ) : (
+                              (action.symbol.class || action.symbol.icon) && (
+                                <IconButton
+                                  className={action.symbol.class}
+                                  icon={action.symbol.icon}
+                                />
+                              )
+                            )}
+                            <Typography tag="span">
+                              {intl.formatMessage({ id: action.title.translationId })}
+                            </Typography>
+                          </Box>
+                        </MenuItem>
+                      );
+                    })}
                   </React.Fragment>
                 ))}
               </Menu>
@@ -206,6 +230,7 @@ export const BasemapsListPanel: React.FC<BasemapsPanelProps<'BasemapsList'>> = o
               isShown={basemapsStore.shownBasemapId === basemap.id}
               actions={basemapActions}
               scrollTick={scrollTick}
+              isExporting={basemapsStore.isExporting(basemap.id)}
               onToggleShow={(id): void => basemapsStore.toggleBasemap(id)}
               onAction={(action, id): void => {
                 switch (action) {
@@ -214,7 +239,19 @@ export const BasemapsListPanel: React.FC<BasemapsPanelProps<'BasemapsList'>> = o
                     basemapsStore.toggleBasemap(undefined);
                     break;
                   case GeneralAction.export:
-                    basemapsStore.exportBasemap(id);
+                    void basemapsStore.exportBasemap(id).catch((error: Error) => {
+                      queue.notify({
+                        body: (
+                          <ErrorNotification
+                            className="errorNotification"
+                            message={intl.formatMessage({
+                              id: 'basemaps.list.actions.export.failed',
+                            })}
+                            details={error.message}
+                          />
+                        ),
+                      });
+                    });
                     break;
                   case BasemapAction.makeDefault:
                     basemapsStore.makeDefaultBasemap(id);
