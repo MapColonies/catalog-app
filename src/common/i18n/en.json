@@ -813,6 +813,8 @@
   "basemaps.list.actions.view": "View Basemap",
   "basemaps.list.actions.edit": "Edit Basemap",
   "basemaps.list.actions.export": "Export",
+  "basemaps.list.actions.export.in-progress": "Preparing the export package…",
+  "basemaps.list.actions.export.failed": "Export failed",
   "basemaps.list.actions.make-default": "Make Default",
   "basemap.composer.source-selector.catalog-resource": "Catalog resource",
   "basemap.composer.source-selector.external": "External",

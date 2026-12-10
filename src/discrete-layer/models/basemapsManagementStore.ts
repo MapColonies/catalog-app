@@ -6,6 +6,9 @@ import { ModelBase } from './ModelBase';
 import { BasemapModelType } from './BasemapModel';
 import type { BasemapTopLevelDetails } from '../components/basemaps/composer/basemap-composition.hook';
 import { BasemapInput, BasemapLayerInput } from './RootStore.base';
+import { blobToDataUrl } from '../components/layer-details/links-management/links-management.utils';
+import { downloadBlobToClient } from '../components/layer-details/utils';
+import { fetchBasemapExport, BasemapExportDownload } from '../components/basemaps/basemap-export';
 import { IRootStore, RootStoreType } from './RootStore';
 
 const DATA_URL_PREFIX = 'data:';
@@ -54,6 +57,7 @@ export const basemapsManagementStore = ModelBase
     ),
     basemaps: types.maybe(types.frozen<BasemapModelType[]>([])),
     shownBasemapId: types.maybe(types.string),
+    exportingBasemapIds: types.array(types.string),
     // Set while the composer is open. The layers being composed live on the map's `layersManager`, not here.
     composingBasemapId: types.maybe(types.string),
   })
@@ -69,6 +73,9 @@ export const basemapsManagementStore = ModelBase
     },
     get composingBasemap(): BasemapModelType | undefined {
       return self.basemaps?.find((basemap) => basemap.id === self.composingBasemapId);
+    },
+    isExporting(id: string): boolean {
+      return self.exportingBasemapIds.includes(id);
     },
   }))
   .actions((self) => {
@@ -92,9 +99,19 @@ export const basemapsManagementStore = ModelBase
       self.shownBasemapId = self.shownBasemapId === id ? undefined : id;
     };
 
-    const exportBasemap = (id: string): void => {
-      console.log(`EXPORT basemap ${id}`);
-    };
+    const exportBasemap: (id: string) => Promise<void> = flow(function* exportBasemap(id: string) {
+      if (self.exportingBasemapIds.includes(id)) {
+        return;
+      }
+      self.exportingBasemapIds.push(id);
+      try {
+        const basemapName = self.basemaps?.find((basemap) => basemap.id === id)?.name;
+        const exported: BasemapExportDownload = yield fetchBasemapExport(id, basemapName);
+        downloadBlobToClient(exported.blob, exported.fileName);
+      } finally {
+        self.exportingBasemapIds.remove(id);
+      }
+    });
 
     const makeDefaultBasemap = (id: string): void => {
       console.log(`MAKE DEFAULT basemap ${id}`);

@@ -13,8 +13,7 @@ import { CapabilityModelType } from '../../models/CapabilityModel';
 import { CatalogResourceSourceProps } from '../../models/CatalogResourceSourceModelBase.props';
 import { LayerMetadataMixedUnion } from '../../models/LayerMetadataMixedModelSelector';
 import { RecordType } from '../../models/RecordTypeEnum';
-import { buildRasterLayerFromRecord, getLinksArrWithTokens, getTokenParam } from './layersUtils';
-import { WmtsOptionsInput, XyzOptionsInput } from '@map-colonies/react-components/dist/schemas';
+import { buildRasterLayerFromRecord, getLinksArrWithTokens, withTokenParam } from './layersUtils';
 import { omitDeep } from '../../../common/helpers/object';
 import { BasemapLayerProps } from '../../models/BasemapLayerModelBase.props';
 
@@ -69,47 +68,37 @@ export const buildRasterLayerFromBasemapLayer = (
     >;
     const { protocol, name, url, extras } = details;
     const rest = (extras ?? {}) as Record<string, unknown>;
+    const typeMap = {
+      [LinkType.XYZ as string]: ProtocolType.XYZ,
+      [LinkType.WMTS as string]: ProtocolType.WMTS,
+      [LinkType.WMS as string]: ProtocolType.WMS,
+    };
+    const type = typeMap[protocol as string];
 
-    if (protocol === LinkType.XYZ) {
-      return {
-        id,
-        type: ProtocolType.XYZ,
-        opacity,
-        zIndex: order,
-        show: true,
-        shouldBeUsedInModelDraping,
-        noAuth: true,
-        layerRecord: { productName: name },
-        options: {
-          ...rest,
-          url: url as string,
-        } satisfies XyzOptionsInput,
-      };
-    }
+    //Only supported layer protocols will be rendered
+    if (!type) return undefined;
 
-    if (protocol === LinkType.WMTS) {
-      return {
-        id,
-        type: ProtocolType.WMTS,
-        opacity,
-        zIndex: order,
-        show: true,
-        shouldBeUsedInModelDraping,
-        noAuth: true,
-        layerRecord: { productName: name },
-        options: {
-          ...rest,
-          url: url as string,
+    return {
+      id,
+      type,
+      opacity,
+      zIndex: order,
+      show: true,
+      shouldBeUsedInModelDraping,
+      noAuth: true,
+      layerRecord: { productName: name },
+      options: {
+        ...rest,
+        url: url as string,
+        ...(protocol === LinkType.WMTS && {
           layer: (rest.layer as string | undefined) ?? 'XXX_DEFAULT_layer_XXX',
           style: (rest.style as string | undefined) ?? 'default',
           format: (rest.format as string | undefined) ?? 'image/png',
           tileMatrixSetID:
             (rest.tileMatrixSetID as string | undefined) ?? 'XXX_DEFAULT_tileMatrixSetID_XXX',
-        } satisfies WmtsOptionsInput,
-      };
-    }
-
-    return undefined;
+        }),
+      },
+    };
   }
 
   if (!isResolvedCatalogSource(source)) {
@@ -125,7 +114,7 @@ export const buildRasterLayerFromBasemapLayer = (
           skipRelevancyCheck: true,
           shouldBeUsedInModelDraping,
           noAuth: true,
-          options: { url: UNRESOLVED_PLACEHOLDER_URL } satisfies XyzOptionsInput,
+          options: { url: UNRESOLVED_PLACEHOLDER_URL },
         }
       : undefined;
   }
@@ -151,9 +140,6 @@ export const buildRasterLayerFromBasemapLayer = (
     }
   );
 };
-
-const withTokenParam = (url: string): string =>
-  url.startsWith('data:') ? url : `${url}${getTokenParam()}`;
 
 /** The only place `IBaseMaps` is built: it is the shape the Cesium/OL map components take, the app itself works with `BasemapModelType`. */
 export const toIBaseMaps = (basemaps: BasemapModelType[] | undefined): IBaseMaps => ({
