@@ -124,13 +124,7 @@ export const basemapsManagementStore = ModelBase
       if (composingBasemapId === undefined) {
         throw new Error('Cannot save a basemap that is not being composed');
       }
-      let thumbnailUrl = topLevelDetails.thumbnail.url;
-      if (thumbnailUrl.startsWith(DATA_URL_PREFIX)) {
-        const { uploadBasemapThumbnail } = await self.root.mutateUploadBasemapThumbnail({
-          base64: thumbnailUrl,
-        });
-        thumbnailUrl = uploadBasemapThumbnail.url as string;
-      }
+      const thumbnailUrl = topLevelDetails.thumbnail.url;
       const data: BasemapInput = { ...topLevelDetails, thumbnail: { url: thumbnailUrl }, layers };
       if (self.composingBasemap === undefined) {
         await self.root.mutateCreateBasemap({ data }, 'id');
