@@ -103,6 +103,11 @@ export const BasemapImportPreview: React.FC<BasemapsPanelProps<'BasemapImportPre
               )}
             </Box>
             <Box className="basemapImportPreviewRoles">
+              {hasRoleAssignment && (
+                <Typography tag="span" className="basemapImportPreviewRolesWarning warning">
+                  {intl.formatMessage({ id: 'basemap.import-preview.roles-warning' })}
+                </Typography>
+              )}
               <PreviewRole
                 labelId="basemap.composer.comprehensive-change.current"
                 isOn={importedBasemap.isCurrent === true}
@@ -111,14 +116,6 @@ export const BasemapImportPreview: React.FC<BasemapsPanelProps<'BasemapImportPre
                 labelId="basemap.composer.comprehensive-change.preview"
                 isOn={importedBasemap.isForPreview === true}
               />
-              {hasRoleAssignment && (
-                <Box className="basemapImportPreviewRolesWarning warning">
-                  <Icon className="mc-icon-Status-Warnings" />
-                  <Typography tag="span">
-                    {intl.formatMessage({ id: 'basemap.import-preview.roles-warning' })}
-                  </Typography>
-                </Box>
-              )}
             </Box>
           </Box>
 
@@ -130,14 +127,6 @@ export const BasemapImportPreview: React.FC<BasemapsPanelProps<'BasemapImportPre
                   { count: layers.length }
                 )}
               </Typography>
-              {hasUnresolvedLayers && (
-                <Typography tag="span" className="basemapImportPreviewUnresolvedNotice">
-                  {intl.formatMessage(
-                    { id: 'basemap.import-preview.unresolved-notice' },
-                    { count: unresolvedCount }
-                  )}
-                </Typography>
-              )}
             </Box>
             <Box className="basemapImportPreviewGrid">
               {layers.length === 0 ? (

@@ -212,7 +212,7 @@ describe('BasemapImportPreview', () => {
     expect(unresolvedRows[1].classList.contains('basemapImportPreviewDetailsRow')).toBe(true);
     expect(unresolvedRows[1].textContent).toBe('Unresolved layer');
     expect(container.querySelectorAll('tbody tr')).toHaveLength(4);
-    expect(getByText('Unresolved catalog resources: 1')).toBeTruthy();
+    expect(queryByText(/Unresolved catalog resources/)).toBeNull();
     expect(queryByText('Status')).toBeNull();
     expect(queryByText('Unresolved')).toBeNull();
     expect(queryByText('Resolved')).toBeNull();
@@ -343,7 +343,9 @@ describe('BasemapImportPreview', () => {
     expect(roles[1].classList.contains('basemapImportPreviewRoleOn')).toBe(false);
   });
 
-  const ROLES_WARNING = 'Saving this basemap may have a wide-ranging impact on the applications.';
+  const ROLES_WARNING = (MESSAGES.en as Record<string, string>)[
+    'basemap.import-preview.roles-warning'
+  ];
 
   it.each<[string, boolean, boolean]>([
     ['only the main map role', true, false],
@@ -359,10 +361,11 @@ describe('BasemapImportPreview', () => {
     expect(getAllByText(ROLES_WARNING)).toHaveLength(1);
     const warning = container.querySelector('.basemapImportPreviewRolesWarning');
     expect(warning?.classList.contains('warning')).toBe(true);
-    expect(warning?.querySelector('[data-icon], i')).toBeTruthy();
-    expect(container.querySelector('.basemapImportPreviewRoles')?.contains(warning as Node)).toBe(
-      true
-    );
+    expect(warning?.querySelector('[data-icon], i')).toBeNull();
+
+    const roles = container.querySelector('.basemapImportPreviewRoles');
+    expect(roles?.firstElementChild).toBe(warning);
+    expect(roles?.querySelectorAll('.basemapImportPreviewRole')).toHaveLength(2);
   });
 
   it('leaves the warning out when the import takes neither role', () => {
