@@ -9,7 +9,6 @@ import {
   IconButton,
   SimpleListItem,
   TextField,
-  Typography,
 } from '@map-colonies/react-core';
 import type { ColDef, ICellRendererParams, RowDoubleClickedEvent } from 'ag-grid-community';
 import {
