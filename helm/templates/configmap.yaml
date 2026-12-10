@@ -31,6 +31,7 @@
   CONFIGURATION_LOGGER_HTTP_PATH: {{ quote .Values.env.loggerHttpPath }}
   CONFIGURATION_LOGGER_LEVEL: {{ quote .Values.env.loggerLevel }}
   CONFIGURATION_BBOX_AREA_SQUARE_KM_LIMIT: {{ quote .Values.env.bboxAreaSquareKmLimit }}
+  CONFIGURATION_UPLOAD_MAX_SIZE_BYTES: {{ .Values.env.uploadMaxSizeBytes | int64 | quote }}
   CONFIGURATION_UI_LANGUAGE: {{ quote .Values.env.language }}
   CONFIGURATION_BACKEND_LOCALE: {{ quote .Values.env.backendLocale }}
   CONFIGURATION_JOBMANAGER_POLLINGCYCLEINTERVAL: {{ quote .Values.env.jobManager.pollingCycleInterval }}

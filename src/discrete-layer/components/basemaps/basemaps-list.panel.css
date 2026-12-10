@@ -7,6 +7,7 @@
 }
 
 .basemapsListPanelHeader {
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -23,7 +24,27 @@
 }
 
 .basemapsList {
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.basemapsListPanelErrors {
+  flex: 0 0 auto;
+}
+
+.basemapsListPanelErrors:empty {
+  display: none;
+}
+
+.basemapsListPanelErrors .errorContainer {
+  padding-top: 8px;
+}
+
+.basemapsListPanelErrors .errorsList {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .basemapListItem {
@@ -84,4 +105,26 @@
 .basemapMenuItemProgress {
   width: 24px;
   flex-shrink: 0;
+}
+
+.basemapImportFileInput {
+  display: none;
+}
+
+.basemapImportButton {
+  position: relative;
+}
+
+.basemapImportButtonBusy .basemapImportButtonLabel {
+  opacity: 0.45;
+}
+
+.basemapImportButton .basemapImportProgress {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 18px;
+  height: 18px;
+  opacity: 1;
+  color: var(--mdc-theme-primary);
 }

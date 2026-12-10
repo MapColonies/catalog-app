@@ -1,12 +1,17 @@
 import '../../__mocks__/confEnvShim';
+import { types } from 'mobx-state-tree';
 import { basemapsManagementStore } from './basemapsManagementStore';
 import { ResponseState } from '../../common/models/response-state.enum';
 import { BasemapModelType } from './BasemapModel';
 import { fetchBasemapExport } from '../components/basemaps/basemap-export';
+import { fetchBasemapImportValidation } from '../components/basemaps/basemap-import';
 import { downloadBlobToClient } from '../components/layer-details/utils';
 
 jest.mock('../components/basemaps/basemap-export', () => ({
   fetchBasemapExport: jest.fn(),
+}));
+jest.mock('../components/basemaps/basemap-import', () => ({
+  fetchBasemapImportValidation: jest.fn(),
 }));
 jest.mock('../components/layer-details/utils', () => ({
   downloadBlobToClient: jest.fn(),
@@ -16,6 +21,9 @@ const mockedFetchBasemapExport = fetchBasemapExport as jest.MockedFunction<
   typeof fetchBasemapExport
 >;
 const mockedDownload = downloadBlobToClient as jest.MockedFunction<typeof downloadBlobToClient>;
+const mockedValidateImport = fetchBasemapImportValidation as jest.MockedFunction<
+  typeof fetchBasemapImportValidation
+>;
 
 const BASEMAP = { id: 'b1', name: 'World Imagery' } as unknown as BasemapModelType;
 const ZIP = new Blob(['PK\u0003\u0004'], { type: 'application/zip' });
@@ -86,5 +94,253 @@ describe('basemapsManagementStore.exportBasemap', () => {
     await expect(store.exportBasemap('b1')).rejects.toThrow('basemap "b1" was not found');
     expect(store.isExporting('b1')).toBe(false);
     expect(mockedDownload).not.toHaveBeenCalled();
+  });
+});
+
+interface RootLikeMocks {
+  mutateCreateBasemap: jest.Mock;
+  mutateUpdateBasemap: jest.Mock;
+  mutateUploadBasemapThumbnail: jest.Mock;
+}
+
+const asQuery = <T>(result: Promise<T>): { currentPromise: () => Promise<T> } => ({
+  currentPromise: () => result,
+});
+
+const IMPORTED_THUMBNAIL_DATA_URL = 'data:image/png;base64,aW1wb3J0ZWQ=';
+
+const importedBasemap = (overrides: Partial<BasemapModelType> = {}): BasemapModelType =>
+  ({
+    id: 'DUMMY',
+    name: 'Imported basemap',
+    isCurrent: false,
+    isForPreview: false,
+    thumbnail: { url: IMPORTED_THUMBNAIL_DATA_URL },
+    layers: [{ id: 'l1', order: 0, opacity: 1 }],
+    ...overrides,
+  } as unknown as BasemapModelType);
+
+function createStoreUnderRoot(): {
+  store: ReturnType<typeof basemapsManagementStore.create>;
+  root: RootLikeMocks;
+} {
+  const mocks: RootLikeMocks = {
+    mutateCreateBasemap: jest.fn(() => asQuery(Promise.resolve({}))),
+    mutateUpdateBasemap: jest.fn(() => asQuery(Promise.resolve({}))),
+    mutateUploadBasemapThumbnail: jest.fn(() =>
+      Promise.resolve({ uploadBasemapThumbnail: { url: 'http://data/captured.png' } })
+    ),
+  };
+  const rootLike = types
+    .model('RootLike', { basemapsStore: basemapsManagementStore })
+    .volatile(() => mocks);
+  const instance = rootLike.create({
+    basemapsStore: { state: ResponseState.IDLE, basemaps: [BASEMAP] },
+  });
+  return { store: instance.basemapsStore, root: mocks };
+}
+
+const zipFile = (name = 'World Imagery.zip', content = 'PK\u0003\u0004'): File =>
+  new File([content], name, { type: 'application/zip' });
+
+describe('basemapsManagementStore.validateBasemapImport', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('posts the selected File itself to the BFF REST endpoint, with no base64 conversion', async () => {
+    const { store, root } = createStoreUnderRoot();
+    mockedValidateImport.mockResolvedValueOnce(importedBasemap());
+    const file = zipFile();
+
+    await store.validateBasemapImport(file);
+
+    expect(mockedValidateImport).toHaveBeenCalledWith(file);
+    expect(mockedValidateImport.mock.calls[0][0]).toBeInstanceOf(File);
+    expect(root.mutateCreateBasemap).not.toHaveBeenCalled();
+  });
+
+  it('keeps the validated basemap for the composer without persisting it in the list', async () => {
+    const { store, root } = createStoreUnderRoot();
+    mockedValidateImport.mockResolvedValueOnce(importedBasemap());
+
+    await store.validateBasemapImport(zipFile());
+
+    expect(store.importedBasemap?.name).toBe('Imported basemap');
+    expect(store.importedBasemap?.thumbnail?.url).toBe(IMPORTED_THUMBNAIL_DATA_URL);
+    expect(store.basemaps).toEqual([BASEMAP]);
+    expect(root.mutateCreateBasemap).not.toHaveBeenCalled();
+    expect(root.mutateUpdateBasemap).not.toHaveBeenCalled();
+  });
+
+  it('reports the import as in progress only while it is running', async () => {
+    const { store } = createStoreUnderRoot();
+    let settle: (value: BasemapModelType) => void = () => undefined;
+    mockedValidateImport.mockReturnValueOnce(
+      new Promise<BasemapModelType>((resolve) => {
+        settle = resolve;
+      })
+    );
+
+    const inFlight = store.validateBasemapImport(zipFile());
+    await Promise.resolve();
+    expect(store.isImporting).toBe(true);
+
+    settle(importedBasemap());
+    await inFlight;
+
+    expect(store.isImporting).toBe(false);
+  });
+
+  it('rethrows a validation failure, clears the loading state and leaves nothing to compose', async () => {
+    const { store } = createStoreUnderRoot();
+    mockedValidateImport.mockRejectedValueOnce(
+      new Error('the uploaded file is not a valid ZIP archive')
+    );
+
+    await expect(store.validateBasemapImport(zipFile())).rejects.toThrow(
+      'the uploaded file is not a valid ZIP archive'
+    );
+    expect(store.isImporting).toBe(false);
+    expect(store.importedBasemap).toBeUndefined();
+  });
+
+  it('drops the previous import before the next one, so a failure cannot compose stale content', async () => {
+    const { store } = createStoreUnderRoot();
+    mockedValidateImport.mockResolvedValueOnce(
+      importedBasemap({ name: 'First' } as Partial<BasemapModelType>)
+    );
+    await store.validateBasemapImport(zipFile());
+    expect(store.importedBasemap?.name).toBe('First');
+
+    mockedValidateImport.mockRejectedValueOnce(new Error('the archive is missing basemap.json'));
+    await expect(store.validateBasemapImport(zipFile())).rejects.toThrow(
+      'the archive is missing basemap.json'
+    );
+
+    expect(store.importedBasemap).toBeUndefined();
+  });
+
+  it('replaces the previous import with the next one, inheriting nothing from it', async () => {
+    const { store } = createStoreUnderRoot();
+    mockedValidateImport.mockResolvedValueOnce(
+      importedBasemap({ name: 'First', isCurrent: true } as Partial<BasemapModelType>)
+    );
+    await store.validateBasemapImport(zipFile());
+
+    mockedValidateImport.mockResolvedValueOnce({
+      id: 'DUMMY',
+      name: 'Second',
+      layers: [],
+    } as unknown as BasemapModelType);
+    await store.validateBasemapImport(zipFile());
+
+    expect(store.importedBasemap?.name).toBe('Second');
+    expect(store.importedBasemap?.isCurrent).toBeUndefined();
+    expect(store.importedBasemap?.thumbnail).toBeUndefined();
+    expect(store.importedBasemap?.layers).toEqual([]);
+  });
+});
+
+describe('basemapsManagementStore composing imported content', () => {
+  const importInto = async (
+    store: ReturnType<typeof basemapsManagementStore.create>
+  ): Promise<void> => {
+    mockedValidateImport.mockResolvedValueOnce(importedBasemap());
+    await store.validateBasemapImport(zipFile());
+  };
+
+  it('composes the imported content, under an id of its own rather than the exported basemap\'s', async () => {
+    const { store, root } = createStoreUnderRoot();
+    await importInto(store);
+
+    store.startComposing(undefined, { imported: true });
+
+    expect(store.composingBasemap?.name).toBe('Imported basemap');
+    expect(store.composingBasemapId).not.toBe('DUMMY');
+    expect(store.persistedComposingBasemap).toBeUndefined();
+  });
+
+  it('drops the validated import when the preview is cancelled', async () => {
+    const { store, root } = createStoreUnderRoot();
+    await importInto(store);
+
+    store.clearImportedBasemap();
+
+    expect(store.importedBasemap).toBeUndefined();
+    expect(store.composingBasemap).toBeUndefined();
+    expect(root.mutateCreateBasemap).not.toHaveBeenCalled();
+    expect(root.mutateUploadBasemapThumbnail).not.toHaveBeenCalled();
+  });
+
+  it('starts a plain new basemap from an empty form, even right after an import', async () => {
+    const { store, root } = createStoreUnderRoot();
+    await importInto(store);
+
+    store.startComposing();
+
+    expect(store.importedBasemap).toBeUndefined();
+    expect(store.composingBasemap).toBeUndefined();
+  });
+
+  it('edits an existing basemap from its own content, even right after an import', async () => {
+    const { store, root } = createStoreUnderRoot();
+    await importInto(store);
+
+    store.startComposing('b1');
+
+    expect(store.importedBasemap).toBeUndefined();
+    expect(store.composingBasemap).toBe(BASEMAP);
+    expect(store.persistedComposingBasemap).toBe(BASEMAP);
+  });
+
+  it('keeps the imported content across a remount of the composer', async () => {
+    const { store, root } = createStoreUnderRoot();
+    await importInto(store);
+
+    store.startComposing(undefined, { imported: true });
+    store.stopComposing();
+    store.startComposing(undefined, { imported: true });
+
+    expect(store.composingBasemap?.name).toBe('Imported basemap');
+  });
+
+  it('creates the imported basemap on save, handing the thumbnail over as the data url it came as', async () => {
+    const { store, root } = createStoreUnderRoot();
+    await importInto(store);
+    store.startComposing(undefined, { imported: true });
+
+    await store.saveBasemap(
+      {
+        name: 'Imported basemap',
+        isCurrent: false,
+        isForPreview: false,
+        thumbnail: { url: IMPORTED_THUMBNAIL_DATA_URL },
+      },
+      [{ id: 'l1', order: 0, opacity: 1 }] as unknown as Parameters<typeof store.saveBasemap>[1]
+    );
+
+    expect(root.mutateUpdateBasemap).not.toHaveBeenCalled();
+    expect(root.mutateUploadBasemapThumbnail).not.toHaveBeenCalled();
+    const [variables] = root.mutateCreateBasemap.mock.calls[0] as [{ data: { thumbnail: { url: string } } }];
+    expect(variables.data.thumbnail.url).toBe(IMPORTED_THUMBNAIL_DATA_URL);
+  });
+
+  it('updates, rather than creates, when the composed basemap is a persisted one', async () => {
+    const { store, root } = createStoreUnderRoot();
+    store.startComposing('b1');
+
+    await store.saveBasemap(
+      {
+        name: 'World Imagery',
+        isCurrent: false,
+        isForPreview: false,
+        thumbnail: { url: 'https://example.com/thumbnail.png' },
+      },
+      [] as unknown as Parameters<typeof store.saveBasemap>[1]
+    );
+
+    expect(root.mutateUpdateBasemap).toHaveBeenCalledTimes(1);
+    expect(root.mutateCreateBasemap).not.toHaveBeenCalled();
   });
 });
