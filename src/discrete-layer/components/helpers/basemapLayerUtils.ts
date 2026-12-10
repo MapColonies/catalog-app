@@ -9,6 +9,7 @@ import { ExternalLayerDetailsModelType } from '../../models/ExternalLayerDetails
 import { ExternalLayerSourceModelType } from '../../models/ExternalLayerSourceModel';
 import { ResourceResolutionStatus } from '../../models/ResourceResolutionStatusEnum';
 import { Domain } from '../../../common/models/domain';
+import { IEnumsMapType } from '../../../common/contexts/enumsMap.context';
 import { CapabilityModelType } from '../../models/CapabilityModel';
 import { CatalogResourceSourceProps } from '../../models/CatalogResourceSourceModelBase.props';
 import { LayerMetadataMixedUnion } from '../../models/LayerMetadataMixedModelSelector';
@@ -160,7 +161,8 @@ export const toIBaseMaps = (basemaps: BasemapModelType[] | undefined): IBaseMaps
 
 export const toCatalogResourceSource = (
   layer: LayerMetadataMixedUnion,
-  capabilities: CapabilityModelType | null
+  capabilities: CapabilityModelType | null,
+  enums: IEnumsMapType
 ): CatalogResourceSourceProps | undefined => {
   switch (layer.type) {
     case RecordType.RECORD_RASTER: {
@@ -171,7 +173,7 @@ export const toCatalogResourceSource = (
         status: ResourceResolutionStatus.RESOLVED,
         uniqueness: {
           productId: rasterLayer.productId,
-          productType: rasterLayer.productType,
+          productType: enums[rasterLayer.productType as string]?.realValue,
         },
         capabilities,
         layer: JSON.parse(JSON.stringify(rasterLayer)) as LayerRasterRecordModelType,

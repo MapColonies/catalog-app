@@ -79,7 +79,7 @@ export const PickLayerPanel: React.FC<PickLayerPanelProps> = observer(
     const handleSelection = (selections: CatalogPickerSelection[]): void => {
       const basemapLayers = selections
         .map(({ layer: selectedLayer, capabilities }): BasemapLayerProps | undefined => {
-          const source = toCatalogResourceSource(selectedLayer, capabilities);
+          const source = toCatalogResourceSource(selectedLayer, capabilities, ENUMS);
           if (source === undefined) {
             return undefined;
           }

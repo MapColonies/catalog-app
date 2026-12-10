@@ -12,6 +12,7 @@ import {
   TextField,
 } from '@map-colonies/react-core';
 import type { ColDef, ICellRendererParams } from 'ag-grid-community';
+import TooltippedValue from '../../../../common/components/form/tooltipped.value';
 import {
   GridComponent,
   GridComponentOptions,
@@ -186,6 +187,11 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
           },
           headerName: intl.formatMessage({ id: 'basemap.composer.layers.name' }),
           headerTooltip: intl.formatMessage({ id: 'basemap.composer.layers.name' }),
+          cellRenderer: ({
+            value,
+          }: ICellRendererParams<BasemapLayerProps, string>): JSX.Element => {
+            return <TooltippedValue alwaysTooltip>{value}</TooltippedValue>;
+          },
           flex: 1,
         },
         {
