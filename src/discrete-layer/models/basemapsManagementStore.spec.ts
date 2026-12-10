@@ -251,7 +251,7 @@ describe('basemapsManagementStore composing imported content', () => {
   };
 
   it('composes the imported content, under an id of its own rather than the exported basemap\'s', async () => {
-    const { store, root } = createStoreUnderRoot();
+    const { store } = createStoreUnderRoot();
     await importInto(store);
 
     store.startComposing(undefined, { imported: true });
@@ -274,7 +274,7 @@ describe('basemapsManagementStore composing imported content', () => {
   });
 
   it('starts a plain new basemap from an empty form, even right after an import', async () => {
-    const { store, root } = createStoreUnderRoot();
+    const { store } = createStoreUnderRoot();
     await importInto(store);
 
     store.startComposing();
@@ -284,7 +284,7 @@ describe('basemapsManagementStore composing imported content', () => {
   });
 
   it('edits an existing basemap from its own content, even right after an import', async () => {
-    const { store, root } = createStoreUnderRoot();
+    const { store } = createStoreUnderRoot();
     await importInto(store);
 
     store.startComposing('b1');
@@ -295,7 +295,7 @@ describe('basemapsManagementStore composing imported content', () => {
   });
 
   it('keeps the imported content across a remount of the composer', async () => {
-    const { store, root } = createStoreUnderRoot();
+    const { store } = createStoreUnderRoot();
     await importInto(store);
 
     store.startComposing(undefined, { imported: true });
