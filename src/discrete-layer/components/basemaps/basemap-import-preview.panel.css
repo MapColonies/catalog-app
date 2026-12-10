@@ -11,7 +11,7 @@
 .basemapImportPreviewBody {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -35,7 +35,13 @@
 .basemapImportPreviewHeader {
   display: flex;
   align-items: stretch;
-  gap: 16px;
+  gap: 12px;
+}
+
+.basemapImportPreviewThumbnail,
+.basemapImportPreviewGrid {
+  border: 1px solid var(--mdc-theme-gc-selection-background, #fff);
+  border-radius: 6px;
 }
 
 .basemapImportPreviewThumbnail {
@@ -45,10 +51,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 4px;
+  padding: 12px;
   box-sizing: border-box;
-  border: 1px solid var(--mdc-theme-gc-selection-background, #fff);
-  border-radius: 6px;
   overflow: hidden;
 }
 
@@ -71,7 +75,7 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 12px;
+  gap: 8px;
 }
 
 .basemapImportPreviewRole {
@@ -90,6 +94,20 @@
   color: var(--mdc-theme-primary);
 }
 
+.basemapImportPreviewRolesWarning {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.basemapImportPreviewRolesWarning .mdc-icon,
+.basemapImportPreviewRolesWarning i {
+  flex: 0 0 auto;
+  font-size: 16px;
+}
+
 .basemapImportPreviewSection {
   display: flex;
   flex-direction: column;
@@ -104,8 +122,7 @@
 }
 
 .basemapImportPreviewSectionTitle {
-  font-size: 14px;
-  font-weight: 500;
+  font-weight: bold;
 }
 
 .basemapImportPreviewUnresolvedNotice {
@@ -114,6 +131,8 @@
 }
 
 .basemapImportPreviewEmptyLayers {
+  display: block;
+  padding: 8px 12px;
   font-size: 12px;
   color: var(--mdc-theme-text-hint-on-dark, rgba(255, 255, 255, 0.6));
 }
@@ -127,7 +146,7 @@
 }
 
 .basemapImportPreviewTable th {
-  padding: 0 0 6px 0;
+  padding: 8px 0 8px 12px;
   font-size: 11px;
   font-weight: normal;
   letter-spacing: 0.4px;
@@ -139,17 +158,23 @@
 }
 
 .basemapImportPreviewTable td {
-  padding: 8px 0 0 0;
+  padding: 8px 0 8px 12px;
   text-align: start;
-  vertical-align: top;
+  vertical-align: middle;
+  white-space: nowrap;
 }
 
-.basemapImportPreviewTable tbody tr:not(:first-child) .basemapImportPreviewCellTop {
+body[dir='rtl'] .basemapImportPreviewTable th,
+body[dir='rtl'] .basemapImportPreviewTable td {
+  padding: 8px 12px 8px 0;
+}
+
+.basemapImportPreviewTable tbody tr:not(:first-child) td {
   border-top: 1px solid var(--mdc-theme-gc-selection-background, #fff);
 }
 
 .basemapImportPreviewCellIndex {
-  width: 24px;
+  width: 36px;
   color: var(--mdc-theme-text-hint-on-dark, rgba(255, 255, 255, 0.6));
 }
 
@@ -166,54 +191,9 @@
 }
 
 .basemapImportPreviewCellOpacity {
-  width: 58px;
+  width: 70px;
 }
 
-.basemapImportPreviewRowUnresolved td,
-.basemapImportPreviewRowUnresolved .basemapImportPreviewDetails {
+.basemapImportPreviewRowUnresolved td {
   color: var(--mdc-theme-gc-error-high, #ff3636);
-}
-
-.basemapImportPreviewDetailsRow td {
-  padding-top: 2px;
-  padding-bottom: 8px;
-}
-
-.basemapImportPreviewDetails {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 2px 12px;
-  color: var(--mdc-theme-text-hint-on-dark, rgba(255, 255, 255, 0.6));
-}
-
-.basemapImportPreviewChip {
-  padding: 1px 8px;
-  border-radius: 10px;
-  font-size: 11px;
-  background-color: var(--mdc-theme-gc-selection-background, #455570);
-  color: var(--mdc-theme-text-primary-on-dark, #fff);
-}
-
-.basemapImportPreviewField {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  min-width: 0;
-  max-width: 100%;
-}
-
-.basemapImportPreviewFieldLabel {
-  font-size: 11px;
-  letter-spacing: 0.4px;
-  text-transform: uppercase;
-  white-space: nowrap;
-  color: var(--mdc-theme-text-hint-on-dark, rgba(255, 255, 255, 0.6));
-}
-
-.basemapImportPreviewFieldValue {
-  font-size: 12px;
-  color: var(--mdc-theme-text-primary-on-dark, #fff);
-  min-width: 0;
-  overflow-wrap: anywhere;
 }

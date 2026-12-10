@@ -144,15 +144,30 @@ describe('BasemapImportPreview', () => {
   });
 
   it('shows the imported basemap content', () => {
-    const { getByText, getAllByText, container } = renderPreview(IMPORTED_BASEMAP);
+    const { getByText, container } = renderPreview(IMPORTED_BASEMAP);
 
     expect(getByText('A rather long imported basemap name')).toBeTruthy();
     expect(container.querySelector('img')?.getAttribute('src')).toBe(THUMBNAIL_DATA_URL);
     expect(getByText('Layers (3)')).toBeTruthy();
-    expect(getByText('ORTHO_1')).toBeTruthy();
-    expect(getAllByText('OrthophotoBest')).toHaveLength(2);
     expect(getByText('50%')).toBeTruthy();
-    expect(getByText('Models coverage')).toBeTruthy();
+  });
+
+  it('keeps one line per layer, without the resource details the form shows', () => {
+    const { queryByText, container } = renderPreview(IMPORTED_BASEMAP);
+
+    expect(container.querySelectorAll('tbody tr')).toHaveLength(3);
+    expect(queryByText('ORTHO_1')).toBeNull();
+    expect(queryByText('OrthophotoBest')).toBeNull();
+    expect(queryByText('Models coverage')).toBeNull();
+    expect(queryByText(EXTERNAL_URL)).toBeNull();
+  });
+
+  it('frames the layers table the way the create form frames its grid', () => {
+    const { container } = renderPreview(IMPORTED_BASEMAP);
+
+    const grid = container.querySelector('.basemapImportPreviewGrid');
+    expect(grid).toBeTruthy();
+    expect(grid?.querySelector('table.basemapImportPreviewTable')).toBeTruthy();
   });
 
   it('drops the field titles the editable form carries', () => {
@@ -169,7 +184,7 @@ describe('BasemapImportPreview', () => {
       (node) => node.textContent
     );
     expect(headers).toEqual(['', 'Name', 'Source', 'Opacity']);
-    expect(container.querySelectorAll('tbody tr')).toHaveLength(6);
+    expect(container.querySelectorAll('tbody tr')).toHaveLength(3);
   });
 
   it('lists the layers by their imported order', () => {
@@ -185,14 +200,14 @@ describe('BasemapImportPreview', () => {
     ]);
   });
 
-  it('colours every cell of an unresolved layer, details row included, and only that layer', () => {
+  it('colours every cell of an unresolved layer, and only that layer', () => {
     const { container, getByText, queryByText } = renderPreview(IMPORTED_BASEMAP);
 
     const unresolvedRows = container.querySelectorAll('tr.basemapImportPreviewRowUnresolved');
-    expect(unresolvedRows).toHaveLength(2);
+    expect(unresolvedRows).toHaveLength(1);
     expect(unresolvedRows[0].textContent).toContain('NOT_EXISTING_LAYER');
-    expect(unresolvedRows[1].textContent).toContain('OrthophotoBest');
-    expect(container.querySelectorAll('tbody tr')).toHaveLength(6);
+    expect(unresolvedRows[0].querySelectorAll('td')).toHaveLength(4);
+    expect(container.querySelectorAll('tbody tr')).toHaveLength(3);
     expect(getByText('Unresolved catalog resources: 1')).toBeTruthy();
     expect(queryByText('Status')).toBeNull();
     expect(queryByText('Unresolved')).toBeNull();
@@ -222,7 +237,7 @@ describe('BasemapImportPreview', () => {
 
     expect((getByText('Next') as HTMLButtonElement).disabled).toBe(true);
     expect(getByText('Cannot continue: 2 catalog resource(s) could not be resolved.')).toBeTruthy();
-    expect(container.querySelectorAll('tr.basemapImportPreviewRowUnresolved')).toHaveLength(4);
+    expect(container.querySelectorAll('tr.basemapImportPreviewRowUnresolved')).toHaveLength(2);
   });
 
   it('blocks Next when every layer is unresolved', () => {
@@ -286,7 +301,7 @@ describe('BasemapImportPreview', () => {
     expect(container.querySelectorAll('a')).toHaveLength(0);
     expect(container.querySelector('.ag-root')).toBeNull();
     expect(container.querySelectorAll('button')).toHaveLength(2);
-    expect(getByText(EXTERNAL_URL).tagName).not.toBe('A');
+    expect(getByText('OpenStreetMap Standard').tagName).not.toBe('A');
   });
 
   it('places the role assignments beside the thumbnail', () => {
@@ -301,6 +316,50 @@ describe('BasemapImportPreview', () => {
     expect(roles).toHaveLength(2);
     expect(roles[0].classList.contains('basemapImportPreviewRoleOn')).toBe(true);
     expect(roles[1].classList.contains('basemapImportPreviewRoleOn')).toBe(false);
+  });
+
+  const ROLES_WARNING = 'Saving this basemap may have a wide-ranging impact on the applications.';
+
+  it.each<[string, boolean, boolean]>([
+    ['only the main map role', true, false],
+    ['only the preview map role', false, true],
+    ['both roles, warning only once', true, true],
+  ])('warns about a wide-ranging change with %s', (_case, isCurrent, isForPreview) => {
+    const { container, getAllByText } = renderPreview({
+      ...IMPORTED_BASEMAP,
+      isCurrent,
+      isForPreview,
+    } as unknown as BasemapModelType);
+
+    expect(getAllByText(ROLES_WARNING)).toHaveLength(1);
+    const warning = container.querySelector('.basemapImportPreviewRolesWarning');
+    expect(warning?.classList.contains('warning')).toBe(true);
+    expect(warning?.querySelector('[data-icon], i')).toBeTruthy();
+    expect(container.querySelector('.basemapImportPreviewRoles')?.contains(warning as Node)).toBe(
+      true
+    );
+  });
+
+  it('leaves the warning out when the import takes neither role', () => {
+    const { queryByText, container } = renderPreview({
+      ...IMPORTED_BASEMAP,
+      isCurrent: false,
+      isForPreview: false,
+    } as unknown as BasemapModelType);
+
+    expect(queryByText(ROLES_WARNING)).toBeNull();
+    expect(container.querySelector('.basemapImportPreviewRolesWarning')).toBeNull();
+  });
+
+  it('warns without blocking Next', () => {
+    const { getByText } = renderPreview({
+      ...IMPORTED_BASEMAP,
+      isCurrent: true,
+      layers: [catalogLayer('a', 0, ResourceResolutionStatus.RESOLVED)],
+    } as unknown as BasemapModelType);
+
+    expect(getByText(ROLES_WARNING)).toBeTruthy();
+    expect((getByText('Next') as HTMLButtonElement).disabled).toBe(false);
   });
 
   it('takes the same validated content on to the create form, without revalidating it', () => {

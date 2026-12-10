@@ -7,12 +7,7 @@ import { useStore } from '../../models';
 import { BasemapLayerProps } from '../../models/BasemapLayerModelBase.props';
 import { SourceType } from '../../models/SourceTypeEnum';
 import { PanelActions } from '../../../common/components/panel-actions/panel-actions';
-import {
-  getBasemapLayerName,
-  isCatalogSource,
-  isExternalSource,
-  isUnresolvedLayer,
-} from '../helpers/basemapLayerUtils';
+import { getBasemapLayerName, isUnresolvedLayer } from '../helpers/basemapLayerUtils';
 import type { BasemapsPanelProps } from './basemaps-router';
 
 import './basemap-import-preview.panel.css';
@@ -20,23 +15,6 @@ import './basemap-import-preview.panel.css';
 const SOURCE_TYPE_LABEL_IDS: Record<SourceType, string> = {
   [SourceType.CATALOG_RESOURCE]: 'basemap.composer.layers.source.catalog-resolved',
   [SourceType.EXTERNAL]: 'basemap.composer.layers.source.external',
-};
-
-const PreviewField: React.FC<{ labelId: string; children: React.ReactNode }> = ({
-  labelId,
-  children,
-}) => {
-  const intl = useIntl();
-  return (
-    <Box className="basemapImportPreviewField">
-      <Typography tag="span" className="basemapImportPreviewFieldLabel">
-        {intl.formatMessage({ id: labelId })}
-      </Typography>
-      <Typography tag="span" className="basemapImportPreviewFieldValue">
-        {children}
-      </Typography>
-    </Box>
-  );
 };
 
 const PreviewRole: React.FC<{ labelId: string; isOn: boolean }> = ({ labelId, isOn }) => {
@@ -53,64 +31,25 @@ const PreviewRole: React.FC<{ labelId: string; isOn: boolean }> = ({ labelId, is
   );
 };
 
-const LayerResource: React.FC<{ layer: BasemapLayerProps }> = ({ layer }) => {
-  const { source } = layer;
-  if (isCatalogSource(source)) {
-    return (
-      <>
-        <PreviewField labelId="field-names.raster.productId">
-          {source.uniqueness?.productId}
-        </PreviewField>
-        <PreviewField labelId="field-names.raster.productType">
-          {source.uniqueness?.productType}
-        </PreviewField>
-      </>
-    );
-  }
-  if (isExternalSource(source)) {
-    return <PreviewField labelId="basemaps.options.field.url">{source.details?.url}</PreviewField>;
-  }
-  return null;
-};
-
-const PreviewLayerRows: React.FC<{ layer: BasemapLayerProps; position: number }> = ({
+const PreviewLayerRow: React.FC<{ layer: BasemapLayerProps; position: number }> = ({
   layer,
   position,
 }) => {
   const intl = useIntl();
   const { source } = layer;
-  const isUnresolved = isUnresolvedLayer(layer);
-  const unresolvedClass = isUnresolved ? ' basemapImportPreviewRowUnresolved' : '';
   const name = getBasemapLayerName(source);
 
   return (
-    <>
-      <tr className={isUnresolved ? 'basemapImportPreviewRowUnresolved' : undefined}>
-        <td className="basemapImportPreviewCellIndex basemapImportPreviewCellTop">{position}</td>
-        <td className="basemapImportPreviewCellName basemapImportPreviewCellTop">
-          <span title={name}>{name ?? layer.id}</span>
-        </td>
-        <td className="basemapImportPreviewCellTop">
-          {intl.formatMessage({ id: SOURCE_TYPE_LABEL_IDS[source?.type as SourceType] })}
-        </td>
-        <td className="basemapImportPreviewCellOpacity basemapImportPreviewCellTop">
-          {`${Math.round((layer.opacity ?? 0) * 100)}%`}
-        </td>
-      </tr>
-      <tr className={`basemapImportPreviewDetailsRow${unresolvedClass}`}>
-        <td />
-        <td colSpan={3}>
-          <Box className="basemapImportPreviewDetails">
-            <LayerResource layer={layer} />
-            {layer.shouldBeUsedInModelDraping === true && (
-              <Typography tag="span" className="basemapImportPreviewChip">
-                {intl.formatMessage({ id: 'basemap.composer.layers.model-draping' })}
-              </Typography>
-            )}
-          </Box>
-        </td>
-      </tr>
-    </>
+    <tr className={isUnresolvedLayer(layer) ? 'basemapImportPreviewRowUnresolved' : undefined}>
+      <td className="basemapImportPreviewCellIndex">{position}</td>
+      <td className="basemapImportPreviewCellName">
+        <span title={name}>{name ?? layer.id}</span>
+      </td>
+      <td>{intl.formatMessage({ id: SOURCE_TYPE_LABEL_IDS[source?.type as SourceType] })}</td>
+      <td className="basemapImportPreviewCellOpacity">
+        {`${Math.round((layer.opacity ?? 0) * 100)}%`}
+      </td>
+    </tr>
   );
 };
 
@@ -132,6 +71,9 @@ export const BasemapImportPreview: React.FC<BasemapsPanelProps<'BasemapImportPre
     if (importedBasemap === undefined) {
       return null;
     }
+
+    const hasRoleAssignment =
+      importedBasemap.isCurrent === true || importedBasemap.isForPreview === true;
 
     return (
       <Box className="basemapImportPreviewPanel">
@@ -160,6 +102,14 @@ export const BasemapImportPreview: React.FC<BasemapsPanelProps<'BasemapImportPre
                 labelId="basemap.composer.comprehensive-change.preview"
                 isOn={importedBasemap.isForPreview === true}
               />
+              {hasRoleAssignment && (
+                <Box className="basemapImportPreviewRolesWarning warning">
+                  <Icon className="mc-icon-Status-Warnings" />
+                  <Typography tag="span">
+                    {intl.formatMessage({ id: 'basemap.import-preview.roles-warning' })}
+                  </Typography>
+                </Box>
+              )}
             </Box>
           </Box>
 
@@ -171,7 +121,7 @@ export const BasemapImportPreview: React.FC<BasemapsPanelProps<'BasemapImportPre
                   { count: layers.length }
                 )}
               </Typography>
-              {unresolvedCount > 0 && (
+              {hasUnresolvedLayers && (
                 <Typography tag="span" className="basemapImportPreviewUnresolvedNotice">
                   {intl.formatMessage(
                     { id: 'basemap.import-preview.unresolved-notice' },
@@ -180,31 +130,33 @@ export const BasemapImportPreview: React.FC<BasemapsPanelProps<'BasemapImportPre
                 </Typography>
               )}
             </Box>
-            {layers.length === 0 ? (
-              <Typography tag="span" className="basemapImportPreviewEmptyLayers">
-                {intl.formatMessage({ id: 'basemap.composer.no-layers' })}
-              </Typography>
-            ) : (
-              <table className="basemapImportPreviewTable">
-                <thead>
-                  <tr>
-                    <th className="basemapImportPreviewCellIndex" />
-                    <th className="basemapImportPreviewCellName">
-                      {intl.formatMessage({ id: 'basemap.composer.layers.name' })}
-                    </th>
-                    <th>{intl.formatMessage({ id: 'basemap.composer.layers.source' })}</th>
-                    <th className="basemapImportPreviewCellOpacity">
-                      {intl.formatMessage({ id: 'basemap.composer.layers.opacity' })}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {layers.map((layer, index) => (
-                    <PreviewLayerRows key={layer.id} layer={layer} position={index + 1} />
-                  ))}
-                </tbody>
-              </table>
-            )}
+            <Box className="basemapImportPreviewGrid">
+              {layers.length === 0 ? (
+                <Typography tag="span" className="basemapImportPreviewEmptyLayers">
+                  {intl.formatMessage({ id: 'basemap.composer.no-layers' })}
+                </Typography>
+              ) : (
+                <table className="basemapImportPreviewTable">
+                  <thead>
+                    <tr>
+                      <th className="basemapImportPreviewCellIndex" />
+                      <th className="basemapImportPreviewCellName">
+                        {intl.formatMessage({ id: 'basemap.composer.layers.name' })}
+                      </th>
+                      <th>{intl.formatMessage({ id: 'basemap.composer.layers.source' })}</th>
+                      <th className="basemapImportPreviewCellOpacity">
+                        {intl.formatMessage({ id: 'basemap.composer.layers.opacity' })}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {layers.map((layer, index) => (
+                      <PreviewLayerRow key={layer.id} layer={layer} position={index + 1} />
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </Box>
           </Box>
         </Box>
 

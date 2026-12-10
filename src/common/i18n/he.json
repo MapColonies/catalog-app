@@ -846,6 +846,7 @@
   "basemap.import-preview.layers.title": "שכבות ({count})",
   "basemap.import-preview.unresolved-notice": "משאבי קטלוג שלא נפתרו: {count}",
   "basemap.import-preview.unresolved-blocks-next": "לא ניתן להמשיך: {count} משאבי קטלוג לא נפתרו.",
+  "basemap.import-preview.roles-warning": "שמירת מפת בסיס זו עשויה להשפיע באופן נרחב על האפליקציות.",
   "basemaps.edit.action-selector.catalog-resource": "משאב קטלוג",
   "basemaps.edit.action-selector.external": "חיצוני",
   "basemaps.options.field.url": "כתובת URL",
