@@ -138,6 +138,10 @@ export const basemapsManagementStore = ModelBase
       }
     );
 
+    const clearImportedBasemap = (): void => {
+      self.importedBasemap = undefined;
+    };
+
     const makeDefaultBasemap = (id: string): void => {
       console.log(`MAKE DEFAULT basemap ${id}`);
     };
@@ -200,6 +204,7 @@ export const basemapsManagementStore = ModelBase
       toggleBasemap,
       exportBasemap,
       validateBasemapImport,
+      clearImportedBasemap,
       makeDefaultBasemap,
     };
   });

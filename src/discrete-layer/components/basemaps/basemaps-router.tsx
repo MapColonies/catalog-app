@@ -18,12 +18,14 @@ import { getBasemapLayerName } from '../helpers/basemapLayerUtils';
 import { BasemapsListPanel } from './basemaps-list.panel';
 import { PickLayerPanel } from './pick-layer.panel';
 import { EditLayerPanel } from './edit-layer.panel';
+import { BasemapImportPreview } from './basemap-import-preview.panel';
 import { BasemapComposer } from './composer/basemap-composer.panel';
 
 import './basemaps-router.css';
 
 type BasemapsStackPanel = {
   BasemapsList: undefined;
+  BasemapImportPreview: undefined;
   BasemapComposer: { id?: string; imported?: boolean };
   AddLayer: {
     sourceType: SourceType;
@@ -40,6 +42,7 @@ type BasemapsRouteName = keyof BasemapsStackPanel;
 
 const PANELS_IDS: Record<BasemapsRouteName, string> = {
   BasemapsList: 'basemaps.panels.base-maps-list',
+  BasemapImportPreview: 'basemaps.panels.import-preview',
   BasemapComposer: 'basemaps.panels.compose-base-map',
   AddLayer: 'basemaps.panels.add-layer',
   UpdateLayer: 'basemaps.panels.update-layer',
@@ -125,6 +128,7 @@ export const BasemapsRouter: React.FC = () => {
             }}
           >
             <Stack.Screen name="BasemapsList" component={BasemapsListPanel} />
+            <Stack.Screen name="BasemapImportPreview" component={BasemapImportPreview} />
             <Stack.Screen name="BasemapComposer" component={BasemapComposer} />
             <Stack.Screen name="AddLayer" component={AddLayerPanel} />
             <Stack.Screen name="UpdateLayer" component={UpdateLayerPanel} />

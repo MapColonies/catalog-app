@@ -32,11 +32,12 @@ import {
   IAction,
   IActionGroup,
 } from '../../../common/actions/entity.actions';
+import { ErrorPresentor } from '../error/error-presentor';
 import { useStore } from '../../models';
 import { BasemapModelType } from '../../models/BasemapModel';
 import { Mode } from '../../../common/models/mode.enum';
 import { useBasemapMapLayers } from './basemap-map-layers.hook';
-import { formatErrors } from '../helpers/errorUtils';
+import { IError, formatErrors } from '../helpers/errorUtils';
 
 import './basemaps-list.panel.css';
 
@@ -186,52 +187,42 @@ export const BasemapsListPanel: React.FC<BasemapsPanelProps<'BasemapsList'>> = o
     const { addLayers, removeLayer } = useBasemapMapLayers();
     const basemapActions = store.actionDispatcherStore.getEntityActionGroups(BASEMAP_ENTITY);
     const [scrollTick, setScrollTick] = useState<number>(0);
+    const [importErrors, setImportErrors] = useState<IError[]>();
     const importInputRef = useRef<HTMLInputElement>(null);
 
     const basemaps = basemapsStore.basemaps ?? [];
 
-    const notifyImportFailure = (details: string): void => {
-      queue.notify({
-        body: (
-          <ErrorNotification
-            className="errorNotification"
-            message={intl.formatMessage({ id: 'basemaps.list.import.failed' })}
-            details={details}
-          />
-        ),
-      });
+    const reportImportFailure = (errors: IError[]): void => {
+      setImportErrors(
+        errors.map((error) => ({ ...error, code: 'basemaps.list.import.failed', level: 'error' }))
+      );
     };
 
     const handleImportFileSelected = (evt: React.ChangeEvent<HTMLInputElement>): void => {
       const file = evt.target.files?.[0];
       evt.target.value = '';
-      if (!file) {
+      if (!file || basemapsStore.isImporting) {
         return;
       }
+      setImportErrors(undefined);
       if (file.size > IMPORT_PACKAGE_MAX_SIZE_BYTES) {
-        notifyImportFailure(
-          intl.formatMessage(
-            { id: 'basemaps.list.import.too-large' },
-            { maxSizeMb: IMPORT_PACKAGE_MAX_SIZE_BYTES / BYTES_PER_MEGABYTE }
-          )
-        );
+        reportImportFailure([
+          {
+            errText: intl.formatMessage(
+              { id: 'basemaps.list.import.too-large' },
+              { maxSizeMb: IMPORT_PACKAGE_MAX_SIZE_BYTES / BYTES_PER_MEGABYTE }
+            ),
+          },
+        ]);
         return;
       }
       void basemapsStore
         .validateBasemapImport(file)
         .then(() => {
-          navigation.navigate('BasemapComposer', { id: undefined, imported: true });
+          navigation.navigate('BasemapImportPreview');
         })
         .catch((error: Error) => {
-          notifyImportFailure(
-            formatErrors(intl, [error])
-              .map(({ errText }) => errText)
-              .filter((text): text is string => text !== undefined)
-              .join(' ')
-              .replace(/<br\s*\/?>/g, ' ')
-              .replace(/\s+/g, ' ')
-              .trim()
-          );
+          reportImportFailure(formatErrors(intl, [error]));
         });
     };
 
@@ -266,17 +257,23 @@ export const BasemapsListPanel: React.FC<BasemapsPanelProps<'BasemapsList'>> = o
             >
               <Button
                 type="button"
-                className="actionButton"
+                className={`actionButton basemapImportButton${
+                  basemapsStore.isImporting ? ' basemapImportButtonBusy' : ''
+                }`}
                 outlined
                 disabled={basemapsStore.isImporting}
-                icon={
-                  basemapsStore.isImporting ? (
-                    <CircularProgress className="basemapImportProgress" size="small" />
-                  ) : undefined
-                }
-                onClick={(): void => importInputRef.current?.click()}
+                onClick={(): void => {
+                  if (!basemapsStore.isImporting) {
+                    importInputRef.current?.click();
+                  }
+                }}
               >
-                {intl.formatMessage({ id: 'basemaps.list.import' })}
+                <span className="basemapImportButtonLabel">
+                  {intl.formatMessage({ id: 'basemaps.list.import' })}
+                </span>
+                {basemapsStore.isImporting && (
+                  <CircularProgress className="basemapImportProgress" size="small" />
+                )}
               </Button>
             </Tooltip>
             <Tooltip content={intl.formatMessage({ id: 'basemaps.list.new.tooltip' })}>
@@ -332,6 +329,9 @@ export const BasemapsListPanel: React.FC<BasemapsPanelProps<'BasemapsList'>> = o
             />
           ))}
         </List>
+        <Box className="basemapsListPanelErrors">
+          <ErrorPresentor errors={importErrors} />
+        </Box>
       </Box>
     );
   }

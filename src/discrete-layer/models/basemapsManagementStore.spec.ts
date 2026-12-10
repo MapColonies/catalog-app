@@ -267,6 +267,18 @@ describe('basemapsManagementStore composing imported content', () => {
     expect(store.persistedComposingBasemap).toBeUndefined();
   });
 
+  it('drops the validated import when the preview is cancelled', async () => {
+    const { store, root } = createStoreUnderRoot();
+    await importInto(store, root);
+
+    store.clearImportedBasemap();
+
+    expect(store.importedBasemap).toBeUndefined();
+    expect(store.composingBasemap).toBeUndefined();
+    expect(root.mutateCreateBasemap).not.toHaveBeenCalled();
+    expect(root.mutateUploadBasemapThumbnail).not.toHaveBeenCalled();
+  });
+
   it('starts a plain new basemap from an empty form, even right after an import', async () => {
     const { store, root } = createStoreUnderRoot();
     await importInto(store, root);
