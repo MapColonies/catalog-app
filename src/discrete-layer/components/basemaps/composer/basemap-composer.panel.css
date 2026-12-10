@@ -4,14 +4,13 @@
   gap: 12px;
   flex: 1;
   min-height: 0;
-  margin: 12px;
   overflow: hidden;
 }
 
 .basemapComposerBody {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -30,20 +29,6 @@
 
 .basemapComposerPanel .basemapComposerNameField .mdc-text-field__input {
   font-size: 20px;
-}
-
-.basemapComposerSectionTitle {
-  font-weight: bold;
-}
-
-.basemapComposerPanel .basemapComposerGrid,
-.basemapComposerPanel .basemapComposerThumbnail {
-  border: 1px solid var(--mdc-theme-gc-selection-background, #fff);
-  border-radius: 6px;
-}
-
-.basemapComposerPanel .basemapComposerThumbnail {
-  padding: 12px;
 }
 
 .basemapComposerPanel .basemapComposerCollapsible {

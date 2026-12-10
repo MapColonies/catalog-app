@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useIntl } from 'react-intl';
+import type { FormikErrors } from 'formik';
 import type { ICesiumImageryLayer } from '@map-colonies/react-components';
 import { Mode } from '../../../../common/models/mode.enum';
 import { BasemapModelType } from '../../../models/BasemapModel';
 import { BasemapLayerProps } from '../../../models/BasemapLayerModelBase.props';
-import { BasemapLayerInput } from '../../../models/RootStore.base';
+import { BasemapInput, BasemapLayerInput } from '../../../models/RootStore.base';
+import { EntityDescriptorModelType, FieldConfigModelType } from '../../../models';
 import { useStore } from '../../../models/RootStore';
 import {
   COMPOSER_META_KEY,
@@ -11,8 +14,20 @@ import {
   LayersManager,
   toInputLayerSource,
 } from '../basemap-map-layers.utils';
+import { isUnresolvedLayer } from '../../helpers/basemapLayerUtils';
+import {
+  isValueFilled,
+  BasemapDescriptorTypeName,
+  getEntityDescriptors,
+} from '../../layer-details/utils';
 import { useMapViewer } from '../../map-container/cesium-map-viewer.bridge';
 import { useBasemapMapLayers } from '../basemap-map-layers.hook';
+import { emphasizeByHTML } from '../../../../common/helpers/formatters';
+
+export type BasemapTopLevelDetails = Pick<
+  BasemapInput,
+  'name' | 'isCurrent' | 'isForPreview' | 'thumbnail'
+>;
 
 const getComposerMeta = (layer: ICesiumImageryLayer): IComposerMeta | undefined => {
   return layer.meta?.[COMPOSER_META_KEY] as IComposerMeta | undefined;
@@ -46,9 +61,12 @@ export const useBasemapManager = (): {
   removeLayer: (layerId: string) => void;
   setOpacity: (layerId: string, opacity: number) => void;
   setLayersOrder: (layerIds: string[]) => void;
-  buildInput: () => BasemapLayerInput[];
+  convertToInputLayers: () => BasemapLayerInput[];
+  getBasemapFieldConfig: (fieldName: string) => FieldConfigModelType | undefined;
+  validateBasemap: (details: BasemapTopLevelDetails) => FormikErrors<BasemapTopLevelDetails>;
   clear: () => void;
 } => {
+  const intl = useIntl();
   const store = useStore();
   const mapViewer = useMapViewer();
   const { addLayers, removeLayer: removeLayerFromMap } = useBasemapMapLayers();
@@ -175,11 +193,56 @@ export const useBasemapManager = (): {
     [layersManager, refreshLayers]
   );
 
-  const buildInput = (): BasemapLayerInput[] => {
+  const convertToInputLayers = (): BasemapLayerInput[] => {
     return getComposerLayers(layersManager).map((layer, index) => {
       const row = toBasemapLayerRow(layer, index);
       return { ...row, source: toInputLayerSource(row.source) } as BasemapLayerInput;
     });
+  };
+
+  const getBasemapFields = (): FieldConfigModelType[] => {
+    const entityDescriptors = store.discreteLayersStore.entityDescriptors as
+      | EntityDescriptorModelType[]
+      | undefined;
+    return getEntityDescriptors(BasemapDescriptorTypeName, entityDescriptors ?? []).flatMap(
+      (category) => {
+        return (category.fields ?? []) as FieldConfigModelType[];
+      }
+    );
+  };
+
+  const getBasemapFieldConfig = (fieldName: string): FieldConfigModelType | undefined => {
+    return getBasemapFields().find((field) => {
+      return field.fieldName === fieldName;
+    });
+  };
+
+  const validateBasemap = (
+    details: BasemapTopLevelDetails
+  ): FormikErrors<BasemapTopLevelDetails> => {
+    const fields = getBasemapFields();
+    const values: Record<keyof BasemapTopLevelDetails | 'layers', unknown> = {
+      ...details,
+      thumbnail: details.thumbnail?.url,
+      layers,
+    };
+    const errors: Record<string, string> = {};
+    fields.forEach((field) => {
+      const fieldName = field.fieldName as keyof typeof values;
+      if (field.isRequired === true && fieldName in values && !isValueFilled(values[fieldName])) {
+        errors[fieldName] = intl.formatMessage(
+          { id: 'validation-general.required' },
+          { fieldName: emphasizeByHTML(intl.formatMessage({ id: field.label as string })) }
+        );
+      }
+    });
+    const hasUnresolvedLayer = layers.some((layer) => {
+      return isUnresolvedLayer(layer);
+    });
+    if (errors.layers === undefined && hasUnresolvedLayer) {
+      errors.layers = intl.formatMessage({ id: 'basemap.composer.unresolved-layers' });
+    }
+    return errors as FormikErrors<BasemapTopLevelDetails>;
   };
 
   const clear = useCallback((): void => {
@@ -198,7 +261,9 @@ export const useBasemapManager = (): {
     removeLayer,
     setOpacity,
     setLayersOrder,
-    buildInput,
+    convertToInputLayers,
+    getBasemapFieldConfig,
+    validateBasemap,
     clear,
   };
 };

@@ -4,8 +4,8 @@ import { v4 as uuidv4 } from 'uuid';
 import { ResponseState } from '../../common/models/response-state.enum';
 import { ModelBase } from './ModelBase';
 import { BasemapModelType } from './BasemapModel';
+import type { BasemapTopLevelDetails } from '../components/basemaps/composer/basemap-composition.hook';
 import { BasemapInput, BasemapLayerInput } from './RootStore.base';
-import { blobToDataUrl } from '../components/layer-details/links-management/links-management.utils';
 import { downloadBlobToClient } from '../components/layer-details/utils';
 import { fetchBasemapExport, BasemapExportDownload } from '../components/basemaps/basemap-export';
 import { fetchBasemapImportValidation } from '../components/basemaps/basemap-import';
@@ -163,24 +163,16 @@ export const basemapsManagementStore = ModelBase
     };
 
     const saveBasemap = async (
-      details: Pick<BasemapInput, 'name' | 'isCurrent' | 'isForPreview'>,
-      layers: BasemapLayerInput[],
-      thumbnail?: Blob
+      topLevelDetails: BasemapTopLevelDetails,
+      layers: BasemapLayerInput[]
     ): Promise<void> => {
       const composingBasemapId = self.composingBasemapId;
       if (composingBasemapId === undefined) {
         throw new Error('Cannot save a basemap that is not being composed');
       }
-      const persistedBasemap = self.persistedComposingBasemap;
-      let thumbnailUrl = self.composingBasemap?.thumbnail?.url ?? '';
-      if (thumbnail !== undefined) {
-        const dataUrl = await blobToDataUrl(thumbnail);
-        const base64 = dataUrl.slice(dataUrl.indexOf(',') + 1);
-        const { uploadBasemapThumbnail } = await self.root.mutateUploadBasemapThumbnail({ base64 });
-        thumbnailUrl = uploadBasemapThumbnail.url;
-      }
-      const data: BasemapInput = { ...details, thumbnail: { url: thumbnailUrl }, layers };
-      if (persistedBasemap === undefined) {
+      const thumbnailUrl = topLevelDetails.thumbnail.url;
+      const data: BasemapInput = { ...topLevelDetails, thumbnail: { url: thumbnailUrl }, layers };
+      if (self.persistedComposingBasemap === undefined) {
         await self.root.mutateCreateBasemap({ data }, 'id');
       } else {
         await self.root.mutateUpdateBasemap({ id: composingBasemapId, data }, 'id');

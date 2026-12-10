@@ -1,0 +1,22 @@
+.fieldSet {
+  min-width: 0;
+  margin: 0;
+  padding: 0px 8px;
+  border: 1px solid var(--mdc-theme-gc-selection-background, #fff);
+  border-radius: 6px;
+}
+
+.fieldSet.fieldSetInvalid {
+  border-color: var(--mdc-theme-gc-error-high, #d32f2f);
+}
+
+.fieldSet .fieldSetLegend {
+  padding: 4px;
+  line-height: 16px;
+  font-weight: bold;
+}
+
+.fieldSetRequiredAsterisk {
+  margin: 0 2px;
+  color: var(--mdc-theme-gc-error-high);
+}

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { observer } from 'mobx-react';
 import { useFormik } from 'formik';
+import { clamp, isEmpty } from 'lodash';
 import { useIntl } from 'react-intl';
 import { Box, CesiumViewer } from '@map-colonies/react-components';
 import {
@@ -10,7 +11,8 @@ import {
   SimpleListItem,
   TextField,
 } from '@map-colonies/react-core';
-import type { ColDef, ICellRendererParams, RowDoubleClickedEvent } from 'ag-grid-community';
+import type { ColDef, ICellRendererParams } from 'ag-grid-community';
+import TooltippedValue from '../../../../common/components/form/tooltipped.value';
 import {
   GridComponent,
   GridComponentOptions,
@@ -25,6 +27,7 @@ import {
 import CONFIG from '../../../../common/config';
 import { isRtl } from '../../../../common/i18n/helpers';
 import { useStore } from '../../../models/RootStore';
+import { blobToDataUrl } from '../../layer-details/links-management/links-management.utils';
 import { CatalogResourceSourceModelType } from '../../../models/CatalogResourceSourceModel';
 import { SourceType } from '../../../models/SourceTypeEnum';
 import { useMapViewer } from '../../map-container/cesium-map-viewer.bridge';
@@ -32,27 +35,23 @@ import type { BasemapsPanelProps } from '../basemaps-router';
 import { RasterUniquenessProps } from '../../../models/RasterUniquenessModelBase.props';
 import { BasemapLayerProps } from '../../../models/BasemapLayerModelBase.props';
 import {
+  MAX_OPACITY_PERCENT,
+  MIN_OPACITY_PERCENT,
   getBasemapLayerName,
   isCatalogSource,
   isUnresolvedLayer,
 } from '../../helpers/basemapLayerUtils';
+import { FieldSet } from '../../../../common/components/fieldset/fieldset';
 import { PanelActions } from '../../../../common/components/panel-actions/panel-actions';
 import { IError, formatError } from '../../helpers/errorUtils';
 import { BasemapAddLayerHeader } from './basemap-add-layer.header';
-import { useBasemapManager } from './basemap-composition.hook';
+import { BasemapTopLevelDetails, useBasemapManager } from './basemap-composition.hook';
 
 import './basemap-composer.panel.css';
 
 const SOURCE_TYPE_LABEL_IDS: Record<SourceType, string> = {
   [SourceType.CATALOG_RESOURCE]: 'basemap.composer.layers.source.catalog-resolved',
   [SourceType.EXTERNAL]: 'basemap.composer.layers.source.external',
-};
-
-const isBasemapSaveDisabled = (name: string, layers: BasemapLayerProps[]): boolean => {
-  const hasUnresolvedLayer = layers.some((layer) => {
-    return isUnresolvedLayer(layer);
-  });
-  return name.trim() === '' || layers.length === 0 || hasUnresolvedLayer;
 };
 
 const getExistingLayersUniqueness = (layers: BasemapLayerProps[]): RasterUniquenessProps[] => {
@@ -68,41 +67,24 @@ const getExistingLayersUniqueness = (layers: BasemapLayerProps[]): RasterUniquen
 
 const BasemapThumbnail: React.FC<{
   mapViewer: CesiumViewer;
-  thumbnailBlob?: Blob;
-  defaultUrl?: string;
+  thumbnailUrl?: string;
   onCaptured: (blob: Blob) => void;
-}> = ({ mapViewer, thumbnailBlob, defaultUrl, onCaptured }) => {
-  const [thumbnailUrl, setThumbnailUrl] = useState<string>();
-
-  useEffect(() => {
-    if (!thumbnailBlob) {
-      setThumbnailUrl(undefined);
-      return;
-    }
-    const url = URL.createObjectURL(thumbnailBlob);
-    setThumbnailUrl(url);
-    return (): void => URL.revokeObjectURL(url);
-  }, [thumbnailBlob]);
-
+}> = ({ mapViewer, thumbnailUrl, onCaptured }) => {
   const capture = useThumbnailCapture({
     mapViewer,
     dimensions: THUMBNAIL_128_DIMENSIONS,
     onCaptured,
   });
   return (
-    <ThumbnailCapture
-      thumbnailUrl={thumbnailUrl ?? (defaultUrl || undefined)}
-      capture={capture}
-      showDimensionsLabel={false}
-    />
+    <ThumbnailCapture thumbnailUrl={thumbnailUrl} capture={capture} showDimensionsLabel={false} />
   );
 };
 
 export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = observer(
   ({ navigation, route }) => {
     const intl = useIntl();
-    const { basemapsStore } = useStore();
-    const [thumbnailBlob, setThumbnailBlob] = useState<Blob>();
+    const store = useStore();
+    const { basemapsStore } = store;
     const [saveErrors, setSaveErrors] = useState<IError[]>();
     const mapViewer = useMapViewer();
     const basemapId = route.params?.id;
@@ -117,7 +99,6 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
     const originalBasemap = basemapsStore.composingBasemap;
 
     useEffect(() => {
-      setThumbnailBlob(undefined);
       basemapsStore.startComposing(basemapId, { imported: isImported });
       return (): void => {
         compositionRef.current.clear();
@@ -136,17 +117,19 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
       };
     }, [mapViewer?.layersManager, basemapsStore.composingBasemapId, originalBasemap]);
 
-    const formik = useFormik({
+    const formik = useFormik<BasemapTopLevelDetails>({
       enableReinitialize: true,
       initialValues: {
         name: originalBasemap?.name ?? '',
         isCurrent: originalBasemap?.isCurrent ?? false,
         isForPreview: originalBasemap?.isForPreview ?? false,
+        thumbnail: { url: originalBasemap?.thumbnail?.url ?? '' },
       },
+      validate: basemapManager.validateBasemap,
       onSubmit: async (values): Promise<void> => {
         setSaveErrors(undefined);
         try {
-          await basemapsStore.saveBasemap(values, basemapManager.buildInput(), thumbnailBlob);
+          await basemapsStore.saveBasemap(values, basemapManager.convertToInputLayers());
         } catch (error) {
           setSaveErrors(formatError(intl, error as Error));
           return;
@@ -156,6 +139,12 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
         await basemapsStore.getBasemaps();
       },
     });
+    const formikRef = useRef(formik);
+    formikRef.current = formik;
+
+    const resetThumbnail = (): void => {
+      void formikRef.current.setFieldValue('thumbnail.url', '');
+    };
 
     // Used by the grid header, so it reads the latest composition from the refs
     const addLayer = (sourceType: SourceType): void => {
@@ -164,6 +153,18 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
         existingLayersUniqueness: getExistingLayersUniqueness(compositionRef.current.layers),
         onBasemapLayerSelected: (layers): void => {
           compositionRef.current.addBasemapLayer(layers);
+          resetThumbnail();
+        },
+      });
+    };
+
+    const editLayer = (layer: BasemapLayerProps): void => {
+      const composition = compositionRef.current;
+      navigationRef.current.navigate('UpdateLayer', {
+        layer,
+        onLayerUpdated: (updatedLayer): void => {
+          composition.updateBasemapLayer([updatedLayer]);
+          resetThumbnail();
         },
       });
     };
@@ -188,6 +189,11 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
           },
           headerName: intl.formatMessage({ id: 'basemap.composer.layers.name' }),
           headerTooltip: intl.formatMessage({ id: 'basemap.composer.layers.name' }),
+          cellRenderer: ({
+            value,
+          }: ICellRendererParams<BasemapLayerProps, string>): JSX.Element => {
+            return <TooltippedValue alwaysTooltip>{value}</TooltippedValue>;
+          },
           flex: 1,
         },
         {
@@ -197,15 +203,45 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
             });
           },
           headerName: intl.formatMessage({ id: 'basemap.composer.layers.source' }),
-          width: 90,
+          width: 95,
           headerTooltip: intl.formatMessage({ id: 'basemap.composer.layers.source' }),
         },
         {
           valueGetter: ({ data }): number => Math.round((data?.opacity ?? 0) * 100),
           headerName: intl.formatMessage({ id: 'basemap.composer.layers.opacity' }),
-          width: 110,
+          width: 90,
           headerTooltip: intl.formatMessage({ id: 'basemap.composer.layers.opacity' }),
           valueFormatter: ({ value }): string => `${String(value)}%`,
+          editable: ({ data }): boolean => {
+            return data !== undefined && !isUnresolvedLayer(data);
+          },
+          cellEditor: 'agNumberCellEditor',
+          cellEditorParams: { min: MIN_OPACITY_PERCENT, max: MAX_OPACITY_PERCENT, precision: 0 },
+          valueSetter: ({ data, newValue }): boolean => {
+            const opacityPercent = Number(newValue);
+            if (Number.isNaN(opacityPercent)) {
+              return false;
+            }
+            const opacity = clamp(opacityPercent, MIN_OPACITY_PERCENT, MAX_OPACITY_PERCENT) / 100;
+            compositionRef.current.setOpacity(data.id as string, opacity);
+            resetThumbnail();
+            return false;
+          },
+        },
+        {
+          width: 60,
+          cellClass: 'basemapLayerActionCell',
+          cellRenderer: ({ data }: ICellRendererParams<BasemapLayerProps>): React.ReactElement => (
+            <IconButton
+              className="mc-icon-Edit1"
+              disabled={data?.source === undefined || isUnresolvedLayer(data)}
+              onClick={(): void => {
+                if (data) {
+                  editLayer(data);
+                }
+              }}
+            />
+          ),
         },
         {
           width: 50,
@@ -217,6 +253,7 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
               onClick={(): void => {
                 if (data) {
                   compositionRef.current.removeLayer(data.id as string);
+                  resetThumbnail();
                 }
               }}
             />
@@ -225,25 +262,13 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
       ];
     }, [intl]);
 
-    const editLayer = ({ data }: RowDoubleClickedEvent<BasemapLayerProps>): void => {
-      const composition = compositionRef.current;
-      if (data?.source === undefined || isUnresolvedLayer(data)) {
-        return;
-      }
-      navigationRef.current.navigate('UpdateLayer', {
-        layer: data,
-        onLayerUpdated: (updatedLayer): void => {
-          composition.updateBasemapLayer([updatedLayer]);
-        },
-      });
-    };
-
     const syncLayersOrder = ({ api }: GridRowDragEndEvent | GridRowDragLeaveEvent): void => {
       const layerIds: string[] = [];
       api.forEachNode((node) => {
         layerIds.push((node.data as BasemapLayerProps).id as string);
       });
       compositionRef.current.setLayersOrder(layerIds);
+      resetThumbnail();
     };
 
     const gridOptions = useMemo((): GridComponentOptions => {
@@ -261,6 +286,7 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
         }),
         suppressMovableColumns: true,
         suppressCellFocus: true,
+        stopEditingWhenCellsLoseFocus: true,
         defaultColDef: {
           sortable: false,
           filter: false,
@@ -273,13 +299,35 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
         },
         getRowId: ({ data }): string => (data as BasemapLayerProps).id as string,
         columnDefs,
-        onRowDoubleClicked: editLayer,
         onRowDragEnd: syncLayersOrder,
         // Releasing the row outside the grid fires no `rowDragEnd`, only this, and the grid keeps the row
         // where it moved to, so the map takes the order the grid ended up with.
         onRowDragLeave: syncLayersOrder,
       };
     }, [columnDefs]);
+
+    // Only the fields the user has left show their error. The layers are not a formik field, so they show none.
+    const fieldErrors = ((): IError[] => {
+      const errorItems: IError[] = [];
+      (Object.keys(formik.errors) as (keyof BasemapTopLevelDetails)[]).forEach((fieldName) => {
+        const isTouched =
+          fieldName === 'thumbnail' ? formik.touched.thumbnail?.url : formik.touched[fieldName];
+        if (isTouched) {
+          errorItems.push(
+            ...(formatError(intl, formik.errors[fieldName] as unknown as string) ?? [])
+          );
+        }
+      });
+      return errorItems;
+    })();
+
+    const getFieldSetProps = (fieldName: string): { label?: string; isRequired: boolean } => {
+      const field = basemapManager.getBasemapFieldConfig(fieldName);
+      return {
+        label: field?.label ? intl.formatMessage({ id: field.label }) : undefined,
+        isRequired: field?.isRequired === true,
+      };
+    };
 
     if (basemapsStore.composingBasemapId === undefined) {
       return null;
@@ -290,30 +338,35 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
         <Box className="basemapComposerBody">
           <TextField
             className="basemapComposerNameField"
-            outlined
+            required
             placeholder={intl.formatMessage({ id: 'basemap.composer.new-basemap-name' })}
             name="name"
             value={formik.values.name}
             onChange={formik.handleChange}
+            onBlur={formik.handleBlur}
+            invalid={formik.touched.name && formik.errors.name !== undefined}
           />
 
-          <Box className="basemapComposerGrid">
+          <FieldSet {...getFieldSetProps('layers')}>
             <GridComponent
               gridOptions={gridOptions}
               rowData={basemapManager.layers}
               style={{ width: '100%' }}
             />
-          </Box>
+          </FieldSet>
 
           {mapViewer && (
-            <Box className="basemapComposerThumbnail">
+            <FieldSet {...getFieldSetProps('thumbnail')}>
               <BasemapThumbnail
                 mapViewer={mapViewer}
-                thumbnailBlob={thumbnailBlob}
-                defaultUrl={originalBasemap?.thumbnail?.url}
-                onCaptured={setThumbnailBlob}
+                thumbnailUrl={formik.values.thumbnail.url}
+                onCaptured={(blob): void => {
+                  void blobToDataUrl(blob).then((dataUrl) => {
+                    return formik.setFieldValue('thumbnail.url', dataUrl);
+                  });
+                }}
               />
-            </Box>
+            </FieldSet>
           )}
 
           <CollapsibleList
@@ -347,9 +400,11 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
         </Box>
 
         <PanelActions
-          errors={saveErrors}
+          errors={[...fieldErrors, ...(saveErrors ?? [])]}
           primaryLabelId="general.save-btn.text"
-          isPrimaryDisabled={isBasemapSaveDisabled(formik.values.name, basemapManager.layers)}
+          isPrimaryDisabled={
+            formik.isSubmitting || !isEmpty(basemapManager.validateBasemap(formik.values))
+          }
           onPrimary={(): void => {
             void formik.submitForm();
           }}

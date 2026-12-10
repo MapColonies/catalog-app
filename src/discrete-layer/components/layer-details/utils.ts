@@ -107,8 +107,11 @@ export const isEmptyLayerRecord = (record?: ILayerImage | null): boolean => {
   return record?.id === DEFAULT_ID;
 };
 
+export const BasemapDescriptorTypeName = 'Basemap';
+export type BasemapDescriptorType = typeof BasemapDescriptorTypeName;
+
 export const getEntityDescriptors = (
-  layerRecordTypename: LayerRecordTypes | UiDescriptorsType,
+  layerRecordTypename: LayerRecordTypes | UiDescriptorsType | BasemapDescriptorType,
   entityDescriptors: EntityDescriptorModelType[]
 ): IRecordCategoryFieldsInfo[] => {
   let entityDesc;
@@ -139,6 +142,11 @@ export const getEntityDescriptors = (
         (descriptor) => descriptor.type === UiDescriptorsTypeName
       );
       break;
+    case BasemapDescriptorTypeName:
+      entityDesc = entityDescriptors.find(
+        (descriptor) => descriptor.type === BasemapDescriptorTypeName
+      );
+      break;
     default:
       entityDesc = entityDescriptors.find(
         (descriptor) => descriptor.type === 'PycswLayerCatalogRecord'
@@ -158,6 +166,19 @@ export const getFlatEntityDescriptors = (
     flat = [...flat, ...(category.fields ?? [])];
   });
   return flat;
+};
+
+export const isValueFilled = (value: unknown): boolean => {
+  if (value === undefined || value === null) {
+    return false;
+  }
+  if (typeof value === 'string') {
+    return value.trim() !== '';
+  }
+  if (Array.isArray(value)) {
+    return value.length > 0;
+  }
+  return true;
 };
 
 export const getFieldNamesByEntityDescriptorMap = (
