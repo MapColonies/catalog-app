@@ -31,34 +31,18 @@ const PreviewRole: React.FC<{ labelId: string; isOn: boolean }> = ({ labelId, is
   );
 };
 
-const PreviewLayerRow: React.FC<{ layer: BasemapLayerProps; position: number }> = ({
-  layer,
-  position,
-}) => {
+const PreviewLayerRow: React.FC<{ layer: BasemapLayerProps }> = ({ layer }) => {
   const intl = useIntl();
   const { source } = layer;
   const name = getBasemapLayerName(source);
-  const isUnresolved = isUnresolvedLayer(layer);
-  const unresolvedClass = isUnresolved ? 'basemapImportPreviewRowUnresolved' : undefined;
 
   return (
-    <>
-      <tr className={unresolvedClass}>
-        <td className="basemapImportPreviewCellIndex">{position}</td>
-        <td className="basemapImportPreviewCellName">
-          <span title={name}>{name ?? layer.id}</span>
-        </td>
-        <td>{intl.formatMessage({ id: SOURCE_TYPE_LABEL_IDS[source?.type as SourceType] })}</td>
-      </tr>
-      {isUnresolved && (
-        <tr className={`basemapImportPreviewDetailsRow ${unresolvedClass as string}`}>
-          <td />
-          <td colSpan={2}>
-            {intl.formatMessage({ id: 'basemap.import-preview.layer.unresolved' })}
-          </td>
-        </tr>
-      )}
-    </>
+    <tr className={isUnresolvedLayer(layer) ? 'basemapImportPreviewRowUnresolved' : undefined}>
+      <td className="basemapImportPreviewCellName">
+        <span title={name}>{name ?? layer.id}</span>
+      </td>
+      <td>{intl.formatMessage({ id: SOURCE_TYPE_LABEL_IDS[source?.type as SourceType] })}</td>
+    </tr>
   );
 };
 
@@ -137,7 +121,6 @@ export const BasemapImportPreview: React.FC<BasemapsPanelProps<'BasemapImportPre
                 <table className="basemapImportPreviewTable">
                   <thead>
                     <tr>
-                      <th className="basemapImportPreviewCellIndex" />
                       <th className="basemapImportPreviewCellName">
                         {intl.formatMessage({ id: 'basemap.composer.layers.name' })}
                       </th>
@@ -145,8 +128,8 @@ export const BasemapImportPreview: React.FC<BasemapsPanelProps<'BasemapImportPre
                     </tr>
                   </thead>
                   <tbody>
-                    {layers.map((layer, index) => (
-                      <PreviewLayerRow key={layer.id} layer={layer} position={index + 1} />
+                    {layers.map((layer) => (
+                      <PreviewLayerRow key={layer.id} layer={layer} />
                     ))}
                   </tbody>
                 </table>

@@ -145,15 +145,6 @@
   white-space: nowrap;
 }
 
-.basemapImportPreviewTable tr:has(+ .basemapImportPreviewDetailsRow) td {
-  padding-bottom: 0;
-}
-
-.basemapImportPreviewCellIndex {
-  width: 36px;
-  color: var(--mdc-theme-text-hint-on-dark, rgba(255, 255, 255, 0.6));
-}
-
 .basemapImportPreviewCellName {
   width: auto;
 }
@@ -168,10 +159,4 @@
 
 .basemapImportPreviewRowUnresolved td {
   color: var(--mdc-theme-gc-error-high, #ff3636);
-}
-
-.basemapImportPreviewTable .basemapImportPreviewDetailsRow td {
-  padding-top: 0;
-  padding-bottom: 4px;
-  line-height: 1.2;
 }
