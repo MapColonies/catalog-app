@@ -7,6 +7,7 @@ import MESSAGES from '../../../common/i18n';
 /* eslint-disable */
 jest.mock('@map-colonies/react-components', () => ({
   Box: ({ children, ...rest }: any) => <div {...rest}>{children}</div>,
+  Proj: { WGS84: 'WGS84' },
 }));
 jest.mock('@map-colonies/react-core', () => {
   const React = require('react');

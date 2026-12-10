@@ -59,7 +59,11 @@ describe('fetchBasemapImportValidation', () => {
     expect(url).toBe('SERVICE_PROTOCOLSERVICE_NAME/api/basemaps/import/validate');
     expect(init.method).toBe('POST');
     expect(init.body).toBeInstanceOf(FormData);
-    expect((init.body as FormData).get(IMPORT_PACKAGE_FIELD_NAME)).toBe(file);
+    const sent = (init.body as FormData).get(IMPORT_PACKAGE_FIELD_NAME) as File;
+    expect(sent).toBeInstanceOf(File);
+    expect(sent.name).toBe(file.name);
+    expect(sent.type).toBe(file.type);
+    expect(sent.size).toBe(file.size);
     expect(init.headers).toBeUndefined();
   });
 
