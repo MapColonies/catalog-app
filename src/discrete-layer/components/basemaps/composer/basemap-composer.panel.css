@@ -31,20 +31,6 @@
   font-size: 20px;
 }
 
-.basemapComposerSectionTitle {
-  font-weight: bold;
-}
-
-.basemapComposerPanel .basemapComposerGrid,
-.basemapComposerPanel .basemapComposerThumbnail {
-  border: 1px solid var(--mdc-theme-gc-selection-background, #fff);
-  border-radius: 6px;
-}
-
-.basemapComposerPanel .basemapComposerThumbnail {
-  padding: 12px;
-}
-
 .basemapComposerPanel .basemapComposerCollapsible {
   border: 1px solid var(--mdc-theme-gc-selection-background, #fff);
   border-radius: 6px;

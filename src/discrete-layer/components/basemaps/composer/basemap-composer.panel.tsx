@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { observer } from 'mobx-react';
 import { useFormik } from 'formik';
-import { isEmpty } from 'lodash';
+import { clamp, isEmpty } from 'lodash';
 import { useIntl } from 'react-intl';
 import { Box, CesiumViewer } from '@map-colonies/react-components';
 import {
@@ -11,7 +11,7 @@ import {
   SimpleListItem,
   TextField,
 } from '@map-colonies/react-core';
-import type { ColDef, ICellRendererParams, RowDoubleClickedEvent } from 'ag-grid-community';
+import type { ColDef, ICellRendererParams } from 'ag-grid-community';
 import {
   GridComponent,
   GridComponentOptions,
@@ -40,6 +40,7 @@ import {
   isCatalogSource,
   isUnresolvedLayer,
 } from '../../helpers/basemapLayerUtils';
+import { FieldSet } from '../../../../common/components/fieldset/fieldset';
 import { PanelActions } from '../../../../common/components/panel-actions/panel-actions';
 import { IError, formatError } from '../../helpers/errorUtils';
 import { BasemapAddLayerHeader } from './basemap-add-layer.header';
@@ -312,6 +313,14 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
       return errorItems;
     })();
 
+    const getFieldSetProps = (fieldName: string): { label?: string; isRequired: boolean } => {
+      const field = basemapManager.getBasemapFieldConfig(fieldName);
+      return {
+        label: field?.label ? intl.formatMessage({ id: field.label }) : undefined,
+        isRequired: field?.isRequired === true,
+      };
+    };
+
     if (basemapsStore.composingBasemapId === undefined) {
       return null;
     }
@@ -321,7 +330,7 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
         <Box className="basemapComposerBody">
           <TextField
             className="basemapComposerNameField"
-            outlined
+            required
             placeholder={intl.formatMessage({ id: 'basemap.composer.new-basemap-name' })}
             name="name"
             value={formik.values.name}
@@ -330,16 +339,16 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
             invalid={formik.touched.name && formik.errors.name !== undefined}
           />
 
-          <Box className="basemapComposerGrid">
+          <FieldSet {...getFieldSetProps('layers')}>
             <GridComponent
               gridOptions={gridOptions}
               rowData={basemapManager.layers}
               style={{ width: '100%' }}
             />
-          </Box>
+          </FieldSet>
 
           {mapViewer && (
-            <Box className="basemapComposerThumbnail">
+            <FieldSet {...getFieldSetProps('thumbnail')}>
               <BasemapThumbnail
                 mapViewer={mapViewer}
                 thumbnailUrl={formik.values.thumbnail.url}
@@ -349,7 +358,7 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
                   });
                 }}
               />
-            </Box>
+            </FieldSet>
           )}
 
           <CollapsibleList

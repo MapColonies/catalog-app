@@ -62,6 +62,7 @@ export const useBasemapManager = (): {
   setOpacity: (layerId: string, opacity: number) => void;
   setLayersOrder: (layerIds: string[]) => void;
   convertToInputLayers: () => BasemapLayerInput[];
+  getBasemapFieldConfig: (fieldName: string) => FieldConfigModelType | undefined;
   validateBasemap: (details: BasemapTopLevelDetails) => FormikErrors<BasemapTopLevelDetails>;
   clear: () => void;
 } => {
@@ -199,18 +200,27 @@ export const useBasemapManager = (): {
     });
   };
 
-  // The fields are checked by the `isRequired` of the basemap descriptor. The layers must also all be resolved.
-  const validateBasemap = (
-    details: BasemapTopLevelDetails
-  ): FormikErrors<BasemapTopLevelDetails> => {
+  const getBasemapFields = (): FieldConfigModelType[] => {
     const entityDescriptors = store.discreteLayersStore.entityDescriptors as
       | EntityDescriptorModelType[]
       | undefined;
-    const fields = getEntityDescriptors(BasemapDescriptorTypeName, entityDescriptors ?? []).flatMap(
+    return getEntityDescriptors(BasemapDescriptorTypeName, entityDescriptors ?? []).flatMap(
       (category) => {
         return (category.fields ?? []) as FieldConfigModelType[];
       }
     );
+  };
+
+  const getBasemapFieldConfig = (fieldName: string): FieldConfigModelType | undefined => {
+    return getBasemapFields().find((field) => {
+      return field.fieldName === fieldName;
+    });
+  };
+
+  const validateBasemap = (
+    details: BasemapTopLevelDetails
+  ): FormikErrors<BasemapTopLevelDetails> => {
+    const fields = getBasemapFields();
     const values: Record<keyof BasemapTopLevelDetails | 'layers', unknown> = {
       ...details,
       thumbnail: details.thumbnail?.url,
@@ -252,6 +262,7 @@ export const useBasemapManager = (): {
     setOpacity,
     setLayersOrder,
     convertToInputLayers,
+    getBasemapFieldConfig,
     validateBasemap,
     clear,
   };
