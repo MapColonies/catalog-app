@@ -24,7 +24,7 @@ import './basemaps-router.css';
 
 type BasemapsStackPanel = {
   BasemapsList: undefined;
-  BasemapComposer: { id?: string };
+  BasemapComposer: { id?: string; imported?: boolean };
   AddLayer: {
     sourceType: SourceType;
     existingLayersUniqueness?: RasterUniquenessProps[];

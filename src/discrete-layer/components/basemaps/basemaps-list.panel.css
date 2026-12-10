@@ -85,3 +85,11 @@
   width: 24px;
   flex-shrink: 0;
 }
+
+.basemapImportFileInput {
+  display: none;
+}
+
+.basemapImportProgress {
+  flex-shrink: 0;
+}
