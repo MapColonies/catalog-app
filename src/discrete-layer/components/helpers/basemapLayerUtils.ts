@@ -17,6 +17,9 @@ import { buildRasterLayerFromRecord, getLinksArrWithTokens, withTokenParam } fro
 import { omitDeep } from '../../../common/helpers/object';
 import { BasemapLayerProps } from '../../models/BasemapLayerModelBase.props';
 
+export const MIN_OPACITY_PERCENT = 0;
+export const MAX_OPACITY_PERCENT = 100;
+
 const UNRESOLVED_PLACEHOLDER_URL = 'about:blank?{z}/{x}/{y}';
 
 export const isCatalogSource = (

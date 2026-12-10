@@ -34,6 +34,8 @@ import type { BasemapsPanelProps } from '../basemaps-router';
 import { RasterUniquenessProps } from '../../../models/RasterUniquenessModelBase.props';
 import { BasemapLayerProps } from '../../../models/BasemapLayerModelBase.props';
 import {
+  MAX_OPACITY_PERCENT,
+  MIN_OPACITY_PERCENT,
   getBasemapLayerName,
   isCatalogSource,
   isUnresolvedLayer,
@@ -152,6 +154,17 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
       });
     };
 
+    const editLayer = (layer: BasemapLayerProps): void => {
+      const composition = compositionRef.current;
+      navigationRef.current.navigate('UpdateLayer', {
+        layer,
+        onLayerUpdated: (updatedLayer): void => {
+          composition.updateBasemapLayer([updatedLayer]);
+          resetThumbnail();
+        },
+      });
+    };
+
     // The grid gets new options, columns or rows on every change, which cancels a row drag in progress,
     // so they must keep their identity between renders that do not change the layers.
     const columnDefs = useMemo((): ColDef<BasemapLayerProps>[] => {
@@ -181,15 +194,45 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
             });
           },
           headerName: intl.formatMessage({ id: 'basemap.composer.layers.source' }),
-          width: 90,
+          width: 95,
           headerTooltip: intl.formatMessage({ id: 'basemap.composer.layers.source' }),
         },
         {
           valueGetter: ({ data }): number => Math.round((data?.opacity ?? 0) * 100),
           headerName: intl.formatMessage({ id: 'basemap.composer.layers.opacity' }),
-          width: 110,
+          width: 90,
           headerTooltip: intl.formatMessage({ id: 'basemap.composer.layers.opacity' }),
           valueFormatter: ({ value }): string => `${String(value)}%`,
+          editable: ({ data }): boolean => {
+            return data !== undefined && !isUnresolvedLayer(data);
+          },
+          cellEditor: 'agNumberCellEditor',
+          cellEditorParams: { min: MIN_OPACITY_PERCENT, max: MAX_OPACITY_PERCENT, precision: 0 },
+          valueSetter: ({ data, newValue }): boolean => {
+            const opacityPercent = Number(newValue);
+            if (Number.isNaN(opacityPercent)) {
+              return false;
+            }
+            const opacity = clamp(opacityPercent, MIN_OPACITY_PERCENT, MAX_OPACITY_PERCENT) / 100;
+            compositionRef.current.setOpacity(data.id as string, opacity);
+            resetThumbnail();
+            return false;
+          },
+        },
+        {
+          width: 60,
+          cellClass: 'basemapLayerActionCell',
+          cellRenderer: ({ data }: ICellRendererParams<BasemapLayerProps>): React.ReactElement => (
+            <IconButton
+              className="mc-icon-Edit1"
+              disabled={data?.source === undefined || isUnresolvedLayer(data)}
+              onClick={(): void => {
+                if (data) {
+                  editLayer(data);
+                }
+              }}
+            />
+          ),
         },
         {
           width: 50,
@@ -209,20 +252,6 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
         },
       ];
     }, [intl]);
-
-    const editLayer = ({ data }: RowDoubleClickedEvent<BasemapLayerProps>): void => {
-      const composition = compositionRef.current;
-      if (data?.source === undefined || isUnresolvedLayer(data)) {
-        return;
-      }
-      navigationRef.current.navigate('UpdateLayer', {
-        layer: data,
-        onLayerUpdated: (updatedLayer): void => {
-          composition.updateBasemapLayer([updatedLayer]);
-          resetThumbnail();
-        },
-      });
-    };
 
     const syncLayersOrder = ({ api }: GridRowDragEndEvent | GridRowDragLeaveEvent): void => {
       const layerIds: string[] = [];
@@ -248,6 +277,7 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
         }),
         suppressMovableColumns: true,
         suppressCellFocus: true,
+        stopEditingWhenCellsLoseFocus: true,
         defaultColDef: {
           sortable: false,
           filter: false,
@@ -260,7 +290,6 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
         },
         getRowId: ({ data }): string => (data as BasemapLayerProps).id as string,
         columnDefs,
-        onRowDoubleClicked: editLayer,
         onRowDragEnd: syncLayersOrder,
         // Releasing the row outside the grid fires no `rowDragEnd`, only this, and the grid keeps the row
         // where it moved to, so the map takes the order the grid ended up with.

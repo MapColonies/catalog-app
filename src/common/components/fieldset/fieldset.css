@@ -1,0 +1,60 @@
+.fieldSet {
+  min-width: 0;
+  margin: 0;
+  padding: 0px 8px;
+  border: 1px solid var(--mdc-theme-gc-selection-background, #fff);
+  border-radius: 6px;
+}
+
+.fieldSet.fieldSetInvalid {
+  border-color: var(--mdc-theme-gc-error-high, #d32f2f);
+}
+
+.fieldSet .fieldSetLegend {
+  padding: 0 4px;
+  line-height: 16px;
+  font-weight: bold;
+}
+
+.fieldSetRequiredAsterisk {
+  margin: 0 2px;
+  color: var(--mdc-theme-gc-error-high);
+}
+
+/* The border is the one of the outline, the same as the one of the fieldset, with the label in its notch.
+   The theme border and the line of the filled field are removed. */
+.fieldSetTextField.mdc-text-field {
+  border: none;
+}
+
+.fieldSetTextField .mdc-line-ripple {
+  display: none;
+}
+
+.fieldSetTextField .mdc-notched-outline__leading,
+.fieldSetTextField .mdc-notched-outline__notch,
+.fieldSetTextField .mdc-notched-outline__trailing {
+  /* the outline colors of MDC, for the states of the field (hover, focus), are more specific */
+  border-color: var(--mdc-theme-gc-selection-background, #fff) !important;
+}
+
+.fieldSetTextField.mdc-text-field--invalid .mdc-notched-outline__leading,
+.fieldSetTextField.mdc-text-field--invalid .mdc-notched-outline__notch,
+.fieldSetTextField.mdc-text-field--invalid .mdc-notched-outline__trailing {
+  border-color: var(--mdc-theme-gc-error-high, #d32f2f) !important;
+}
+
+/* The label looks like the legend: the same font as the page, and the size is enlarged by the scale
+   that MDC applies to a floated label (0.75), so it ends up with the size of the legend. */
+.fieldSetTextField.mdc-text-field {
+  font-family: inherit;
+  font-size: inherit;
+}
+
+.fieldSetTextField .mdc-floating-label {
+  color: inherit;
+  font-family: inherit;
+  /* font-size: calc(1em / 0.75); */
+  font-weight: bold;
+  letter-spacing: normal;
+}
