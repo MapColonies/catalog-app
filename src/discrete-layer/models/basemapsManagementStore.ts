@@ -6,12 +6,9 @@ import { ModelBase } from './ModelBase';
 import { BasemapModelType } from './BasemapModel';
 import type { BasemapTopLevelDetails } from '../components/basemaps/composer/basemap-composition.hook';
 import { BasemapInput, BasemapLayerInput } from './RootStore.base';
-import { blobToDataUrl } from '../components/layer-details/links-management/links-management.utils';
 import { downloadBlobToClient } from '../components/layer-details/utils';
 import { fetchBasemapExport, BasemapExportDownload } from '../components/basemaps/basemap-export';
 import { IRootStore, RootStoreType } from './RootStore';
-
-const DATA_URL_PREFIX = 'data:';
 
 // Requests the full basemap entity against `catalog-web-app-bff`'s `basemaps` query, including both
 // `BasemapLayerSource` union branches - a plain string selector, since the union's inline fragments
