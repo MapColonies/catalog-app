@@ -181,26 +181,6 @@ export const isValueFilled = (value: unknown): boolean => {
   return true;
 };
 
-export const isRequiredFieldsSatisfied = (
-  fields: FieldConfigModelType[],
-  values: Record<string, unknown>
-): boolean => {
-  return fields.every((field) => {
-    const value = values[field.fieldName as string];
-    if (!isValueFilled(value)) {
-      return field.isRequired !== true;
-    }
-    if (isEmpty(field.subFields)) {
-      return true;
-    }
-    const subFields = field.subFields as FieldConfigModelType[];
-    const items = Array.isArray(value) ? value : [value];
-    return items.every((item) => {
-      return isRequiredFieldsSatisfied(subFields, item as Record<string, unknown>);
-    });
-  });
-};
-
 export const getFieldNamesByEntityDescriptorMap = (
   descriptor: keyof FieldConfigModelType,
   entityDescriptors: EntityDescriptorModelType[]

@@ -22,6 +22,7 @@ import {
 } from '../../layer-details/utils';
 import { useMapViewer } from '../../map-container/cesium-map-viewer.bridge';
 import { useBasemapMapLayers } from '../basemap-map-layers.hook';
+import { emphasizeByHTML } from '../../../../common/helpers/formatters';
 
 export type BasemapTopLevelDetails = Pick<
   BasemapInput,
@@ -221,7 +222,7 @@ export const useBasemapManager = (): {
       if (field.isRequired === true && fieldName in values && !isValueFilled(values[fieldName])) {
         errors[fieldName] = intl.formatMessage(
           { id: 'validation-general.required' },
-          { fieldName: intl.formatMessage({ id: field.label as string }) }
+          { fieldName: emphasizeByHTML(intl.formatMessage({ id: field.label as string })) }
         );
       }
     });
