@@ -4,6 +4,7 @@ import { Box } from '@map-colonies/react-components';
 import { Checkbox, Slider, Typography } from '@map-colonies/react-core';
 import { InfoTooltip } from '../info-tooltip/info-tooltip';
 import { BasemapLayerProps } from '../../models/BasemapLayerModelBase.props';
+import { MAX_OPACITY_PERCENT, MIN_OPACITY_PERCENT } from '../helpers/basemapLayerUtils';
 import { IError } from '../helpers/errorUtils';
 
 import './basemap-layer-settings.css';
@@ -42,8 +43,8 @@ export const BasemapLayerSettings: React.FC<BasemapLayerSettingsProps> = ({
           )}
         </Typography>
         <Slider
-          min={0}
-          max={100}
+          min={MIN_OPACITY_PERCENT}
+          max={MAX_OPACITY_PERCENT}
           step={1}
           value={opacityPercent}
           onInput={(event): void => {
