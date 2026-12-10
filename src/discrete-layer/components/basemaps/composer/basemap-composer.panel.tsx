@@ -9,7 +9,6 @@ import {
   IconButton,
   SimpleListItem,
   TextField,
-  Typography,
 } from '@map-colonies/react-core';
 import type { ColDef, ICellRendererParams, RowDoubleClickedEvent } from 'ag-grid-community';
 import {
@@ -107,6 +106,7 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
     const [saveErrors, setSaveErrors] = useState<IError[]>();
     const mapViewer = useMapViewer();
     const basemapId = route.params?.id;
+    const isImported = route.params?.imported === true;
 
     const basemapManager = useBasemapManager();
     // `gridOptions` are applied by the grid once, so its callbacks read the latest composition from here
@@ -118,12 +118,12 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
 
     useEffect(() => {
       setThumbnailBlob(undefined);
-      basemapsStore.startComposing(basemapId);
+      basemapsStore.startComposing(basemapId, { imported: isImported });
       return (): void => {
         compositionRef.current.clear();
         basemapsStore.stopComposing();
       };
-    }, [basemapsStore, basemapId]);
+    }, [basemapsStore, basemapId, isImported]);
 
     const initialBasemapLayers = (): void => {
       basemapManager.addBasemap(originalBasemap);
@@ -151,6 +151,7 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
           setSaveErrors(formatError(intl, error as Error));
           return;
         }
+        basemapsStore.clearImportedBasemap();
         navigation.goBack();
         await basemapsStore.getBasemaps();
       },

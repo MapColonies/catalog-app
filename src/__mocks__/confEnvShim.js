@@ -64,6 +64,7 @@ if (!window._env_) {
         cswDefaultPageSize: 200,
       },
       NUMBER_OF_CHARACTERS_LIMIT: 18,
+      UPLOAD_MAX_SIZE_BYTES: 5242880,
       SERVED_ENTITY_TYPES: 'RECORD_ALL,RECORD_RASTER,RECORD_3D,RECORD_DEM,RECORD_VECTOR',
       ACCESS_TOKEN: {
         attributeName: 'token',

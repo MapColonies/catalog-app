@@ -121,6 +121,7 @@ env:
   loggerHttpPath: ''
   loggerLevel: warn
   bboxAreaSquareKmLimit: 10000
+  uploadMaxSizeBytes: 2097152
   language: he
   backendLocale: he
   jobManager:

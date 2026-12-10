@@ -8,6 +8,7 @@ import { BasemapInput, BasemapLayerInput } from './RootStore.base';
 import { blobToDataUrl } from '../components/layer-details/links-management/links-management.utils';
 import { downloadBlobToClient } from '../components/layer-details/utils';
 import { fetchBasemapExport, BasemapExportDownload } from '../components/basemaps/basemap-export';
+import { fetchBasemapImportValidation } from '../components/basemaps/basemap-import';
 import { IRootStore, RootStoreType } from './RootStore';
 
 // Requests the full basemap entity against `catalog-web-app-bff`'s `basemaps` query, including both
@@ -57,24 +58,34 @@ export const basemapsManagementStore = ModelBase
     exportingBasemapIds: types.array(types.string),
     // Set while the composer is open. The layers being composed live on the map's `layersManager`, not here.
     composingBasemapId: types.maybe(types.string),
+    importedBasemap: types.maybe(types.frozen<BasemapModelType>()),
+    isImporting: types.optional(types.boolean, false),
   })
-  .views((self) => ({
-    get store(): IRootStore {
-      return self.__getStore<RootStoreType>()
-    },
-    get root(): IRootStore {
-      return getParent(self);
-    },
-    get shownBasemap(): BasemapModelType | undefined {
-      return self.basemaps?.find((basemap) => basemap.id === self.shownBasemapId);
-    },
-    get composingBasemap(): BasemapModelType | undefined {
-      return self.basemaps?.find((basemap) => basemap.id === self.composingBasemapId);
-    },
-    isExporting(id: string): boolean {
-      return self.exportingBasemapIds.includes(id);
-    },
-  }))
+  .views((self) => {
+    const findPersistedComposingBasemap = (): BasemapModelType | undefined =>
+      self.basemaps?.find((basemap) => basemap.id === self.composingBasemapId);
+
+    return {
+      get store(): IRootStore {
+        return self.__getStore<RootStoreType>();
+      },
+      get root(): IRootStore {
+        return getParent(self);
+      },
+      get shownBasemap(): BasemapModelType | undefined {
+        return self.basemaps?.find((basemap) => basemap.id === self.shownBasemapId);
+      },
+      get persistedComposingBasemap(): BasemapModelType | undefined {
+        return findPersistedComposingBasemap();
+      },
+      get composingBasemap(): BasemapModelType | undefined {
+        return self.importedBasemap ?? findPersistedComposingBasemap();
+      },
+      isExporting(id: string): boolean {
+        return self.exportingBasemapIds.includes(id);
+      },
+    };
+  })
   .actions((self) => {
     const getBasemaps: () => Promise<void> = flow(
       function* getBasemaps() {
@@ -110,14 +121,35 @@ export const basemapsManagementStore = ModelBase
       }
     });
 
+    const validateBasemapImport: (file: File) => Promise<void> = flow(
+      function* validateBasemapImport(file: File) {
+        self.importedBasemap = undefined;
+        self.isImporting = true;
+        try {
+          const imported: BasemapModelType = yield fetchBasemapImportValidation(file);
+          self.importedBasemap = { ...imported, layers: [...(imported.layers ?? [])] };
+        } finally {
+          self.isImporting = false;
+        }
+      }
+    );
+
+    const clearImportedBasemap = (): void => {
+      self.importedBasemap = undefined;
+    };
+
     const makeDefaultBasemap = (id: string): void => {
       console.log(`MAKE DEFAULT basemap ${id}`);
     };
 
-    // A new basemap (no `id`) gets a fresh id.
-    const startComposing = (id?: string): void => {
+    // A new basemap (no `id`) gets a fresh id. An imported one is new too: it keeps the content
+    // `validateBasemapImport` produced, but none of the identity of the basemap it was exported from.
+    const startComposing = (id?: string, options?: { imported?: boolean }): void => {
       if (id !== undefined && self.basemaps?.find((basemap) => basemap.id === id) === undefined) {
         throw new Error(`Cannot start composing: basemap ${id} was not found`);
+      }
+      if (options?.imported !== true) {
+        self.importedBasemap = undefined;
       }
       // the composer puts its own layers on the map, so the shown basemap must not stay on it
       self.shownBasemapId = undefined;
@@ -139,8 +171,8 @@ export const basemapsManagementStore = ModelBase
       if (composingBasemapId === undefined) {
         throw new Error('Cannot save a basemap that is not being composed');
       }
-      const savedBasemap = self.composingBasemap;
-      let thumbnailUrl = savedBasemap?.thumbnail?.url ?? '';
+      const persistedBasemap = self.persistedComposingBasemap;
+      let thumbnailUrl = self.composingBasemap?.thumbnail?.url ?? '';
       if (thumbnail !== undefined) {
         const dataUrl = await blobToDataUrl(thumbnail);
         const base64 = dataUrl.slice(dataUrl.indexOf(',') + 1);
@@ -148,7 +180,7 @@ export const basemapsManagementStore = ModelBase
         thumbnailUrl = uploadBasemapThumbnail.url;
       }
       const data: BasemapInput = { ...details, thumbnail: { url: thumbnailUrl }, layers };
-      if (savedBasemap === undefined) {
+      if (persistedBasemap === undefined) {
         await self.root.mutateCreateBasemap({ data }, 'id');
       } else {
         await self.root.mutateUpdateBasemap({ id: composingBasemapId, data }, 'id');
@@ -167,6 +199,8 @@ export const basemapsManagementStore = ModelBase
       getBasemaps,
       toggleBasemap,
       exportBasemap,
+      validateBasemapImport,
+      clearImportedBasemap,
       makeDefaultBasemap,
     };
   });

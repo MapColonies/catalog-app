@@ -60,6 +60,7 @@ window._env_ = {
     cswDefaultPageSize: {{ getv "/configuration/running/mode/cswdefaultpagesize" "200" }},
   },
   NUMBER_OF_CHARACTERS_LIMIT: {{ getv "/configuration/number/of/characters/limit" "15" }},
+  UPLOAD_MAX_SIZE_BYTES: {{ getv "/configuration/upload/max/size/bytes" "2097152" }},
   SERVED_ENTITY_TYPES: '{{ getv "/configuration/served/entity/types" "RECORD_ALL,RECORD_RASTER,RECORD_3D,RECORD_DEM,RECORD_VECTOR" }}',
   ACCESS_TOKEN: {
     attributeName: '{{ getv "/configuration/access/token/attribute/name" "token" }}',
