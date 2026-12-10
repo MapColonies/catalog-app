@@ -845,7 +845,7 @@
   "basemap.composer.add-layer": "הוספת שכבה",
   "basemap.import-preview.layers.title": "שכבות ({count})",
   "basemap.import-preview.unresolved-blocks-next": "לא ניתן להמשיך: {count} משאבי קטלוג לא נמצאו.",
-  "basemap.import-preview.layer.unresolved": "שכבה שלא נמצאה",
+  "basemap.import-preview.layer.unresolved": "שכבה לא נמצאה",
   "basemap.import-preview.roles-warning": "שמירת מפת בסיס זו עשויה להשפיע על כל האפליקציות שצורכות מפות בסיס",
   "basemaps.edit.action-selector.catalog-resource": "משאב קטלוג",
   "basemaps.edit.action-selector.external": "חיצוני",
