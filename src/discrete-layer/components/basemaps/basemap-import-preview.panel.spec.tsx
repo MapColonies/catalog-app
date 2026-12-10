@@ -94,6 +94,33 @@ const IMPORTED_BASEMAP = {
   ],
 } as unknown as BasemapModelType;
 
+const externalLayer = (id: string, order: number): unknown => ({
+  id,
+  order,
+  opacity: 1,
+  source: {
+    type: SourceType.EXTERNAL,
+    details: { protocol: 'XYZ', name: `External ${id}`, url: EXTERNAL_URL },
+  },
+});
+
+const catalogLayer = (id: string, order: number, status: ResourceResolutionStatus): unknown => ({
+  id,
+  order,
+  opacity: 1,
+  source: {
+    type: SourceType.CATALOG_RESOURCE,
+    status,
+    uniqueness: { productId: id.toUpperCase(), productType: 'OrthophotoBest' },
+    ...(status === ResourceResolutionStatus.RESOLVED
+      ? { layer: { id: `rec-${id}`, productName: `Catalog layer ${id}` } }
+      : {}),
+  },
+});
+
+const basemapWith = (layers: unknown[]): BasemapModelType =>
+  ({ ...IMPORTED_BASEMAP, layers } as unknown as BasemapModelType);
+
 const navigation = {
   replace: jest.fn(),
   goBack: jest.fn(),
@@ -141,7 +168,7 @@ describe('BasemapImportPreview', () => {
     const headers = Array.from(container.querySelectorAll('thead th')).map(
       (node) => node.textContent
     );
-    expect(headers).toEqual(['', 'Name', 'Source', 'Opacity', 'Status']);
+    expect(headers).toEqual(['', 'Name', 'Source', 'Opacity']);
     expect(container.querySelectorAll('tbody tr')).toHaveLength(6);
   });
 
@@ -158,15 +185,96 @@ describe('BasemapImportPreview', () => {
     ]);
   });
 
-  it('marks the unresolved catalog resources, and only those', () => {
-    const { container, getByText, getAllByText } = renderPreview(IMPORTED_BASEMAP);
+  it('colours every cell of an unresolved layer, details row included, and only that layer', () => {
+    const { container, getByText, queryByText } = renderPreview(IMPORTED_BASEMAP);
 
-    const unresolvedRows = container.querySelectorAll('.basemapImportPreviewRowUnresolved');
-    expect(unresolvedRows).toHaveLength(1);
+    const unresolvedRows = container.querySelectorAll('tr.basemapImportPreviewRowUnresolved');
+    expect(unresolvedRows).toHaveLength(2);
     expect(unresolvedRows[0].textContent).toContain('NOT_EXISTING_LAYER');
-    expect(getByText('Unresolved')).toBeTruthy();
-    expect(getAllByText('Resolved')).toHaveLength(2);
+    expect(unresolvedRows[1].textContent).toContain('OrthophotoBest');
+    expect(container.querySelectorAll('tbody tr')).toHaveLength(6);
     expect(getByText('Unresolved catalog resources: 1')).toBeTruthy();
+    expect(queryByText('Status')).toBeNull();
+    expect(queryByText('Unresolved')).toBeNull();
+    expect(queryByText('Resolved')).toBeNull();
+  });
+
+  it('blocks Next while a catalog resource is unresolved, and says why, with Cancel still usable', () => {
+    const { getByText } = renderPreview(IMPORTED_BASEMAP);
+
+    const next = getByText('Next') as HTMLButtonElement;
+    expect(next.disabled).toBe(true);
+    expect(getByText('Cannot continue: 1 catalog resource(s) could not be resolved.')).toBeTruthy();
+    userEvent.click(next);
+    expect(navigation.replace).not.toHaveBeenCalled();
+
+    expect((getByText('Cancel') as HTMLButtonElement).disabled).toBeFalsy();
+  });
+
+  it('counts every unresolved layer in the explanation', () => {
+    const { getByText, container } = renderPreview(
+      basemapWith([
+        catalogLayer('a', 0, ResourceResolutionStatus.RESOLVED),
+        catalogLayer('b', 1, ResourceResolutionStatus.UNRESOLVED),
+        catalogLayer('c', 2, ResourceResolutionStatus.UNRESOLVED),
+      ])
+    );
+
+    expect((getByText('Next') as HTMLButtonElement).disabled).toBe(true);
+    expect(getByText('Cannot continue: 2 catalog resource(s) could not be resolved.')).toBeTruthy();
+    expect(container.querySelectorAll('tr.basemapImportPreviewRowUnresolved')).toHaveLength(4);
+  });
+
+  it('blocks Next when every layer is unresolved', () => {
+    const { getByText } = renderPreview(
+      basemapWith([
+        catalogLayer('a', 0, ResourceResolutionStatus.UNRESOLVED),
+        catalogLayer('b', 1, ResourceResolutionStatus.UNRESOLVED),
+      ])
+    );
+
+    expect((getByText('Next') as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('keeps Next available when all catalog resources resolved', () => {
+    const { getByText, queryByText, container } = renderPreview(
+      basemapWith([
+        catalogLayer('a', 0, ResourceResolutionStatus.RESOLVED),
+        catalogLayer('b', 1, ResourceResolutionStatus.RESOLVED),
+      ])
+    );
+
+    expect((getByText('Next') as HTMLButtonElement).disabled).toBe(false);
+    expect(queryByText(/Cannot continue/)).toBeNull();
+    expect(container.querySelectorAll('tr.basemapImportPreviewRowUnresolved')).toHaveLength(0);
+  });
+
+  it('keeps Next available for a package of external layers only', () => {
+    const { getByText } = renderPreview(
+      basemapWith([externalLayer('x', 0), externalLayer('y', 1)])
+    );
+
+    expect((getByText('Next') as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('keeps Next available for external layers alongside resolved catalog resources', () => {
+    const { getByText } = renderPreview(
+      basemapWith([externalLayer('x', 0), catalogLayer('a', 1, ResourceResolutionStatus.RESOLVED)])
+    );
+
+    expect((getByText('Next') as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('blocks Next for external layers mixed with an unresolved catalog resource', () => {
+    const { getByText } = renderPreview(
+      basemapWith([
+        externalLayer('x', 0),
+        catalogLayer('a', 1, ResourceResolutionStatus.RESOLVED),
+        catalogLayer('b', 2, ResourceResolutionStatus.UNRESOLVED),
+      ])
+    );
+
+    expect((getByText('Next') as HTMLButtonElement).disabled).toBe(true);
   });
 
   it('presents everything read-only: no controls, no grid and no links', () => {
@@ -196,7 +304,9 @@ describe('BasemapImportPreview', () => {
   });
 
   it('takes the same validated content on to the create form, without revalidating it', () => {
-    const { getByText } = renderPreview(IMPORTED_BASEMAP);
+    const { getByText } = renderPreview(
+      basemapWith([catalogLayer('a', 0, ResourceResolutionStatus.RESOLVED)])
+    );
 
     userEvent.click(getByText('Next'));
 

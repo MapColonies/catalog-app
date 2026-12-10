@@ -24,6 +24,7 @@ const MODEL_VIEWER_ROUTE = (window as any)._env_.MODEL_VIEWER_ROUTE;
 const MODEL_VIEWER_TOKEN_VALUE = (window as any)._env_.MODEL_VIEWER_TOKEN_VALUE;
 const RUNNING_MODE = (window as any)._env_.RUNNING_MODE;
 const NUMBER_OF_CHARACTERS_LIMIT = (window as any)._env_.NUMBER_OF_CHARACTERS_LIMIT;
+const UPLOAD_MAX_SIZE_BYTES = (window as any)._env_.UPLOAD_MAX_SIZE_BYTES;
 const SERVED_ENTITY_TYPES = (window as any)._env_.SERVED_ENTITY_TYPES;
 const ACCESS_TOKEN = (window as any)._env_.ACCESS_TOKEN;
 const RASTER_INGESTION_FILES_STRUCTURE = JSON.parse(
@@ -46,6 +47,13 @@ const POLYGON_PARTS = {
 const WFS = (window as any)._env_.WFS;
 const GEOCODER = (window as any)._env_.GEOCODER;
 const CHANGES_IN_SHAPE_FILES = (window as any)._env_.CHANGES_IN_SHAPE_FILES;
+
+const DEFAULT_UPLOAD_MAX_SIZE_BYTES = 10485760;
+
+const positiveNumberOrDefault = (value: unknown, fallback: number): number => {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+};
 
 const systemJobsPriorityOptions =
   // Priority is an integer
@@ -148,6 +156,10 @@ const APP_CONFIG = {
   },
   SYSTEM_JOBS_PRIORITY_OPTIONS: systemJobsPriorityOptions,
   NUMBER_OF_CHARACTERS_LIMIT: NUMBER_OF_CHARACTERS_LIMIT as number,
+  UPLOAD_MAX_SIZE_BYTES: positiveNumberOrDefault(
+    UPLOAD_MAX_SIZE_BYTES,
+    DEFAULT_UPLOAD_MAX_SIZE_BYTES
+  ),
   SERVED_ENTITY_TYPES: (SERVED_ENTITY_TYPES as string).split(','),
   ACCESS_TOKEN: {
     ATTRIBUTE_NAME: ACCESS_TOKEN.attributeName,

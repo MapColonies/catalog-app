@@ -80,10 +80,8 @@ const PreviewLayerRows: React.FC<{ layer: BasemapLayerProps; position: number }>
   const intl = useIntl();
   const { source } = layer;
   const isUnresolved = isUnresolvedLayer(layer);
+  const unresolvedClass = isUnresolved ? ' basemapImportPreviewRowUnresolved' : '';
   const name = getBasemapLayerName(source);
-  const statusLabelId = isUnresolved
-    ? 'basemap.import-preview.layer.unresolved'
-    : 'basemap.import-preview.layer.resolved';
 
   return (
     <>
@@ -98,13 +96,10 @@ const PreviewLayerRows: React.FC<{ layer: BasemapLayerProps; position: number }>
         <td className="basemapImportPreviewCellOpacity basemapImportPreviewCellTop">
           {`${Math.round((layer.opacity ?? 0) * 100)}%`}
         </td>
-        <td className="basemapImportPreviewCellStatus basemapImportPreviewCellTop">
-          {intl.formatMessage({ id: statusLabelId })}
-        </td>
       </tr>
-      <tr className="basemapImportPreviewDetailsRow">
+      <tr className={`basemapImportPreviewDetailsRow${unresolvedClass}`}>
         <td />
-        <td colSpan={4}>
+        <td colSpan={3}>
           <Box className="basemapImportPreviewDetails">
             <LayerResource layer={layer} />
             {layer.shouldBeUsedInModelDraping === true && (
@@ -132,6 +127,7 @@ export const BasemapImportPreview: React.FC<BasemapsPanelProps<'BasemapImportPre
     }, [importedBasemap]);
 
     const unresolvedCount = layers.filter((layer) => isUnresolvedLayer(layer)).length;
+    const hasUnresolvedLayers = unresolvedCount > 0;
 
     if (importedBasemap === undefined) {
       return null;
@@ -200,9 +196,6 @@ export const BasemapImportPreview: React.FC<BasemapsPanelProps<'BasemapImportPre
                     <th className="basemapImportPreviewCellOpacity">
                       {intl.formatMessage({ id: 'basemap.composer.layers.opacity' })}
                     </th>
-                    <th className="basemapImportPreviewCellStatus">
-                      {intl.formatMessage({ id: 'basemap.import-preview.layers.status' })}
-                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -217,7 +210,20 @@ export const BasemapImportPreview: React.FC<BasemapsPanelProps<'BasemapImportPre
 
         <PanelActions
           primaryLabelId="general.next-btn.text"
-          isPrimaryDisabled={false}
+          errors={
+            hasUnresolvedLayers
+              ? [
+                  {
+                    errText: intl.formatMessage(
+                      { id: 'basemap.import-preview.unresolved-blocks-next' },
+                      { count: unresolvedCount }
+                    ),
+                    level: 'error',
+                  },
+                ]
+              : undefined
+          }
+          isPrimaryDisabled={hasUnresolvedLayers}
           onPrimary={(): void =>
             navigation.replace('BasemapComposer', { id: undefined, imported: true })
           }

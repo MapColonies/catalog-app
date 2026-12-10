@@ -169,12 +169,8 @@
   width: 58px;
 }
 
-.basemapImportPreviewCellStatus {
-  width: 78px;
-}
-
-.basemapImportPreviewRowUnresolved .basemapImportPreviewCellName,
-.basemapImportPreviewRowUnresolved .basemapImportPreviewCellStatus {
+.basemapImportPreviewRowUnresolved td,
+.basemapImportPreviewRowUnresolved .basemapImportPreviewDetails {
   color: var(--mdc-theme-gc-error-high, #ff3636);
 }
 

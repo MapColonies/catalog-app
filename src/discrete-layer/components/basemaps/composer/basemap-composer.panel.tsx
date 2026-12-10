@@ -151,6 +151,7 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
           setSaveErrors(formatError(intl, error as Error));
           return;
         }
+        basemapsStore.clearImportedBasemap();
         navigation.goBack();
         await basemapsStore.getBasemaps();
       },

@@ -8,6 +8,7 @@ import { BasemapInput, BasemapLayerInput } from './RootStore.base';
 import { blobToDataUrl } from '../components/layer-details/links-management/links-management.utils';
 import { downloadBlobToClient } from '../components/layer-details/utils';
 import { fetchBasemapExport, BasemapExportDownload } from '../components/basemaps/basemap-export';
+import { fetchBasemapImportValidation } from '../components/basemaps/basemap-import';
 import { IRootStore, RootStoreType } from './RootStore';
 
 // Requests the full basemap entity against `catalog-web-app-bff`'s `basemaps` query, including both
@@ -125,12 +126,7 @@ export const basemapsManagementStore = ModelBase
         self.importedBasemap = undefined;
         self.isImporting = true;
         try {
-          const dataUrl: string = yield blobToDataUrl(file);
-          const fileBase64 = dataUrl.slice(dataUrl.indexOf(',') + 1);
-          const response: { validateBasemapImport: BasemapModelType } = yield self.root
-            .mutateValidateBasemapImport({ filename: file.name, fileBase64 }, BASEMAPS_QUERY_SELECTOR)
-            .currentPromise();
-          const imported = cloneDeep(response.validateBasemapImport);
+          const imported: BasemapModelType = yield fetchBasemapImportValidation(file);
           self.importedBasemap = { ...imported, layers: [...(imported.layers ?? [])] };
         } finally {
           self.isImporting = false;

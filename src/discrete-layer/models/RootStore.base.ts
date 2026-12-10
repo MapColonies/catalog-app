@@ -585,7 +585,6 @@ mutateCreateBasemap="mutateCreateBasemap",
 mutateUpdateBasemap="mutateUpdateBasemap",
 mutateUploadBasemapThumbnail="mutateUploadBasemapThumbnail",
 mutateDeleteBasemap="mutateDeleteBasemap",
-mutateValidateBasemapImport="mutateValidateBasemapImport",
 mutateUpdateStatus="mutateUpdateStatus",
 mutateUpdateMetadata="mutateUpdateMetadata",
 mutateStartRasterIngestion="mutateStartRasterIngestion",
@@ -828,11 +827,6 @@ export const RootStoreBase = withTypedRefs<Refs>()(MSTGQLStore
     },
     mutateDeleteBasemap(variables: { id: string }, optimisticUpdate?: () => void) {
       return self.mutate<{ deleteBasemap: string }>(`mutation deleteBasemap($id: String!) { deleteBasemap(id: $id) }`, variables, optimisticUpdate)
-    },
-    mutateValidateBasemapImport(variables: { filename: string, fileBase64: string }, resultSelector: string | ((qb: BasemapModelSelector) => BasemapModelSelector) = basemapModelPrimitives.toString(), optimisticUpdate?: () => void) {
-      return self.mutate<{ validateBasemapImport: BasemapModelType }>(`mutation validateBasemapImport($filename: String!, $fileBase64: String!) { validateBasemapImport(filename: $filename, fileBase64: $fileBase64) {
-        ${typeof resultSelector === "function" ? resultSelector(new BasemapModelSelector()).toString() : resultSelector}
-      } }`, variables, optimisticUpdate)
     },
     mutateUpdateStatus(variables: { data: RecordUpdatePartial }, optimisticUpdate?: () => void) {
       return self.mutate<{ updateStatus: string }>(`mutation updateStatus($data: RecordUpdatePartial!) { updateStatus(data: $data) }`, variables, optimisticUpdate)

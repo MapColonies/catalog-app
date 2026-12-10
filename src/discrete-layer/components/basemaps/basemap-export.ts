@@ -1,4 +1,4 @@
-import CONFIG from '../../../common/config';
+import { basemapsApiUrl, readErrorMessage } from './basemap-rest';
 
 const RFC_5987_FILENAME = /filename\*\s*=\s*UTF-8''([^;]+)/i;
 const QUOTED_FILENAME = /filename\s*=\s*"([^"]+)"/i;
@@ -13,9 +13,7 @@ export interface BasemapExportDownload {
 }
 
 export const basemapExportUrl = (basemapId: string): string =>
-  `${CONFIG.SERVICE_PROTOCOL}${CONFIG.SERVICE_NAME}/api/basemaps/${encodeURIComponent(
-    basemapId
-  )}/export`;
+  basemapsApiUrl(`${encodeURIComponent(basemapId)}/export`);
 
 const decodeFileNameStar = (encoded: string): string | undefined => {
   try {
@@ -49,16 +47,6 @@ export const resolveExportFileName = (
     '_'
   );
   return fileName.length > 0 ? fileName : DEFAULT_EXPORT_FILE_NAME;
-};
-
-const readErrorMessage = async (response: Response): Promise<string> => {
-  try {
-    const text = await response.text();
-    const parsed = JSON.parse(text) as { message?: string };
-    return parsed.message ?? text;
-  } catch {
-    return `${response.status} ${response.statusText}`;
-  }
 };
 
 export const fetchBasemapExport = async (

@@ -79,6 +79,8 @@ import { BasemapsListPanel } from './basemaps-list.panel';
 
 const navigation = { navigate: jest.fn() };
 
+const CONFIGURED_LIMIT_BYTES = 5 * 1024 * 1024;
+
 const zipFile = (name = 'basemap.zip', sizeBytes = 1024): File => {
   const file = new File(['PK\u0003\u0004'], name, { type: 'application/zip' });
   Object.defineProperty(file, 'size', { value: sizeBytes });
@@ -142,16 +144,26 @@ describe('BasemapsListPanel import', () => {
     expect(mockValidateBasemapImport).not.toHaveBeenCalled();
   });
 
-  it('reports an oversized package inline, without calling the service', () => {
+  it('reports a package over the configured limit inline, without calling the service', () => {
     const { container } = renderPanel();
 
-    selectFile(container, zipFile('huge.zip', 11 * 1024 * 1024));
+    selectFile(container, zipFile('huge.zip', CONFIGURED_LIMIT_BYTES + 1));
 
     expect(mockValidateBasemapImport).not.toHaveBeenCalled();
-    expect(errorsText(container)).toContain('The selected file is larger than the 10MB limit.');
+    expect(errorsText(container)).toContain('The selected file is larger than the 5MB limit.');
     expect(errorsText(container)).toContain('Import failed');
     expect(mockNotify).not.toHaveBeenCalled();
     expect(navigation.navigate).not.toHaveBeenCalled();
+  });
+
+  it('accepts a package exactly at the configured limit', () => {
+    mockValidateBasemapImport.mockResolvedValueOnce(undefined);
+    const { container } = renderPanel();
+
+    selectFile(container, zipFile('exact.zip', CONFIGURED_LIMIT_BYTES));
+
+    expect(mockValidateBasemapImport).toHaveBeenCalledTimes(1);
+    expect(errorsText(container)).toBe('');
   });
 
   it('reports a validation failure inline and keeps the list usable', async () => {

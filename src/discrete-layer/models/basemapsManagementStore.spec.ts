@@ -4,10 +4,14 @@ import { basemapsManagementStore } from './basemapsManagementStore';
 import { ResponseState } from '../../common/models/response-state.enum';
 import { BasemapModelType } from './BasemapModel';
 import { fetchBasemapExport } from '../components/basemaps/basemap-export';
+import { fetchBasemapImportValidation } from '../components/basemaps/basemap-import';
 import { downloadBlobToClient } from '../components/layer-details/utils';
 
 jest.mock('../components/basemaps/basemap-export', () => ({
   fetchBasemapExport: jest.fn(),
+}));
+jest.mock('../components/basemaps/basemap-import', () => ({
+  fetchBasemapImportValidation: jest.fn(),
 }));
 jest.mock('../components/layer-details/utils', () => ({
   downloadBlobToClient: jest.fn(),
@@ -17,6 +21,9 @@ const mockedFetchBasemapExport = fetchBasemapExport as jest.MockedFunction<
   typeof fetchBasemapExport
 >;
 const mockedDownload = downloadBlobToClient as jest.MockedFunction<typeof downloadBlobToClient>;
+const mockedValidateImport = fetchBasemapImportValidation as jest.MockedFunction<
+  typeof fetchBasemapImportValidation
+>;
 
 const BASEMAP = { id: 'b1', name: 'World Imagery' } as unknown as BasemapModelType;
 const ZIP = new Blob(['PK\u0003\u0004'], { type: 'application/zip' });
@@ -91,7 +98,6 @@ describe('basemapsManagementStore.exportBasemap', () => {
 });
 
 interface RootLikeMocks {
-  mutateValidateBasemapImport: jest.Mock;
   mutateCreateBasemap: jest.Mock;
   mutateUpdateBasemap: jest.Mock;
   mutateUploadBasemapThumbnail: jest.Mock;
@@ -101,16 +107,10 @@ const asQuery = <T>(result: Promise<T>): { currentPromise: () => Promise<T> } =>
   currentPromise: () => result,
 });
 
-const asFailingQuery = (error: Error): { currentPromise: () => Promise<never> } => ({
-  currentPromise: () => Promise.reject(error),
-});
-
 const IMPORTED_THUMBNAIL_DATA_URL = 'data:image/png;base64,aW1wb3J0ZWQ=';
 
-const importedBasemapResponse = (
-  overrides: Partial<BasemapModelType> = {}
-): { validateBasemapImport: BasemapModelType } => ({
-  validateBasemapImport: {
+const importedBasemap = (overrides: Partial<BasemapModelType> = {}): BasemapModelType =>
+  ({
     id: 'DUMMY',
     name: 'Imported basemap',
     isCurrent: false,
@@ -118,15 +118,13 @@ const importedBasemapResponse = (
     thumbnail: { url: IMPORTED_THUMBNAIL_DATA_URL },
     layers: [{ id: 'l1', order: 0, opacity: 1 }],
     ...overrides,
-  } as unknown as BasemapModelType,
-});
+  } as unknown as BasemapModelType);
 
 function createStoreUnderRoot(): {
   store: ReturnType<typeof basemapsManagementStore.create>;
   root: RootLikeMocks;
 } {
   const mocks: RootLikeMocks = {
-    mutateValidateBasemapImport: jest.fn(),
     mutateCreateBasemap: jest.fn(() => asQuery(Promise.resolve({}))),
     mutateUpdateBasemap: jest.fn(() => asQuery(Promise.resolve({}))),
     mutateUploadBasemapThumbnail: jest.fn(() =>
@@ -146,27 +144,25 @@ const zipFile = (name = 'World Imagery.zip', content = 'PK\u0003\u0004'): File =
   new File([content], name, { type: 'application/zip' });
 
 describe('basemapsManagementStore.validateBasemapImport', () => {
-  it('sends the selected package as base64 under its own file name', async () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('posts the selected File itself to the BFF REST endpoint, with no base64 conversion', async () => {
     const { store, root } = createStoreUnderRoot();
-    root.mutateValidateBasemapImport.mockReturnValueOnce(
-      asQuery(Promise.resolve(importedBasemapResponse()))
-    );
+    mockedValidateImport.mockResolvedValueOnce(importedBasemap());
+    const file = zipFile();
 
-    await store.validateBasemapImport(zipFile());
+    await store.validateBasemapImport(file);
 
-    const [variables] = root.mutateValidateBasemapImport.mock.calls[0] as [
-      { filename: string; fileBase64: string }
-    ];
-    expect(variables.filename).toBe('World Imagery.zip');
-    expect(variables.fileBase64).toBe(Buffer.from('PK\u0003\u0004').toString('base64'));
-    expect(variables.fileBase64).not.toContain('data:');
+    expect(mockedValidateImport).toHaveBeenCalledWith(file);
+    expect(mockedValidateImport.mock.calls[0][0]).toBeInstanceOf(File);
+    expect(root.mutateCreateBasemap).not.toHaveBeenCalled();
   });
 
   it('keeps the validated basemap for the composer without persisting it in the list', async () => {
     const { store, root } = createStoreUnderRoot();
-    root.mutateValidateBasemapImport.mockReturnValueOnce(
-      asQuery(Promise.resolve(importedBasemapResponse()))
-    );
+    mockedValidateImport.mockResolvedValueOnce(importedBasemap());
 
     await store.validateBasemapImport(zipFile());
 
@@ -178,30 +174,28 @@ describe('basemapsManagementStore.validateBasemapImport', () => {
   });
 
   it('reports the import as in progress only while it is running', async () => {
-    const { store, root } = createStoreUnderRoot();
-    let settle: (value: { validateBasemapImport: BasemapModelType }) => void = () => undefined;
-    root.mutateValidateBasemapImport.mockReturnValueOnce(
-      asQuery(
-        new Promise<{ validateBasemapImport: BasemapModelType }>((resolve) => {
-          settle = resolve;
-        })
-      )
+    const { store } = createStoreUnderRoot();
+    let settle: (value: BasemapModelType) => void = () => undefined;
+    mockedValidateImport.mockReturnValueOnce(
+      new Promise<BasemapModelType>((resolve) => {
+        settle = resolve;
+      })
     );
 
     const inFlight = store.validateBasemapImport(zipFile());
     await Promise.resolve();
     expect(store.isImporting).toBe(true);
 
-    settle(importedBasemapResponse());
+    settle(importedBasemap());
     await inFlight;
 
     expect(store.isImporting).toBe(false);
   });
 
   it('rethrows a validation failure, clears the loading state and leaves nothing to compose', async () => {
-    const { store, root } = createStoreUnderRoot();
-    root.mutateValidateBasemapImport.mockReturnValueOnce(
-      asFailingQuery(new Error('the uploaded file is not a valid ZIP archive'))
+    const { store } = createStoreUnderRoot();
+    mockedValidateImport.mockRejectedValueOnce(
+      new Error('the uploaded file is not a valid ZIP archive')
     );
 
     await expect(store.validateBasemapImport(zipFile())).rejects.toThrow(
@@ -212,16 +206,14 @@ describe('basemapsManagementStore.validateBasemapImport', () => {
   });
 
   it('drops the previous import before the next one, so a failure cannot compose stale content', async () => {
-    const { store, root } = createStoreUnderRoot();
-    root.mutateValidateBasemapImport.mockReturnValueOnce(
-      asQuery(Promise.resolve(importedBasemapResponse({ name: 'First' } as Partial<BasemapModelType>)))
+    const { store } = createStoreUnderRoot();
+    mockedValidateImport.mockResolvedValueOnce(
+      importedBasemap({ name: 'First' } as Partial<BasemapModelType>)
     );
     await store.validateBasemapImport(zipFile());
     expect(store.importedBasemap?.name).toBe('First');
 
-    root.mutateValidateBasemapImport.mockReturnValueOnce(
-      asFailingQuery(new Error('the archive is missing basemap.json'))
-    );
+    mockedValidateImport.mockRejectedValueOnce(new Error('the archive is missing basemap.json'));
     await expect(store.validateBasemapImport(zipFile())).rejects.toThrow(
       'the archive is missing basemap.json'
     );
@@ -229,36 +221,38 @@ describe('basemapsManagementStore.validateBasemapImport', () => {
     expect(store.importedBasemap).toBeUndefined();
   });
 
-  it('replaces the previous import with the next one', async () => {
-    const { store, root } = createStoreUnderRoot();
-    root.mutateValidateBasemapImport.mockReturnValueOnce(
-      asQuery(Promise.resolve(importedBasemapResponse({ name: 'First' } as Partial<BasemapModelType>)))
+  it('replaces the previous import with the next one, inheriting nothing from it', async () => {
+    const { store } = createStoreUnderRoot();
+    mockedValidateImport.mockResolvedValueOnce(
+      importedBasemap({ name: 'First', isCurrent: true } as Partial<BasemapModelType>)
     );
     await store.validateBasemapImport(zipFile());
 
-    root.mutateValidateBasemapImport.mockReturnValueOnce(
-      asQuery(Promise.resolve(importedBasemapResponse({ name: 'Second' } as Partial<BasemapModelType>)))
-    );
+    mockedValidateImport.mockResolvedValueOnce({
+      id: 'DUMMY',
+      name: 'Second',
+      layers: [],
+    } as unknown as BasemapModelType);
     await store.validateBasemapImport(zipFile());
 
     expect(store.importedBasemap?.name).toBe('Second');
+    expect(store.importedBasemap?.isCurrent).toBeUndefined();
+    expect(store.importedBasemap?.thumbnail).toBeUndefined();
+    expect(store.importedBasemap?.layers).toEqual([]);
   });
 });
 
 describe('basemapsManagementStore composing imported content', () => {
   const importInto = async (
-    store: ReturnType<typeof basemapsManagementStore.create>,
-    root: RootLikeMocks
+    store: ReturnType<typeof basemapsManagementStore.create>
   ): Promise<void> => {
-    root.mutateValidateBasemapImport.mockReturnValueOnce(
-      asQuery(Promise.resolve(importedBasemapResponse()))
-    );
+    mockedValidateImport.mockResolvedValueOnce(importedBasemap());
     await store.validateBasemapImport(zipFile());
   };
 
   it('composes the imported content, under an id of its own rather than the exported basemap\'s', async () => {
     const { store, root } = createStoreUnderRoot();
-    await importInto(store, root);
+    await importInto(store);
 
     store.startComposing(undefined, { imported: true });
 
@@ -269,7 +263,7 @@ describe('basemapsManagementStore composing imported content', () => {
 
   it('drops the validated import when the preview is cancelled', async () => {
     const { store, root } = createStoreUnderRoot();
-    await importInto(store, root);
+    await importInto(store);
 
     store.clearImportedBasemap();
 
@@ -281,7 +275,7 @@ describe('basemapsManagementStore composing imported content', () => {
 
   it('starts a plain new basemap from an empty form, even right after an import', async () => {
     const { store, root } = createStoreUnderRoot();
-    await importInto(store, root);
+    await importInto(store);
 
     store.startComposing();
 
@@ -291,7 +285,7 @@ describe('basemapsManagementStore composing imported content', () => {
 
   it('edits an existing basemap from its own content, even right after an import', async () => {
     const { store, root } = createStoreUnderRoot();
-    await importInto(store, root);
+    await importInto(store);
 
     store.startComposing('b1');
 
@@ -302,7 +296,7 @@ describe('basemapsManagementStore composing imported content', () => {
 
   it('keeps the imported content across a remount of the composer', async () => {
     const { store, root } = createStoreUnderRoot();
-    await importInto(store, root);
+    await importInto(store);
 
     store.startComposing(undefined, { imported: true });
     store.stopComposing();
@@ -313,7 +307,7 @@ describe('basemapsManagementStore composing imported content', () => {
 
   it('creates the imported basemap on save, handing the thumbnail over as the data url it came as', async () => {
     const { store, root } = createStoreUnderRoot();
-    await importInto(store, root);
+    await importInto(store);
     store.startComposing(undefined, { imported: true });
 
     await store.saveBasemap(
