@@ -99,7 +99,6 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
     const originalBasemap = basemapsStore.composingBasemap;
 
     useEffect(() => {
-      setThumbnailBlob(undefined);
       basemapsStore.startComposing(basemapId, { imported: isImported });
       return (): void => {
         compositionRef.current.clear();

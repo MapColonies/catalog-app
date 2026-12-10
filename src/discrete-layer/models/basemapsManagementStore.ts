@@ -172,7 +172,7 @@ export const basemapsManagementStore = ModelBase
       }
       const thumbnailUrl = topLevelDetails.thumbnail.url;
       const data: BasemapInput = { ...topLevelDetails, thumbnail: { url: thumbnailUrl }, layers };
-      if (self.composingBasemap === undefined) {
+      if (self.persistedComposingBasemap === undefined) {
         await self.root.mutateCreateBasemap({ data }, 'id');
       } else {
         await self.root.mutateUpdateBasemap({ id: composingBasemapId, data }, 'id');
