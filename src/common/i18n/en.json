@@ -805,7 +805,7 @@
 
   "basemaps.list.title": "Basemaps",
   "basemaps.list.import": "Import",
-  "basemaps.list.import.tooltip": "Import a template for a basemap",
+  "basemaps.list.import.tooltip": "Import a basemap",
   "basemaps.list.import.in-progress": "Validating the import package…",
   "basemaps.list.import.failed": "Import failed",
   "basemaps.list.import.too-large": "The selected file is larger than the {maxSizeMb}MB limit.",

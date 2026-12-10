@@ -805,7 +805,7 @@
 
   "basemaps.list.title": "מפות בסיס",
   "basemaps.list.import": "ייבוא",
-  "basemaps.list.import.tooltip": "ייבוא תבנית למפת בסיס",
+  "basemaps.list.import.tooltip": "ייבוא מפת בסיס",
   "basemaps.list.import.in-progress": "מאמת את חבילת הייבוא…",
   "basemaps.list.import.failed": "הייבוא נכשל",
   "basemaps.list.import.too-large": "הקובץ שנבחר גדול מהמגבלה של {maxSizeMb}MB.",
