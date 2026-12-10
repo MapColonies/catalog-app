@@ -48,7 +48,7 @@ const WFS = (window as any)._env_.WFS;
 const GEOCODER = (window as any)._env_.GEOCODER;
 const CHANGES_IN_SHAPE_FILES = (window as any)._env_.CHANGES_IN_SHAPE_FILES;
 
-const DEFAULT_UPLOAD_MAX_SIZE_BYTES = 10485760;
+const DEFAULT_UPLOAD_MAX_SIZE_BYTES = 2097152;
 
 const positiveNumberOrDefault = (value: unknown, fallback: number): number => {
   const parsed = Number(value);
