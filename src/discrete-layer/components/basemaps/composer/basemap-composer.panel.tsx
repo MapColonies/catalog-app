@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { observer } from 'mobx-react';
 import { useFormik } from 'formik';
+import { isEmpty } from 'lodash';
 import { useIntl } from 'react-intl';
 import { Box, CesiumViewer } from '@map-colonies/react-components';
 import {
@@ -119,6 +120,7 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
         isForPreview: originalBasemap?.isForPreview ?? false,
         thumbnail: { url: originalBasemap?.thumbnail?.url ?? '' },
       },
+      validate: basemapManager.validateBasemap,
       onSubmit: async (values): Promise<void> => {
         setSaveErrors(undefined);
         try {
@@ -266,6 +268,21 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
       };
     }, [columnDefs]);
 
+    // Only the fields the user has left show their error. The layers are not a formik field, so they show none.
+    const fieldErrors = ((): IError[] => {
+      const errorItems: IError[] = [];
+      (Object.keys(formik.errors) as (keyof BasemapTopLevelDetails)[]).forEach((fieldName) => {
+        const isTouched =
+          fieldName === 'thumbnail' ? formik.touched.thumbnail?.url : formik.touched[fieldName];
+        if (isTouched) {
+          errorItems.push(
+            ...(formatError(intl, formik.errors[fieldName] as unknown as string) ?? [])
+          );
+        }
+      });
+      return errorItems;
+    })();
+
     if (basemapsStore.composingBasemapId === undefined) {
       return null;
     }
@@ -280,6 +297,8 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
             name="name"
             value={formik.values.name}
             onChange={formik.handleChange}
+            onBlur={formik.handleBlur}
+            invalid={formik.touched.name && formik.errors.name !== undefined}
           />
 
           <Box className="basemapComposerGrid">
@@ -335,9 +354,11 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
         </Box>
 
         <PanelActions
-          errors={saveErrors}
+          errors={[...fieldErrors, ...(saveErrors ?? [])]}
           primaryLabelId="general.save-btn.text"
-          isPrimaryDisabled={!basemapManager.isSaveAllowed(formik.values)}
+          isPrimaryDisabled={
+            formik.isSubmitting || !isEmpty(basemapManager.validateBasemap(formik.values))
+          }
           onPrimary={(): void => {
             void formik.submitForm();
           }}

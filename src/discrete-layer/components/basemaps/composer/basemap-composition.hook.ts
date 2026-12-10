@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useIntl } from 'react-intl';
+import type { FormikErrors } from 'formik';
 import type { ICesiumImageryLayer } from '@map-colonies/react-components';
 import { Mode } from '../../../../common/models/mode.enum';
 import { BasemapModelType } from '../../../models/BasemapModel';
@@ -14,7 +16,7 @@ import {
 } from '../basemap-map-layers.utils';
 import { isUnresolvedLayer } from '../../helpers/basemapLayerUtils';
 import {
-  isRequiredFieldsSatisfied,
+  isValueFilled,
   BasemapDescriptorTypeName,
   getEntityDescriptors,
 } from '../../layer-details/utils';
@@ -59,9 +61,10 @@ export const useBasemapManager = (): {
   setOpacity: (layerId: string, opacity: number) => void;
   setLayersOrder: (layerIds: string[]) => void;
   convertToInputLayers: () => BasemapLayerInput[];
-  isSaveAllowed: (details: BasemapTopLevelDetails) => boolean;
+  validateBasemap: (details: BasemapTopLevelDetails) => FormikErrors<BasemapTopLevelDetails>;
   clear: () => void;
 } => {
+  const intl = useIntl();
   const store = useStore();
   const mapViewer = useMapViewer();
   const { addLayers, removeLayer: removeLayerFromMap } = useBasemapMapLayers();
@@ -195,27 +198,40 @@ export const useBasemapManager = (): {
     });
   };
 
-  // The values are checked by the `isRequired` of the basemap descriptor, so it is not allowed without one.
-  const isSaveAllowed = (details: BasemapTopLevelDetails): boolean => {
+  // The fields are checked by the `isRequired` of the basemap descriptor. The layers must also all be resolved.
+  const validateBasemap = (
+    details: BasemapTopLevelDetails
+  ): FormikErrors<BasemapTopLevelDetails> => {
     const entityDescriptors = store.discreteLayersStore.entityDescriptors as
       | EntityDescriptorModelType[]
       | undefined;
-    const categories = getEntityDescriptors(BasemapDescriptorTypeName, entityDescriptors ?? []);
-    const fields = categories.flatMap((category) => {
-      return (category.fields ?? []) as FieldConfigModelType[];
+    const fields = getEntityDescriptors(BasemapDescriptorTypeName, entityDescriptors ?? []).flatMap(
+      (category) => {
+        return (category.fields ?? []) as FieldConfigModelType[];
+      }
+    );
+    const values: Record<keyof BasemapTopLevelDetails | 'layers', unknown> = {
+      ...details,
+      thumbnail: details.thumbnail?.url,
+      layers,
+    };
+    const errors: Record<string, string> = {};
+    fields.forEach((field) => {
+      const fieldName = field.fieldName as keyof typeof values;
+      if (field.isRequired === true && fieldName in values && !isValueFilled(values[fieldName])) {
+        errors[fieldName] = intl.formatMessage(
+          { id: 'validation-general.required' },
+          { fieldName: intl.formatMessage({ id: field.label as string }) }
+        );
+      }
     });
-    if (fields.length === 0) {
-      return false;
-    }
     const hasUnresolvedLayer = layers.some((layer) => {
       return isUnresolvedLayer(layer);
     });
-    const values = {
-      ...details,
-      id: composingBasemapId,
-      layers: convertToInputLayers(),
-    };
-    return !hasUnresolvedLayer && isRequiredFieldsSatisfied(fields, values);
+    if (errors.layers === undefined && hasUnresolvedLayer) {
+      errors.layers = intl.formatMessage({ id: 'basemap.composer.unresolved-layers' });
+    }
+    return errors as FormikErrors<BasemapTopLevelDetails>;
   };
 
   const clear = useCallback((): void => {
@@ -235,7 +251,7 @@ export const useBasemapManager = (): {
     setOpacity,
     setLayersOrder,
     convertToInputLayers,
-    isSaveAllowed,
+    validateBasemap,
     clear,
   };
 };

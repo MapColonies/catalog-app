@@ -168,7 +168,7 @@ export const getFlatEntityDescriptors = (
   return flat;
 };
 
-const isValueFilled = (value: unknown): boolean => {
+export const isValueFilled = (value: unknown): boolean => {
   if (value === undefined || value === null) {
     return false;
   }
