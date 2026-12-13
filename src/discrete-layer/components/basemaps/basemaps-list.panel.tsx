@@ -37,18 +37,12 @@ import { useStore } from '../../models';
 import { BasemapModelType } from '../../models/BasemapModel';
 import { Mode } from '../../../common/models/mode.enum';
 import { useBasemapMapLayers } from './basemap-map-layers.hook';
+import { ImportPackageTooLargeError } from './basemap-import';
 import { IError, formatErrors } from '../helpers/errorUtils';
-import CONFIG from '../../../common/config';
 
 import './basemaps-list.panel.css';
 
 const IMPORT_FILE_ACCEPT = '.zip';
-const BYTES_PER_MEGABYTE = 1024 * 1024;
-const UPLOAD_MAX_SIZE_BYTES = CONFIG.UPLOAD_MAX_SIZE_BYTES;
-const MEGABYTES_DECIMALS = 100;
-const UPLOAD_MAX_SIZE_MB =
-  Math.round((UPLOAD_MAX_SIZE_BYTES / BYTES_PER_MEGABYTE) * MEGABYTES_DECIMALS) /
-  MEGABYTES_DECIMALS;
 
 interface BasemapRowProps {
   basemap: BasemapModelType;
@@ -210,24 +204,17 @@ export const BasemapsListPanel: React.FC<BasemapsPanelProps<'BasemapsList'>> = o
         return;
       }
       setImportErrors(undefined);
-      if (file.size > UPLOAD_MAX_SIZE_BYTES) {
-        reportImportFailure([
-          {
-            errText: intl.formatMessage(
-              { id: 'basemaps.list.import.too-large' },
-              { maxSizeMb: UPLOAD_MAX_SIZE_MB }
-            ),
-          },
-        ]);
-        return;
-      }
       void basemapsStore
         .validateBasemapImport(file)
         .then(() => {
           navigation.navigate('BasemapImportPreview');
         })
         .catch((error: Error) => {
-          reportImportFailure(formatErrors(intl, [error]));
+          reportImportFailure(
+            error instanceof ImportPackageTooLargeError
+              ? [{ errText: intl.formatMessage({ id: 'basemaps.list.import.too-large' }) }]
+              : formatErrors(intl, [error])
+          );
         });
     };
 
