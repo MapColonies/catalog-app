@@ -22,6 +22,7 @@ import { SourceType } from '../../models/SourceTypeEnum';
 import { IError } from '../helpers/errorUtils';
 
 import { BasemapLayerSettings, BasemapLayerSettingsValues } from './basemap-layer-settings';
+import { ExternalLayerPanel } from './external-layer.panel';
 
 const LAYER_ROOTS_NAMES: TreeRootName[] = ['catalog', 'bests'];
 
@@ -127,6 +128,14 @@ export const PickLayerPanel: React.FC<PickLayerPanelProps> = observer(
               ),
             }}
           </CatalogPicker>
+        )}
+        {sourceType === SourceType.EXTERNAL && (
+          <ExternalLayerPanel
+            onClick={(basemapLayer): void => {
+              onBasemapLayerSelected([basemapLayer]);
+            }}
+            onClose={onClose}
+          />
         )}
       </>
     );

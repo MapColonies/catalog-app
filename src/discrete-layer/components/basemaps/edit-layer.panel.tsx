@@ -8,13 +8,14 @@ import { PanelActions } from '../../../common/components/panel-actions/panel-act
 import { Mode } from '../../../common/models/mode.enum';
 import { EntityDescriptorModelType } from '../../models';
 import { BasemapLayerProps } from '../../models/BasemapLayerModelBase.props';
+import { BasemapLayerSourceUnion } from '../../models/BasemapLayerSourceModelSelector';
 import { ILayerImage } from '../../models/layerImage';
 import { useStore } from '../../models/RootStore';
-import { SourceType } from '../../models/SourceTypeEnum';
-import { isResolvedCatalogSource } from '../helpers/basemapLayerUtils';
+import { isExternalSource, isResolvedCatalogSource } from '../helpers/basemapLayerUtils';
 import { IError } from '../helpers/errorUtils';
 import { LayersDetailsComponent } from '../layer-details/layer-details';
 import { BasemapLayerSettings, BasemapLayerSettingsValues } from './basemap-layer-settings';
+import { ExternalLayerPanel } from './external-layer.panel';
 
 import './edit-layer.panel.css';
 
@@ -41,14 +42,11 @@ export const EditLayerPanel: React.FC<EditLayerPanelProps> = observer(
       },
     });
 
-    const layerRecord = isResolvedCatalogSource(layer.source)
-      ? (layer.source.layer as ILayerImage)
-      : undefined;
+    const source = layer.source as BasemapLayerSourceUnion | undefined;
+    const isExternalLayer = isExternalSource(source);
+    const layerRecord = isResolvedCatalogSource(source) ? (source.layer as ILayerImage) : undefined;
 
     const getDetailsErrorCode = (): string | undefined => {
-      if (layer.source?.type !== SourceType.CATALOG_RESOURCE) {
-        return 'XXX-not-supported-yet-XXX';
-      }
       return layerRecord === undefined ? 'basemap.edit-layer.error.layer-not-found' : undefined;
     };
     const detailsErrorCode = getDetailsErrorCode();
@@ -56,7 +54,10 @@ export const EditLayerPanel: React.FC<EditLayerPanelProps> = observer(
       detailsErrorCode === undefined ? [] : [{ level: 'error', code: detailsErrorCode }];
     const errors: IError[] = [...detailsErrors, ...settingsErrors];
 
-    return (
+    // An external layer is edited in the panel it is created in, which owns its own fields and actions.
+    return isExternalLayer ? (
+      <ExternalLayerPanel layer={layer} onClick={onLayerUpdated} onClose={onClose} />
+    ) : (
       <Box id="editLayerPanel">
         {detailsErrorCode === undefined && (
           <Box

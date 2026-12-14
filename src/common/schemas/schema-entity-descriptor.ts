@@ -51,7 +51,7 @@ const toUiFieldType = (property: JsonSchemaProperty | undefined): UiFieldType | 
   }
 };
 
-const createUiField = (
+export const createUiField = (
   fieldName: string,
   uiDescriptorFieldType: UiFieldType,
   order: number,
@@ -109,25 +109,42 @@ const getMandatoryFieldTypes = (
   });
 };
 
+/**
+ * Fields of the mandatory options of the link type. Every field carries the i18n id of its option as its `label`,
+ * so a form built from them, and any error reported for one of them, can be shown translated.
+ */
+export const getMandatoryUiFields = (
+  type: ExternalLayerType,
+  policy?: OptionsPolicy,
+  labelOf: LabelResolver = defaultLabelResolver,
+  startOrder = 0
+): UiFieldConfig[] => {
+  const fields = getMandatoryFieldTypes(type, policy).map(([key, uiType], index) => {
+    return createUiField(key, uiType, startOrder + index, labelOf(key));
+  });
+  return fields;
+};
+
+/** Entity descriptor (`UiDescriptors`) `LayersDetailsComponent` renders the given fields from. */
+export const toEntityDescriptors = (fields: UiFieldConfig[]): EntityDescriptorModelType[] => {
+  const descriptors = [
+    {
+      type: UiDescriptorsTypeName,
+      categories: [{ category: 'DUMMY', fields }],
+    },
+  ] as unknown as EntityDescriptorModelType[];
+  return descriptors;
+};
+
 /** Entity descriptor (`UiDescriptors`) whose fields are the mandatory options of the link type. */
 export const getMandatoryEntityDescriptors = (
   type: ExternalLayerType,
   policy?: OptionsPolicy,
   labelOf: LabelResolver = defaultLabelResolver
-): EntityDescriptorModelType[] =>
-  [
-    {
-      type: UiDescriptorsTypeName,
-      categories: [
-        {
-          category: 'DUMMY',
-          fields: getMandatoryFieldTypes(type, policy).map(([key, uiType], index) =>
-            createUiField(key, uiType, index, labelOf(key))
-          ),
-        },
-      ],
-    },
-  ] as unknown as EntityDescriptorModelType[];
+): EntityDescriptorModelType[] => {
+  const descriptors = toEntityDescriptors(getMandatoryUiFields(type, policy, labelOf));
+  return descriptors;
+};
 
 /** Form values of the mandatory options, ready for formik (inputs are controlled, so no `undefined`). */
 export const getMandatoryInitialValues = (
@@ -154,8 +171,8 @@ export const mandatoryValuesToOptions = (
 };
 
 export interface OptionsFormResult {
-  /** Merged options (mandatory inputs + optional JSON); `undefined` while the JSON text is not an object. */
-  options?: Record<string, unknown>;
+  /** Merged options (mandatory inputs + optional JSON); the JSON half is left out while its text is not an object. */
+  options: Record<string, unknown>;
   valid: boolean;
   /** Issues of mandatory inputs, by option name. */
   fieldIssues: Record<string, string>;
@@ -173,33 +190,29 @@ export const validateOptionsForm = (
   optionalText: string,
   policy?: OptionsPolicy
 ): OptionsFormResult => {
-  let optional: unknown;
+  // Text the editor cannot offer as options is reported and dropped, never returned instead of the field issues:
+  // both halves are shown at once, each where the user fixes it.
+  const editorIssues: OptionsIssue[] = [];
+  let optional: Record<string, unknown> = {};
   try {
-    optional = JSON.parse(optionalText.trim() === '' ? '{}' : optionalText);
+    const parsed: unknown = JSON.parse(optionalText.trim() === '' ? '{}' : optionalText);
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+      editorIssues.push({ path: '', message: 'Expected a JSON object' });
+    } else {
+      optional = parsed as Record<string, unknown>;
+    }
   } catch (e) {
-    return {
-      valid: false,
-      fieldIssues: {},
-      editorIssues: [{ path: '', message: `Invalid JSON: ${(e as Error).message}` }],
-    };
-  }
-  if (typeof optional !== 'object' || optional === null || Array.isArray(optional)) {
-    return {
-      valid: false,
-      fieldIssues: {},
-      editorIssues: [{ path: '', message: 'Expected a JSON object' }],
-    };
+    editorIssues.push({ path: '', message: `Invalid JSON: ${(e as Error).message}` });
   }
 
   const optionalKeys = new Set(getModeKeys(type, 'optional'));
   const misplaced = Object.keys(optional).filter((key) => !optionalKeys.has(key));
-  const editorIssues: OptionsIssue[] = misplaced.map((key) => ({
-    path: key,
-    message: 'Option is not part of the optional options',
-  }));
+  misplaced.forEach((key) => {
+    editorIssues.push({ path: key, message: 'Option is not part of the optional options' });
+  });
 
   const options = {
-    ...(optional as Record<string, unknown>),
+    ...optional,
     ...mandatoryValuesToOptions(type, mandatoryValues, policy),
   };
   const result = getOptionsSchema(type, policy).safeParse(options);
