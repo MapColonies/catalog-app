@@ -4,12 +4,6 @@ import { CatalogResourceSourceModelType } from './CatalogResourceSourceModel';
 import { ExternalLayerSourceModelType } from './ExternalLayerSourceModel';
 import { SourceType } from './SourceTypeEnum';
 
-/**
- * The persisted shape of a layer source turned into the shape the create and update mutations take:
- * only the branch's own identifying fields, never the resolved catalog layer or its capabilities.
- * It lives next to the models, and not with the map helpers that use it too, so that the basemaps
- * store can reach it without importing the component layer.
- */
 export const toInputLayerSource = (
   source: BasemapLayerSourceUnion | undefined
 ): BasemapLayerSourceInput => {
