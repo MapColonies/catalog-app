@@ -832,6 +832,8 @@
   "basemaps.list.actions.export.in-progress": "מכין את חבילת הייצוא…",
   "basemaps.list.actions.export.failed": "ייצוא נכשל",
   "basemaps.list.actions.make-default": "הגדר כברירת מחדל",
+  "basemaps.list.actions.make-default.in-progress": "מגדיר כברירת מחדל…",
+  "basemaps.list.actions.make-default.failed": "לא ניתן להגדיר את מפת הבסיס כברירת מחדל",
   "basemap.composer.source-selector.catalog-resource": "משאב קטלוג",
   "basemap.composer.source-selector.external": "חיצוני",
   "basemap.composer.thumbnail.title": "תמונה ממוזערת",

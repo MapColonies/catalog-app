@@ -51,6 +51,7 @@ interface BasemapRowProps {
   onAction: (action: IAction['action'], id: string) => void;
   scrollTick: number;
   isExporting: boolean;
+  isMakingDefault: boolean;
 }
 
 const BasemapRow: React.FC<BasemapRowProps> = ({
@@ -61,6 +62,7 @@ const BasemapRow: React.FC<BasemapRowProps> = ({
   onAction,
   scrollTick,
   isExporting,
+  isMakingDefault,
 }) => {
   const intl = useIntl();
   const [isMenuOpen, setIsMenuOpen] = useState<boolean>(false);
@@ -106,6 +108,15 @@ const BasemapRow: React.FC<BasemapRowProps> = ({
               <CircularProgress className="basemapExportProgress" size="small" />
             </Tooltip>
           )}
+          {isMakingDefault && (
+            <Tooltip
+              content={intl.formatMessage({
+                id: 'basemaps.list.actions.make-default.in-progress',
+              })}
+            >
+              <CircularProgress className="basemapExportProgress" size="small" />
+            </Tooltip>
+          )}
           <IconButton
             className={isShown ? 'mc-icon-Show' : 'mc-icon-Hide'}
             onClick={(): void => onToggleShow(basemap.id)}
@@ -132,13 +143,17 @@ const BasemapRow: React.FC<BasemapRowProps> = ({
                       <Box className="menuSeparator" />
                     )}
                     {actionGroup.group.map((action) => {
-                      const isActionBusy = action.action === GeneralAction.export && isExporting;
+                      const isMakeDefault = action.action === BasemapAction.makeDefault;
+                      const isActionBusy =
+                        (action.action === GeneralAction.export && isExporting) ||
+                        (isMakeDefault && isMakingDefault);
+                      const isActionDisabled = isActionBusy || (isMakeDefault && basemap.isCurrent);
                       return (
                         <MenuItem
                           key={action.action}
-                          disabled={isActionBusy}
+                          disabled={isActionDisabled}
                           onClick={(): void => {
-                            if (isActionBusy) return;
+                            if (isActionDisabled) return;
                             onAction(action.action, basemap.id);
                             setIsMenuOpen(false);
                           }}
@@ -284,6 +299,7 @@ export const BasemapsListPanel: React.FC<BasemapsPanelProps<'BasemapsList'>> = o
               actions={basemapActions}
               scrollTick={scrollTick}
               isExporting={basemapsStore.isExporting(basemap.id)}
+              isMakingDefault={basemapsStore.isMakingDefault(basemap.id)}
               onToggleShow={(id): void => basemapsStore.toggleBasemap(id)}
               onAction={(action, id): void => {
                 switch (action) {
@@ -307,7 +323,22 @@ export const BasemapsListPanel: React.FC<BasemapsPanelProps<'BasemapsList'>> = o
                     });
                     break;
                   case BasemapAction.makeDefault:
-                    basemapsStore.makeDefaultBasemap(id);
+                    void basemapsStore.makeDefaultBasemap(id).catch((error: Error) => {
+                      queue.notify({
+                        body: (
+                          <ErrorNotification
+                            className="errorNotification"
+                            message={intl.formatMessage({
+                              id: 'basemaps.list.actions.make-default.failed',
+                            })}
+                            details={formatErrors(intl, [error])
+                              .map((formatted) => formatted.errText)
+                              .join(' ')
+                              .replace(/<[^>]*>/g, ' ')}
+                          />
+                        ),
+                      });
+                    });
                     break;
                   default:
                     break;

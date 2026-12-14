@@ -101,6 +101,7 @@ interface RootLikeMocks {
   mutateCreateBasemap: jest.Mock;
   mutateUpdateBasemap: jest.Mock;
   mutateUploadBasemapThumbnail: jest.Mock;
+  queryBasemaps: jest.Mock;
 }
 
 const asQuery = <T>(result: Promise<T>): { currentPromise: () => Promise<T> } => ({
@@ -120,7 +121,7 @@ const importedBasemap = (overrides: Partial<BasemapModelType> = {}): BasemapMode
     ...overrides,
   } as unknown as BasemapModelType);
 
-function createStoreUnderRoot(): {
+function createStoreUnderRoot(basemaps: BasemapModelType[] = [BASEMAP]): {
   store: ReturnType<typeof basemapsManagementStore.create>;
   root: RootLikeMocks;
 } {
@@ -130,12 +131,13 @@ function createStoreUnderRoot(): {
     mutateUploadBasemapThumbnail: jest.fn(() =>
       Promise.resolve({ uploadBasemapThumbnail: { url: 'http://data/captured.png' } })
     ),
+    queryBasemaps: jest.fn(() => ({ refetch: () => Promise.resolve({ basemaps: [] }) })),
   };
   const rootLike = types
     .model('RootLike', { basemapsStore: basemapsManagementStore })
     .volatile(() => mocks);
   const instance = rootLike.create({
-    basemapsStore: { state: ResponseState.IDLE, basemaps: [BASEMAP] },
+    basemapsStore: { state: ResponseState.IDLE, basemaps },
   });
   return { store: instance.basemapsStore, root: mocks };
 }
@@ -342,5 +344,152 @@ describe('basemapsManagementStore composing imported content', () => {
 
     expect(root.mutateUpdateBasemap).toHaveBeenCalledTimes(1);
     expect(root.mutateCreateBasemap).not.toHaveBeenCalled();
+  });
+});
+
+const PERSISTED_THUMBNAIL_URL = 'http://data/thumbnails/b1.png?v=3';
+
+const persistedBasemap = (overrides: Partial<BasemapModelType> = {}): BasemapModelType =>
+  ({
+    id: 'b1',
+    name: 'World Imagery',
+    isCurrent: false,
+    isForPreview: true,
+    thumbnail: { url: PERSISTED_THUMBNAIL_URL },
+    layers: [
+      {
+        id: 'l1',
+        order: 0,
+        opacity: 0.8,
+        shouldBeUsedInModelDraping: true,
+        source: {
+          __typename: 'ExternalLayerSource',
+          type: 'EXTERNAL',
+          status: 'RESOLVED',
+          details: {
+            __typename: 'ExternalLayerDetails',
+            protocol: 'XYZ',
+            name: 'OpenStreetMap',
+            url: 'https://tile/{z}/{x}/{y}.png',
+          },
+        },
+      },
+    ],
+    ...overrides,
+  } as unknown as BasemapModelType);
+
+describe('basemapsManagementStore.makeDefaultBasemap', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('leaves out a layer flag the persisted basemap does not carry', async () => {
+    const { store, root } = createStoreUnderRoot([
+      persistedBasemap({
+        layers: [
+          { id: 'l1', order: 0, opacity: 1, shouldBeUsedInModelDraping: null, source: undefined },
+        ],
+      } as unknown as Partial<BasemapModelType>),
+    ]);
+
+    await store.makeDefaultBasemap('b1');
+
+    const [variables] = root.mutateUpdateBasemap.mock.calls[0] as [
+      { data: { layers: Record<string, unknown>[] } }
+    ];
+    expect(variables.data.layers[0]).not.toHaveProperty('shouldBeUsedInModelDraping');
+  });
+
+  it('updates the basemap with isCurrent, keeping everything else it was persisted with', async () => {
+    const { store, root } = createStoreUnderRoot([persistedBasemap()]);
+
+    await store.makeDefaultBasemap('b1');
+
+    expect(root.mutateUpdateBasemap).toHaveBeenCalledTimes(1);
+    const [variables] = root.mutateUpdateBasemap.mock.calls[0] as [
+      { id: string; data: Record<string, unknown> }
+    ];
+    expect(variables.id).toBe('b1');
+    expect(variables.data).toEqual({
+      name: 'World Imagery',
+      thumbnail: { url: PERSISTED_THUMBNAIL_URL },
+      isCurrent: true,
+      isForPreview: true,
+      layers: [
+        {
+          id: 'l1',
+          order: 0,
+          opacity: 0.8,
+          shouldBeUsedInModelDraping: true,
+          source: {
+            type: 'EXTERNAL',
+            details: {
+              protocol: 'XYZ',
+              name: 'OpenStreetMap',
+              url: 'https://tile/{z}/{x}/{y}.png',
+            },
+          },
+        },
+      ],
+    });
+  });
+
+  it('re-reads the list, so the basemap that held the flag loses it', async () => {
+    const { store, root } = createStoreUnderRoot([persistedBasemap()]);
+
+    await store.makeDefaultBasemap('b1');
+
+    expect(root.queryBasemaps).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends nothing for a basemap that is already the default', async () => {
+    const { store, root } = createStoreUnderRoot([persistedBasemap({ isCurrent: true })]);
+
+    await store.makeDefaultBasemap('b1');
+
+    expect(root.mutateUpdateBasemap).not.toHaveBeenCalled();
+    expect(root.queryBasemaps).not.toHaveBeenCalled();
+  });
+
+  it('sends nothing for a basemap the list does not hold', async () => {
+    const { store, root } = createStoreUnderRoot([persistedBasemap()]);
+
+    await store.makeDefaultBasemap('other');
+
+    expect(root.mutateUpdateBasemap).not.toHaveBeenCalled();
+  });
+
+  it('reports the basemap as busy only while the update runs, and ignores a repeated click', async () => {
+    let settle: (value: unknown) => void = () => undefined;
+    const { store, root } = createStoreUnderRoot([persistedBasemap()]);
+    root.mutateUpdateBasemap.mockReturnValueOnce(
+      asQuery(
+        new Promise((resolve) => {
+          settle = resolve;
+        })
+      )
+    );
+
+    const inFlight = store.makeDefaultBasemap('b1');
+    expect(store.isMakingDefault('b1')).toBe(true);
+    expect(store.isMakingDefault('other')).toBe(false);
+
+    await store.makeDefaultBasemap('b1');
+    expect(root.mutateUpdateBasemap).toHaveBeenCalledTimes(1);
+
+    settle({});
+    await inFlight;
+
+    expect(store.isMakingDefault('b1')).toBe(false);
+  });
+
+  it('clears the busy state and surfaces the error when the update fails', async () => {
+    const { store, root } = createStoreUnderRoot([persistedBasemap()]);
+    root.mutateUpdateBasemap.mockReturnValueOnce(asQuery(Promise.reject(new Error('BFF is down'))));
+
+    await expect(store.makeDefaultBasemap('b1')).rejects.toThrow('BFF is down');
+
+    expect(store.isMakingDefault('b1')).toBe(false);
+    expect(root.queryBasemaps).not.toHaveBeenCalled();
   });
 });

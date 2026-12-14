@@ -1,11 +1,13 @@
 import { types, getParent, flow } from 'mobx-state-tree';
 import { cloneDeep } from 'lodash';
+import { omitDeep } from '../../common/helpers/object';
 import { v4 as uuidv4 } from 'uuid';
 import { ResponseState } from '../../common/models/response-state.enum';
 import { ModelBase } from './ModelBase';
 import { BasemapModelType } from './BasemapModel';
 import type { BasemapTopLevelDetails } from '../components/basemaps/composer/basemap-composition.hook';
 import { BasemapInput, BasemapLayerInput } from './RootStore.base';
+import { toInputLayerSource } from './basemapLayerSourceInput';
 import { downloadBlobToClient } from '../components/layer-details/utils';
 import { fetchBasemapExport, BasemapExportDownload } from '../components/basemaps/basemap-export';
 import { fetchBasemapImportValidation } from '../components/basemaps/basemap-import';
@@ -56,6 +58,7 @@ export const basemapsManagementStore = ModelBase
     basemaps: types.maybe(types.frozen<BasemapModelType[]>([])),
     shownBasemapId: types.maybe(types.string),
     exportingBasemapIds: types.array(types.string),
+    makingDefaultBasemapIds: types.array(types.string),
     // Set while the composer is open. The layers being composed live on the map's `layersManager`, not here.
     composingBasemapId: types.maybe(types.string),
     importedBasemap: types.maybe(types.frozen<BasemapModelType>()),
@@ -83,6 +86,9 @@ export const basemapsManagementStore = ModelBase
       },
       isExporting(id: string): boolean {
         return self.exportingBasemapIds.includes(id);
+      },
+      isMakingDefault(id: string): boolean {
+        return self.makingDefaultBasemapIds.includes(id);
       },
     };
   })
@@ -138,9 +144,45 @@ export const basemapsManagementStore = ModelBase
       self.importedBasemap = undefined;
     };
 
-    const makeDefaultBasemap = (id: string): void => {
-      console.log(`MAKE DEFAULT basemap ${id}`);
-    };
+    const toBasemapInput = (basemap: BasemapModelType): BasemapInput => ({
+      name: basemap.name ?? '',
+      thumbnail: { url: basemap.thumbnail?.url ?? '' },
+      isCurrent: basemap.isCurrent === true,
+      isForPreview: basemap.isForPreview === true,
+      layers: (basemap.layers ?? []).map((layer) => {
+        const input = {
+          id: layer.id,
+          order: layer.order,
+          opacity: layer.opacity,
+          source: omitDeep(toInputLayerSource(layer.source), ['__typename']),
+        } as BasemapLayerInput;
+        return layer.shouldBeUsedInModelDraping == null
+          ? input
+          : { ...input, shouldBeUsedInModelDraping: layer.shouldBeUsedInModelDraping };
+      }),
+    });
+
+    const makeDefaultBasemap: (id: string) => Promise<void> = flow(function* makeDefaultBasemap(
+      id: string
+    ) {
+      const basemap = self.basemaps?.find((candidate) => candidate.id === id);
+      if (
+        basemap === undefined ||
+        basemap.isCurrent === true ||
+        self.makingDefaultBasemapIds.includes(id)
+      ) {
+        return;
+      }
+      self.makingDefaultBasemapIds.push(id);
+      try {
+        yield self.root
+          .mutateUpdateBasemap({ id, data: { ...toBasemapInput(basemap), isCurrent: true } }, 'id')
+          .currentPromise();
+        yield getBasemaps();
+      } finally {
+        self.makingDefaultBasemapIds.remove(id);
+      }
+    });
 
     // A new basemap (no `id`) gets a fresh id. An imported one is new too: it keeps the content
     // `validateBasemapImport` produced, but none of the identity of the basemap it was exported from.

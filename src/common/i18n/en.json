@@ -832,6 +832,8 @@
   "basemaps.list.actions.export.in-progress": "Preparing the export package…",
   "basemaps.list.actions.export.failed": "Export failed",
   "basemaps.list.actions.make-default": "Make Default",
+  "basemaps.list.actions.make-default.in-progress": "Setting as default…",
+  "basemaps.list.actions.make-default.failed": "Could not set the default basemap",
   "basemap.composer.source-selector.catalog-resource": "Catalog resource",
   "basemap.composer.source-selector.external": "External",
   "basemap.composer.thumbnail.title": "Thumbnail",
