@@ -42,6 +42,7 @@
 .basemapImportPreviewGrid {
   border: 1px solid var(--mdc-theme-gc-selection-background, #fff);
   border-radius: 6px;
+  padding: 12px;
 }
 
 .basemapImportPreviewThumbnail {
@@ -94,7 +95,16 @@
 }
 
 .basemapImportPreviewRolesWarning {
-  display: block;
+  display: flex;
+  align-items: center;
+}
+
+.basemapImportPreviewRolesWarning .warningIcon {
+  flex-shrink: 0;
+}
+
+.basemapImportPreviewRolesWarningText {
+  padding-inline-start: 16px;
 }
 
 .basemapImportPreviewSection {
@@ -111,6 +121,7 @@
 }
 
 .basemapImportPreviewSectionTitle {
+  margin-top: 12px;
   font-weight: bold;
 }
 
