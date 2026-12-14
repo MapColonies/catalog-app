@@ -57,13 +57,32 @@ describe('basemapsManagementStore.exportBasemap', () => {
     const store = createStore();
 
     const inFlight = store.exportBasemap('b1');
-    expect(store.isExporting('b1')).toBe(true);
-    expect(store.isExporting('other')).toBe(false);
+    expect(store.isBusy).toBe(true);
+    expect(store.busyBasemapId).toBe('b1');
 
     settle({ blob: ZIP, fileName: 'World Imagery.zip' });
     await inFlight;
 
-    expect(store.isExporting('b1')).toBe(false);
+    expect(store.isBusy).toBe(false);
+    expect(store.busyBasemapId).toBeUndefined();
+  });
+
+  it('turns down a second action, on any basemap, while one is still running', async () => {
+    let settle: (value: { blob: Blob; fileName: string }) => void = () => undefined;
+    mockedFetchBasemapExport.mockReturnValueOnce(
+      new Promise((resolve) => {
+        settle = resolve;
+      })
+    );
+    const store = createStore();
+
+    const first = store.exportBasemap('b1');
+    await store.exportBasemap('other');
+
+    expect(mockedFetchBasemapExport).toHaveBeenCalledTimes(1);
+
+    settle({ blob: ZIP, fileName: 'World Imagery.zip' });
+    await first;
   });
 
   it('ignores a repeated click while the same basemap is still exporting', async () => {
@@ -92,7 +111,7 @@ describe('basemapsManagementStore.exportBasemap', () => {
     const store = createStore();
 
     await expect(store.exportBasemap('b1')).rejects.toThrow('basemap "b1" was not found');
-    expect(store.isExporting('b1')).toBe(false);
+    expect(store.isBusy).toBe(false);
     expect(mockedDownload).not.toHaveBeenCalled();
   });
 });
@@ -471,8 +490,8 @@ describe('basemapsManagementStore.makeDefaultBasemap', () => {
     );
 
     const inFlight = store.makeDefaultBasemap('b1');
-    expect(store.isMakingDefault('b1')).toBe(true);
-    expect(store.isMakingDefault('other')).toBe(false);
+    expect(store.isBusy).toBe(true);
+    expect(store.busyBasemapId).toBe('b1');
 
     await store.makeDefaultBasemap('b1');
     expect(root.mutateUpdateBasemap).toHaveBeenCalledTimes(1);
@@ -480,7 +499,8 @@ describe('basemapsManagementStore.makeDefaultBasemap', () => {
     settle({});
     await inFlight;
 
-    expect(store.isMakingDefault('b1')).toBe(false);
+    expect(store.isBusy).toBe(false);
+    expect(store.busyBasemapId).toBeUndefined();
   });
 
   it('clears the busy state and surfaces the error when the update fails', async () => {
@@ -489,7 +509,7 @@ describe('basemapsManagementStore.makeDefaultBasemap', () => {
 
     await expect(store.makeDefaultBasemap('b1')).rejects.toThrow('BFF is down');
 
-    expect(store.isMakingDefault('b1')).toBe(false);
+    expect(store.isBusy).toBe(false);
     expect(root.queryBasemaps).not.toHaveBeenCalled();
   });
 });

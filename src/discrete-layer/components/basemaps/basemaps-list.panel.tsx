@@ -50,8 +50,8 @@ interface BasemapRowProps {
   actions: IActionGroup[];
   onAction: (action: IAction['action'], id: string) => void;
   scrollTick: number;
-  isExporting: boolean;
-  isMakingDefault: boolean;
+  isBusy: boolean;
+  isWorkedOn: boolean;
 }
 
 const BasemapRow: React.FC<BasemapRowProps> = ({
@@ -61,8 +61,8 @@ const BasemapRow: React.FC<BasemapRowProps> = ({
   actions,
   onAction,
   scrollTick,
-  isExporting,
-  isMakingDefault,
+  isBusy,
+  isWorkedOn,
 }) => {
   const intl = useIntl();
   const [isMenuOpen, setIsMenuOpen] = useState<boolean>(false);
@@ -101,19 +101,8 @@ const BasemapRow: React.FC<BasemapRowProps> = ({
           )}
         </ListItemText>
         <ListItemMeta className="basemapListItemActions">
-          {isExporting && (
-            <Tooltip
-              content={intl.formatMessage({ id: 'basemaps.list.actions.export.in-progress' })}
-            >
-              <CircularProgress className="basemapExportProgress" size="small" />
-            </Tooltip>
-          )}
-          {isMakingDefault && (
-            <Tooltip
-              content={intl.formatMessage({
-                id: 'basemaps.list.actions.make-default.in-progress',
-              })}
-            >
+          {isWorkedOn && (
+            <Tooltip content={intl.formatMessage({ id: 'basemaps.list.actions.in-progress' })}>
               <CircularProgress className="basemapExportProgress" size="small" />
             </Tooltip>
           )}
@@ -125,6 +114,7 @@ const BasemapRow: React.FC<BasemapRowProps> = ({
             <IconButton
               key={action.action}
               className={action.symbol.class}
+              disabled={isBusy}
               onClick={(): void => onAction(action.action, basemap.id)}
             />
           ))}
@@ -143,11 +133,9 @@ const BasemapRow: React.FC<BasemapRowProps> = ({
                       <Box className="menuSeparator" />
                     )}
                     {actionGroup.group.map((action) => {
-                      const isMakeDefault = action.action === BasemapAction.makeDefault;
-                      const isActionBusy =
-                        (action.action === GeneralAction.export && isExporting) ||
-                        (isMakeDefault && isMakingDefault);
-                      const isActionDisabled = isActionBusy || (isMakeDefault && basemap.isCurrent);
+                      const isActionDisabled =
+                        isBusy ||
+                        (action.action === BasemapAction.makeDefault && basemap.isCurrent);
                       return (
                         <MenuItem
                           key={action.action}
@@ -159,15 +147,11 @@ const BasemapRow: React.FC<BasemapRowProps> = ({
                           }}
                         >
                           <Box className="basemapMenuItem">
-                            {isActionBusy ? (
-                              <CircularProgress className="basemapMenuItemProgress" size="small" />
-                            ) : (
-                              (action.symbol.class || action.symbol.icon) && (
-                                <IconButton
-                                  className={action.symbol.class}
-                                  icon={action.symbol.icon}
-                                />
-                              )
+                            {(action.symbol.class || action.symbol.icon) && (
+                              <IconButton
+                                className={action.symbol.class}
+                                icon={action.symbol.icon}
+                              />
                             )}
                             <Typography tag="span">
                               {intl.formatMessage({ id: action.title.translationId })}
@@ -200,31 +184,35 @@ export const BasemapsListPanel: React.FC<BasemapsPanelProps<'BasemapsList'>> = o
     const { addLayers, removeLayer } = useBasemapMapLayers();
     const basemapActions = store.actionDispatcherStore.getEntityActionGroups(BASEMAP_ENTITY);
     const [scrollTick, setScrollTick] = useState<number>(0);
-    const [importErrors, setImportErrors] = useState<IError[]>();
+    const [actionErrors, setActionErrors] = useState<IError[]>();
     const importInputRef = useRef<HTMLInputElement>(null);
 
     const basemaps = basemapsStore.basemaps ?? [];
 
-    const reportImportFailure = (errors: IError[]): void => {
-      setImportErrors(
-        errors.map((error) => ({ ...error, code: 'basemaps.list.import.failed', level: 'error' }))
+    const reportFailure = (code: string, error: Error): void => {
+      setActionErrors(
+        formatErrors(intl, [error]).map((formatted, index) => ({
+          ...formatted,
+          code: index === 0 ? code : undefined,
+          level: 'error',
+        }))
       );
     };
 
     const handleImportFileSelected = (evt: React.ChangeEvent<HTMLInputElement>): void => {
       const file = evt.target.files?.[0];
       evt.target.value = '';
-      if (!file || basemapsStore.isImporting) {
+      if (!file || basemapsStore.isBusy) {
         return;
       }
-      setImportErrors(undefined);
+      setActionErrors(undefined);
       void basemapsStore
         .validateBasemapImport(file)
         .then(() => {
           navigation.navigate('BasemapImportPreview');
         })
         .catch((error: Error) => {
-          reportImportFailure(formatErrors(intl, [error]));
+          reportFailure('basemaps.list.import.failed', error);
         });
     };
 
@@ -263,9 +251,9 @@ export const BasemapsListPanel: React.FC<BasemapsPanelProps<'BasemapsList'>> = o
                   basemapsStore.isImporting ? ' basemapImportButtonBusy' : ''
                 }`}
                 outlined
-                disabled={basemapsStore.isImporting}
+                disabled={basemapsStore.isBusy}
                 onClick={(): void => {
-                  if (!basemapsStore.isImporting) {
+                  if (!basemapsStore.isBusy) {
                     importInputRef.current?.click();
                   }
                 }}
@@ -298,8 +286,8 @@ export const BasemapsListPanel: React.FC<BasemapsPanelProps<'BasemapsList'>> = o
               isShown={basemapsStore.shownBasemapId === basemap.id}
               actions={basemapActions}
               scrollTick={scrollTick}
-              isExporting={basemapsStore.isExporting(basemap.id)}
-              isMakingDefault={basemapsStore.isMakingDefault(basemap.id)}
+              isBusy={basemapsStore.isBusy}
+              isWorkedOn={basemapsStore.busyBasemapId === basemap.id}
               onToggleShow={(id): void => basemapsStore.toggleBasemap(id)}
               onAction={(action, id): void => {
                 switch (action) {
@@ -323,21 +311,9 @@ export const BasemapsListPanel: React.FC<BasemapsPanelProps<'BasemapsList'>> = o
                     });
                     break;
                   case BasemapAction.makeDefault:
+                    setActionErrors(undefined);
                     void basemapsStore.makeDefaultBasemap(id).catch((error: Error) => {
-                      queue.notify({
-                        body: (
-                          <ErrorNotification
-                            className="errorNotification"
-                            message={intl.formatMessage({
-                              id: 'basemaps.list.actions.make-default.failed',
-                            })}
-                            details={formatErrors(intl, [error])
-                              .map((formatted) => formatted.errText)
-                              .join(' ')
-                              .replace(/<[^>]*>/g, ' ')}
-                          />
-                        ),
-                      });
+                      reportFailure('basemaps.list.actions.make-default.failed', error);
                     });
                     break;
                   default:
@@ -348,7 +324,7 @@ export const BasemapsListPanel: React.FC<BasemapsPanelProps<'BasemapsList'>> = o
           ))}
         </List>
         <Box className="basemapsListPanelErrors">
-          <ErrorPresentor errors={importErrors} />
+          <ErrorPresentor errors={actionErrors} />
         </Box>
       </Box>
     );

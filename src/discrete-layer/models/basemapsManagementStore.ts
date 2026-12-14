@@ -57,8 +57,7 @@ export const basemapsManagementStore = ModelBase
     ),
     basemaps: types.maybe(types.frozen<BasemapModelType[]>([])),
     shownBasemapId: types.maybe(types.string),
-    exportingBasemapIds: types.array(types.string),
-    makingDefaultBasemapIds: types.array(types.string),
+    busyBasemapId: types.maybe(types.string),
     // Set while the composer is open. The layers being composed live on the map's `layersManager`, not here.
     composingBasemapId: types.maybe(types.string),
     importedBasemap: types.maybe(types.frozen<BasemapModelType>()),
@@ -84,11 +83,8 @@ export const basemapsManagementStore = ModelBase
       get composingBasemap(): BasemapModelType | undefined {
         return self.importedBasemap ?? findPersistedComposingBasemap();
       },
-      isExporting(id: string): boolean {
-        return self.exportingBasemapIds.includes(id);
-      },
-      isMakingDefault(id: string): boolean {
-        return self.makingDefaultBasemapIds.includes(id);
+      get isBusy(): boolean {
+        return self.isImporting || self.busyBasemapId !== undefined;
       },
     };
   })
@@ -114,21 +110,24 @@ export const basemapsManagementStore = ModelBase
     };
 
     const exportBasemap: (id: string) => Promise<void> = flow(function* exportBasemap(id: string) {
-      if (self.exportingBasemapIds.includes(id)) {
+      if (self.busyBasemapId !== undefined) {
         return;
       }
-      self.exportingBasemapIds.push(id);
+      self.busyBasemapId = id;
       try {
         const basemapName = self.basemaps?.find((basemap) => basemap.id === id)?.name;
         const exported: BasemapExportDownload = yield fetchBasemapExport(id, basemapName);
         downloadBlobToClient(exported.blob, exported.fileName);
       } finally {
-        self.exportingBasemapIds.remove(id);
+        self.busyBasemapId = undefined;
       }
     });
 
     const validateBasemapImport: (file: File) => Promise<void> = flow(
       function* validateBasemapImport(file: File) {
+        if (self.isBusy) {
+          return;
+        }
         self.importedBasemap = undefined;
         self.isImporting = true;
         try {
@@ -166,21 +165,17 @@ export const basemapsManagementStore = ModelBase
       id: string
     ) {
       const basemap = self.basemaps?.find((candidate) => candidate.id === id);
-      if (
-        basemap === undefined ||
-        basemap.isCurrent === true ||
-        self.makingDefaultBasemapIds.includes(id)
-      ) {
+      if (basemap === undefined || basemap.isCurrent === true || self.busyBasemapId !== undefined) {
         return;
       }
-      self.makingDefaultBasemapIds.push(id);
+      self.busyBasemapId = id;
       try {
         yield self.root
           .mutateUpdateBasemap({ id, data: { ...toBasemapInput(basemap), isCurrent: true } }, 'id')
           .currentPromise();
         yield getBasemaps();
       } finally {
-        self.makingDefaultBasemapIds.remove(id);
+        self.busyBasemapId = undefined;
       }
     });
 
