@@ -37,7 +37,6 @@ import { useStore } from '../../models';
 import { BasemapModelType } from '../../models/BasemapModel';
 import { Mode } from '../../../common/models/mode.enum';
 import { useBasemapMapLayers } from './basemap-map-layers.hook';
-import { ImportPackageTooLargeError } from './basemap-import';
 import { IError, formatErrors } from '../helpers/errorUtils';
 
 import './basemaps-list.panel.css';
@@ -210,11 +209,7 @@ export const BasemapsListPanel: React.FC<BasemapsPanelProps<'BasemapsList'>> = o
           navigation.navigate('BasemapImportPreview');
         })
         .catch((error: Error) => {
-          reportImportFailure(
-            error instanceof ImportPackageTooLargeError
-              ? [{ errText: intl.formatMessage({ id: 'basemaps.list.import.too-large' }) }]
-              : formatErrors(intl, [error])
-          );
+          reportImportFailure(formatErrors(intl, [error]));
         });
     };
 
