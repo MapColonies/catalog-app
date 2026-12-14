@@ -88,9 +88,12 @@ export const BasemapImportPreview: React.FC<BasemapsPanelProps<'BasemapImportPre
             </Box>
             <Box className="basemapImportPreviewRoles">
               {hasRoleAssignment && (
-                <Typography tag="span" className="basemapImportPreviewRolesWarning warning">
-                  {intl.formatMessage({ id: 'basemap.import-preview.roles-warning' })}
-                </Typography>
+                <Box className="basemapImportPreviewRolesWarning warning">
+                  <Icon className="warningIcon mc-icon-Status-Warnings" />
+                  <Typography tag="span" className="basemapImportPreviewRolesWarningText">
+                    {intl.formatMessage({ id: 'basemap.import-preview.roles-warning' })}
+                  </Typography>
+                </Box>
               )}
               <PreviewRole
                 labelId="basemap.composer.comprehensive-change.current"
