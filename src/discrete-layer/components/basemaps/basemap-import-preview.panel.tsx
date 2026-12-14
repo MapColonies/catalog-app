@@ -76,7 +76,10 @@ export const BasemapImportPreview: React.FC<BasemapsPanelProps<'BasemapImportPre
           </Typography>
 
           <Box className="basemapImportPreviewHeader">
-            <FieldSet className="basemapImportPreviewThumbnail">
+            <FieldSet
+              label={intl.formatMessage({ id: 'basemap.composer.thumbnail.title' })}
+              className="basemapImportPreviewThumbnail"
+            >
               {importedBasemap.thumbnail?.url !== undefined &&
               importedBasemap.thumbnail.url !== '' ? (
                 <img src={importedBasemap.thumbnail.url} alt={importedBasemap.name} />
