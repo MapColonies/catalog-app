@@ -822,7 +822,6 @@
   "basemaps.list.import.tooltip": "ייבוא מפת בסיס",
   "basemaps.list.import.in-progress": "מאמת את חבילת הייבוא…",
   "basemaps.list.import.failed": "הייבוא נכשל: {value}",
-  "basemaps.list.import.too-large": "הקובץ שנבחר גדול מהמגבלה של {maxSizeMb}MB.",
   "basemaps.list.new": "חדש",
   "basemaps.list.new.tooltip": "צור מפת בסיס",
   "basemaps.list.current-map": "מפה נוכחית",
