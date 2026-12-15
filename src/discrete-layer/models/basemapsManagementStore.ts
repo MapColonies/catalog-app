@@ -6,16 +6,27 @@ import { ResponseState } from '../../common/models/response-state.enum';
 import { ModelBase } from './ModelBase';
 import { BasemapModelType } from './BasemapModel';
 import type { BasemapTopLevelDetails } from '../components/basemaps/composer/basemap-composition.hook';
-import { BasemapInput, BasemapLayerInput } from './RootStore.base';
-import { toInputLayerSource } from './basemapLayerSourceInput';
+import { BasemapInput, BasemapLayerInput, BasemapLayerSourceInput } from './RootStore.base';
+import { BasemapLayerSourceUnion } from './BasemapLayerSourceModelSelector';
+import { CatalogResourceSourceModelType } from './CatalogResourceSourceModel';
+import { ExternalLayerSourceModelType } from './ExternalLayerSourceModel';
+import { SourceType } from './SourceTypeEnum';
 import { downloadBlobToClient } from '../components/layer-details/utils';
 import { fetchBasemapExport, BasemapExportDownload } from '../components/basemaps/basemap-export';
 import { fetchBasemapImportValidation } from '../components/basemaps/basemap-import';
 import { IRootStore, RootStoreType } from './RootStore';
 
-// Requests the full basemap entity against `catalog-web-app-bff`'s `basemaps` query, including both
-// `BasemapLayerSource` union branches - a plain string selector, since the union's inline fragments
-// aren't worth building through the generated selector classes here.
+export const toInputLayerSource = (
+  source: BasemapLayerSourceUnion | undefined
+): BasemapLayerSourceInput => {
+  if (source?.type === SourceType.EXTERNAL) {
+    const { details } = source as ExternalLayerSourceModelType;
+    return { type: source.type, details } as BasemapLayerSourceInput;
+  }
+  const { domain, uniqueness } = (source ?? {}) as CatalogResourceSourceModelType;
+  return { type: source?.type, domain, uniqueness } as BasemapLayerSourceInput;
+};
+
 const BASEMAPS_QUERY_SELECTOR = `
   id name isCurrent isForPreview
   thumbnail { url }
