@@ -21,8 +21,6 @@ import {
   Tooltip,
   Typography,
 } from '@map-colonies/react-core';
-import { Error as ErrorNotification } from '../../../common/components/tree/statuses/error';
-import { queue } from '../snackbar/notification-queue';
 import { shouldRenderSeparator } from '../../../common/helpers/actionsHelper';
 import {
   BASEMAP_ENTITY,
@@ -296,18 +294,9 @@ export const BasemapsListPanel: React.FC<BasemapsPanelProps<'BasemapsList'>> = o
                     basemapsStore.toggleBasemap(undefined);
                     break;
                   case GeneralAction.export:
+                    setActionErrors(undefined);
                     void basemapsStore.exportBasemap(id).catch((error: Error) => {
-                      queue.notify({
-                        body: (
-                          <ErrorNotification
-                            className="errorNotification"
-                            message={intl.formatMessage({
-                              id: 'basemaps.list.actions.export.failed',
-                            })}
-                            details={error.message}
-                          />
-                        ),
-                      });
+                      reportFailure('basemaps.list.actions.export.failed', error);
                     });
                     break;
                   case BasemapAction.makeDefault:

@@ -830,7 +830,7 @@
   "basemaps.list.actions.edit": "Edit Basemap",
   "basemaps.list.actions.export": "Export",
   "basemaps.list.actions.in-progress": "Working on this basemap…",
-  "basemaps.list.actions.export.failed": "Export failed",
+  "basemaps.list.actions.export.failed": "Export failed: {value}",
   "basemaps.list.actions.make-default": "Make Default",
   "basemaps.list.actions.make-default.failed": "Could not set the default basemap: {value}",
   "basemap.composer.source-selector.catalog-resource": "Catalog resource",

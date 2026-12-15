@@ -830,7 +830,7 @@
   "basemaps.list.actions.edit": "ערוך מפת בסיס",
   "basemaps.list.actions.export": "ייצוא",
   "basemaps.list.actions.in-progress": "מבצע פעולה על מפת הבסיס…",
-  "basemaps.list.actions.export.failed": "ייצוא נכשל",
+  "basemaps.list.actions.export.failed": "ייצוא נכשל: {value}",
   "basemaps.list.actions.make-default": "הגדר כברירת מחדל",
   "basemaps.list.actions.make-default.failed": "לא ניתן להגדיר את מפת הבסיס כברירת מחדל: {value}",
   "basemap.composer.source-selector.catalog-resource": "משאב קטלוג",
