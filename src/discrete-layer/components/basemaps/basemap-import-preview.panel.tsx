@@ -2,10 +2,11 @@ import React, { useMemo } from 'react';
 import { observer } from 'mobx-react';
 import { useIntl } from 'react-intl';
 import { Box } from '@map-colonies/react-components';
-import { Icon, Typography } from '@map-colonies/react-core';
+import { Checkbox, Icon, Typography } from '@map-colonies/react-core';
 import { useStore } from '../../models';
 import { BasemapLayerProps } from '../../models/BasemapLayerModelBase.props';
 import { SourceType } from '../../models/SourceTypeEnum';
+import { FieldSet } from '../../../common/components/fieldset/fieldset';
 import { PanelActions } from '../../../common/components/panel-actions/panel-actions';
 import { getBasemapLayerName, isUnresolvedLayer } from '../helpers/basemapLayerUtils';
 import type { BasemapsPanelProps } from './basemaps-router';
@@ -20,14 +21,13 @@ const SOURCE_TYPE_LABEL_IDS: Record<SourceType, string> = {
 const PreviewRole: React.FC<{ labelId: string; isOn: boolean }> = ({ labelId, isOn }) => {
   const intl = useIntl();
   return (
-    <Box
-      className={
-        isOn ? 'basemapImportPreviewRole basemapImportPreviewRoleOn' : 'basemapImportPreviewRole'
-      }
-    >
-      <Icon icon={isOn ? 'check_box' : 'check_box_outline_blank'} />
-      <Typography tag="span">{intl.formatMessage({ id: labelId })}</Typography>
-    </Box>
+    <Checkbox
+      className="basemapImportPreviewRole"
+      label={intl.formatMessage({ id: labelId })}
+      checked={isOn}
+      disabled
+      readOnly
+    />
   );
 };
 
@@ -76,7 +76,10 @@ export const BasemapImportPreview: React.FC<BasemapsPanelProps<'BasemapImportPre
           </Typography>
 
           <Box className="basemapImportPreviewHeader">
-            <Box className="basemapImportPreviewThumbnail">
+            <FieldSet
+              label={intl.formatMessage({ id: 'basemap.composer.thumbnail.title' })}
+              className="basemapImportPreviewThumbnail"
+            >
               {importedBasemap.thumbnail?.url !== undefined &&
               importedBasemap.thumbnail.url !== '' ? (
                 <img src={importedBasemap.thumbnail.url} alt={importedBasemap.name} />
@@ -85,7 +88,7 @@ export const BasemapImportPreview: React.FC<BasemapsPanelProps<'BasemapImportPre
                   {intl.formatMessage({ id: 'thumbnail-capture.empty' })}
                 </Typography>
               )}
-            </Box>
+            </FieldSet>
             <Box className="basemapImportPreviewRoles">
               {hasRoleAssignment && (
                 <Box className="basemapImportPreviewRolesWarning warning">
@@ -106,39 +109,34 @@ export const BasemapImportPreview: React.FC<BasemapsPanelProps<'BasemapImportPre
             </Box>
           </Box>
 
-          <Box className="basemapImportPreviewSection">
-            <Box className="basemapImportPreviewSectionHeader">
-              <Typography tag="span" className="basemapImportPreviewSectionTitle">
-                {intl.formatMessage(
-                  { id: 'basemap.import-preview.layers.title' },
-                  { count: layers.length }
-                )}
+          <FieldSet
+            label={intl.formatMessage(
+              { id: 'basemap.import-preview.layers.title' },
+              { count: layers.length }
+            )}
+          >
+            {layers.length === 0 ? (
+              <Typography tag="span" className="basemapImportPreviewEmptyLayers">
+                {intl.formatMessage({ id: 'basemap.composer.no-layers' })}
               </Typography>
-            </Box>
-            <Box className="basemapImportPreviewGrid">
-              {layers.length === 0 ? (
-                <Typography tag="span" className="basemapImportPreviewEmptyLayers">
-                  {intl.formatMessage({ id: 'basemap.composer.no-layers' })}
-                </Typography>
-              ) : (
-                <table className="basemapImportPreviewTable">
-                  <thead>
-                    <tr>
-                      <th className="basemapImportPreviewCellName">
-                        {intl.formatMessage({ id: 'basemap.composer.layers.name' })}
-                      </th>
-                      <th>{intl.formatMessage({ id: 'basemap.composer.layers.source' })}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {layers.map((layer) => (
-                      <PreviewLayerRow key={layer.id} layer={layer} />
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </Box>
-          </Box>
+            ) : (
+              <table className="basemapImportPreviewTable">
+                <thead>
+                  <tr>
+                    <th className="basemapImportPreviewCellName">
+                      {intl.formatMessage({ id: 'basemap.composer.layers.name' })}
+                    </th>
+                    <th>{intl.formatMessage({ id: 'basemap.composer.layers.source' })}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {layers.map((layer) => (
+                    <PreviewLayerRow key={layer.id} layer={layer} />
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </FieldSet>
         </Box>
 
         <PanelActions

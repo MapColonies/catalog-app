@@ -1,19 +1,32 @@
 import { types, getParent, flow } from 'mobx-state-tree';
 import { cloneDeep } from 'lodash';
+import { omitDeep } from '../../common/helpers/object';
 import { v4 as uuidv4 } from 'uuid';
 import { ResponseState } from '../../common/models/response-state.enum';
 import { ModelBase } from './ModelBase';
 import { BasemapModelType } from './BasemapModel';
 import type { BasemapTopLevelDetails } from '../components/basemaps/composer/basemap-composition.hook';
-import { BasemapInput, BasemapLayerInput } from './RootStore.base';
+import { BasemapInput, BasemapLayerInput, BasemapLayerSourceInput } from './RootStore.base';
+import { BasemapLayerSourceUnion } from './BasemapLayerSourceModelSelector';
+import { CatalogResourceSourceModelType } from './CatalogResourceSourceModel';
+import { ExternalLayerSourceModelType } from './ExternalLayerSourceModel';
+import { SourceType } from './SourceTypeEnum';
 import { downloadBlobToClient } from '../components/layer-details/utils';
 import { fetchBasemapExport, BasemapExportDownload } from '../components/basemaps/basemap-export';
 import { fetchBasemapImportValidation } from '../components/basemaps/basemap-import';
 import { IRootStore, RootStoreType } from './RootStore';
 
-// Requests the full basemap entity against `catalog-web-app-bff`'s `basemaps` query, including both
-// `BasemapLayerSource` union branches - a plain string selector, since the union's inline fragments
-// aren't worth building through the generated selector classes here.
+export const toInputLayerSource = (
+  source: BasemapLayerSourceUnion | undefined
+): BasemapLayerSourceInput => {
+  if (source?.type === SourceType.EXTERNAL) {
+    const { details } = source as ExternalLayerSourceModelType;
+    return { type: source.type, details } as BasemapLayerSourceInput;
+  }
+  const { domain, uniqueness } = (source ?? {}) as CatalogResourceSourceModelType;
+  return { type: source?.type, domain, uniqueness } as BasemapLayerSourceInput;
+};
+
 const BASEMAPS_QUERY_SELECTOR = `
   id name isCurrent isForPreview
   thumbnail { url }
@@ -55,7 +68,7 @@ export const basemapsManagementStore = ModelBase
     ),
     basemaps: types.maybe(types.frozen<BasemapModelType[]>([])),
     shownBasemapId: types.maybe(types.string),
-    exportingBasemapIds: types.array(types.string),
+    busyBasemapId: types.maybe(types.string),
     // Set while the composer is open. The layers being composed live on the map's `layersManager`, not here.
     composingBasemapId: types.maybe(types.string),
     importedBasemap: types.maybe(types.frozen<BasemapModelType>()),
@@ -81,8 +94,8 @@ export const basemapsManagementStore = ModelBase
       get composingBasemap(): BasemapModelType | undefined {
         return self.importedBasemap ?? findPersistedComposingBasemap();
       },
-      isExporting(id: string): boolean {
-        return self.exportingBasemapIds.includes(id);
+      get isBusy(): boolean {
+        return self.isImporting || self.busyBasemapId !== undefined;
       },
     };
   })
@@ -108,21 +121,24 @@ export const basemapsManagementStore = ModelBase
     };
 
     const exportBasemap: (id: string) => Promise<void> = flow(function* exportBasemap(id: string) {
-      if (self.exportingBasemapIds.includes(id)) {
+      if (self.busyBasemapId !== undefined) {
         return;
       }
-      self.exportingBasemapIds.push(id);
+      self.busyBasemapId = id;
       try {
         const basemapName = self.basemaps?.find((basemap) => basemap.id === id)?.name;
         const exported: BasemapExportDownload = yield fetchBasemapExport(id, basemapName);
         downloadBlobToClient(exported.blob, exported.fileName);
       } finally {
-        self.exportingBasemapIds.remove(id);
+        self.busyBasemapId = undefined;
       }
     });
 
     const validateBasemapImport: (file: File) => Promise<void> = flow(
       function* validateBasemapImport(file: File) {
+        if (self.isBusy) {
+          return;
+        }
         self.importedBasemap = undefined;
         self.isImporting = true;
         try {
@@ -138,9 +154,41 @@ export const basemapsManagementStore = ModelBase
       self.importedBasemap = undefined;
     };
 
-    const makeDefaultBasemap = (id: string): void => {
-      console.log(`MAKE DEFAULT basemap ${id}`);
-    };
+    const toBasemapInput = (basemap: BasemapModelType): BasemapInput => ({
+      name: basemap.name ?? '',
+      thumbnail: { url: basemap.thumbnail?.url ?? '' },
+      isCurrent: basemap.isCurrent === true,
+      isForPreview: basemap.isForPreview === true,
+      layers: (basemap.layers ?? []).map((layer) => {
+        const input = {
+          id: layer.id,
+          order: layer.order,
+          opacity: layer.opacity,
+          source: omitDeep(toInputLayerSource(layer.source), ['__typename']),
+        } as BasemapLayerInput;
+        return layer.shouldBeUsedInModelDraping == null
+          ? input
+          : { ...input, shouldBeUsedInModelDraping: layer.shouldBeUsedInModelDraping };
+      }),
+    });
+
+    const makeDefaultBasemap: (id: string) => Promise<void> = flow(function* makeDefaultBasemap(
+      id: string
+    ) {
+      const basemap = self.basemaps?.find((candidate) => candidate.id === id);
+      if (basemap === undefined || basemap.isCurrent === true || self.busyBasemapId !== undefined) {
+        return;
+      }
+      self.busyBasemapId = id;
+      try {
+        yield self.root
+          .mutateUpdateBasemap({ id, data: { ...toBasemapInput(basemap), isCurrent: true } }, 'id')
+          .currentPromise();
+        yield getBasemaps();
+      } finally {
+        self.busyBasemapId = undefined;
+      }
+    });
 
     // A new basemap (no `id`) gets a fresh id. An imported one is new too: it keeps the content
     // `validateBasemapImport` produced, but none of the identity of the basemap it was exported from.

@@ -8,12 +8,8 @@ import { BasemapLayerProps } from '../../../models/BasemapLayerModelBase.props';
 import { BasemapInput, BasemapLayerInput } from '../../../models/RootStore.base';
 import { EntityDescriptorModelType, FieldConfigModelType } from '../../../models';
 import { useStore } from '../../../models/RootStore';
-import {
-  COMPOSER_META_KEY,
-  IComposerMeta,
-  LayersManager,
-  toInputLayerSource,
-} from '../basemap-map-layers.utils';
+import { COMPOSER_META_KEY, IComposerMeta, LayersManager } from '../basemap-map-layers.utils';
+import { toInputLayerSource } from '../../../models/basemapsManagementStore';
 import { isUnresolvedLayer } from '../../helpers/basemapLayerUtils';
 import {
   isValueFilled,

@@ -3,8 +3,7 @@ import { Mode } from '../../../common/models/mode.enum';
 import type { CesiumViewer, ICesiumImageryLayer } from '@map-colonies/react-components';
 import { BasemapLayerProps } from '../../models/BasemapLayerModelBase.props';
 import { BasemapLayerSourceUnion } from '../../models/BasemapLayerSourceModelSelector';
-import { BasemapLayerSourceInput } from '../../models/RootStore.base';
-import { buildRasterLayerFromBasemapLayer, isExternalSource } from '../helpers/basemapLayerUtils';
+import { buildRasterLayerFromBasemapLayer } from '../helpers/basemapLayerUtils';
 
 // Marks a map layer as part of the basemap being composed. Deliberately not `parentBaseMapId`: the layers
 // manager treats any layer carrying it as a base map layer (excluded from order events, removed by
@@ -16,19 +15,6 @@ export type LayersManager = NonNullable<CesiumViewer['layersManager']>;
 export interface IComposerMeta {
   source: BasemapLayerSourceUnion;
 }
-
-export const toInputLayerSource = (
-  source: BasemapLayerSourceUnion | undefined
-): BasemapLayerSourceInput => {
-  if (isExternalSource(source)) {
-    return { type: source.type, details: source.details } as BasemapLayerSourceInput;
-  }
-  return {
-    type: source?.type,
-    domain: source?.domain,
-    uniqueness: source?.uniqueness,
-  } as BasemapLayerSourceInput;
-};
 
 const buildComposerMeta = (basemapLayer: BasemapLayerProps): IComposerMeta => {
   return {
