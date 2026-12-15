@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useFormik } from 'formik';
 import { useIntl } from 'react-intl';
-import { omit } from 'lodash';
+import { omit, toLower } from 'lodash';
 import { v4 as uuidv4 } from 'uuid';
 import { CollapsibleList, Select, SimpleListItem } from '@map-colonies/react-core';
 import { Box } from '@map-colonies/react-components';
@@ -9,7 +9,6 @@ import { FieldLabelComponent } from '../../../common/components/form/field-label
 import { MonacoJSONEditor } from '../../../common/components/monaco';
 import { PanelActions } from '../../../common/components/panel-actions/panel-actions';
 import CONFIG from '../../../common/config';
-import { emphasizeByHTML } from '../../../common/helpers/formatters';
 import { Mode } from '../../../common/models/mode.enum';
 import {
   ExternalLayerType,
@@ -32,20 +31,19 @@ import { UiDescriptorsTypeName } from '../../../common/ui-descriptors/type';
 import { BasemapLayerProps } from '../../models/BasemapLayerModelBase.props';
 import { BasemapLayerSourceUnion } from '../../models/BasemapLayerSourceModelSelector';
 import { isExternalSource, toExternalLayerSource } from '../helpers/basemapLayerUtils';
-import { IError } from '../helpers/errorUtils';
+import { formatErrors, IError } from '../helpers/errorUtils';
 import { EntityFormikHandlers } from '../layer-details/layer-datails-form';
 import { LayersDetailsComponent } from '../layer-details/layer-details';
 import { BasemapLayerSettings, BasemapLayerSettingsValues } from './basemap-layer-settings';
 
 import './external-layer.panel.css';
+import { emphasizeByHTML } from '../../../common/helpers/formatters';
 
 /** The layer's own name, not an option: kept under a key no options schema can declare, so the two never collide. */
 const NAME_FIELD = 'basemapLayerName';
-const NAME_REQUIRED_ISSUE = 'required';
 const NAME_LABEL_ID = 'basemap.external-layer.name';
 const TYPE_LABEL_ID = 'basemap.external-layer.type';
 const ADVANCED_OPTIONS_LABEL_ID = 'basemap.external-layer.advanced-options';
-const REQUIRED_MESSAGE_ID = 'validation-general.required';
 
 const EMPTY_OPTIONAL_TEXT = '{}';
 const JSON_INDENT = 2;
@@ -54,8 +52,6 @@ const FIRST_OPTION_ORDER = 1;
 
 /** This panel is the only place external layers are authored, and an external layer may carry its credentials in its URL. */
 const OPTIONS_POLICY: OptionsPolicy = { allowUrlCredentials: true };
-
-type ExternalLayerFormValues = Record<string, unknown>;
 
 interface ExternalLayerPanelProps {
   onClick: (basemapLayer: BasemapLayerProps) => void;
@@ -96,8 +92,8 @@ const toFormValues = (
   type: ExternalLayerType,
   name: string,
   options: Record<string, unknown>
-): ExternalLayerFormValues => {
-  const values: ExternalLayerFormValues = getMandatoryInitialValues(type, OPTIONS_POLICY);
+): Record<string, unknown> => {
+  const values: Record<string, unknown> = getMandatoryInitialValues(type, OPTIONS_POLICY);
   Object.entries(pickOptionsByMode(type, options, 'mandatory')).forEach(([key, value]) => {
     if (key in values) {
       values[key] = value === undefined || value === null ? '' : String(value);
@@ -110,34 +106,6 @@ const toOptionalText = (type: ExternalLayerType, options: Record<string, unknown
   const optional = pickOptionsByMode(type, options, 'optional');
   const text = JSON.stringify(optional, null, JSON_INDENT);
   return text;
-};
-
-const translateFieldIssues = (
-  fieldIssues: Record<string, string>,
-  values: ExternalLayerFormValues,
-  optionLabels: Record<string, string>,
-  translateLabel: (labelId: string) => string,
-  requiredMessage: (labelId: string) => string
-): Record<string, string> => {
-  const translatedIssues: Record<string, string> = {};
-  Object.entries(fieldIssues).forEach(([key, message]) => {
-    if (key === NAME_FIELD) {
-      translatedIssues[key] = requiredMessage(NAME_LABEL_ID);
-      return;
-    }
-
-    const labelId = optionLabels[key];
-    if (labelId === undefined) {
-      translatedIssues[key] = `${key}: ${message}`;
-      return;
-    }
-
-    translatedIssues[key] =
-      String(values[key] ?? '').trim() === ''
-        ? requiredMessage(labelId)
-        : `${translateLabel(labelId)}: ${message}`;
-  });
-  return translatedIssues;
 };
 
 /**
@@ -170,39 +138,20 @@ export const ExternalLayerPanel: React.FC<ExternalLayerPanelProps> = ({
   const optionFields = useMemo(() => {
     return getMandatoryUiFields(type, OPTIONS_POLICY, defaultLabelResolver, FIRST_OPTION_ORDER);
   }, [type]);
+  const nameField = useMemo(() => {
+    return createUiField(NAME_FIELD, 'string', 0, NAME_LABEL_ID);
+  }, []);
   const descriptors = useMemo(() => {
-    return toEntityDescriptors([
-      createUiField(NAME_FIELD, 'string', 0, NAME_LABEL_ID),
-      ...optionFields,
-    ]);
-  }, [optionFields]);
+    return toEntityDescriptors([nameField, ...optionFields]);
+  }, [nameField, optionFields]);
 
-  const optionLabels = useMemo((): Record<string, string> => {
+  const fieldLabels = useMemo((): Record<string, string> => {
     return Object.fromEntries(
-      optionFields.map((field) => {
+      [nameField, ...optionFields].map((field) => {
         return [field.fieldName as string, field.label as string];
       })
     );
-  }, [optionFields]);
-
-  const requiredMessage = useCallback(
-    (labelId: string): string => {
-      const message = intl.formatMessage(
-        { id: REQUIRED_MESSAGE_ID },
-        { fieldName: emphasizeByHTML(intl.formatMessage({ id: labelId })) }
-      );
-      return message;
-    },
-    [intl]
-  );
-
-  // The panel validates itself (below), so formik holds the values and what the user has touched, and nothing else.
-  const formik = useFormik<ExternalLayerFormValues>({
-    initialValues: toFormValues(getLayerType(layer), getLayerName(layer), getLayerOptions(layer)),
-    validateOnChange: false,
-    validateOnBlur: false,
-    onSubmit: (): void => undefined,
-  });
+  }, [nameField, optionFields]);
 
   const optionalSchema = useMemo(() => {
     return getOptionsJsonSchema(type, OPTIONS_POLICY, 'optional');
@@ -211,43 +160,80 @@ export const ExternalLayerPanel: React.FC<ExternalLayerPanelProps> = ({
     return getMonacoSchemaEntry(type, OPTIONS_POLICY, 'optional').fileMatch[0];
   }, [type]);
 
-  /**
-   * Both halves of the form go through the schema together. Field issues remain untranslated here; the display-level
-   * formatter below translates them for Formik and `PanelActions`.
-   */
+  const validateLayer = useCallback(
+    (values: Record<string, unknown>): OptionsFormResult => {
+      const result = validateOptionsForm(
+        type,
+        omit(values, NAME_FIELD),
+        optionalText,
+        OPTIONS_POLICY
+      );
+      const fieldIssues = { ...result.fieldIssues };
+      const name = String(values[NAME_FIELD] ?? '').trim();
+      if (nameField.isRequired === true && name === '') {
+        fieldIssues[NAME_FIELD] = 'required';
+      }
+
+      return {
+        ...result,
+        fieldIssues,
+        valid: result.valid && fieldIssues[NAME_FIELD] === undefined,
+      };
+    },
+    [nameField.isRequired, optionalText, type]
+  );
+
+  const formikValidation = useCallback(
+    (values: Record<string, unknown>): Record<string, string> => {
+      const result = validateLayer(values);
+      return result.fieldIssues;
+    },
+    [validateLayer]
+  );
+
+  const formik = useFormik<Record<string, unknown>>({
+    initialValues: toFormValues(getLayerType(layer), getLayerName(layer), getLayerOptions(layer)),
+    validate: formikValidation,
+    validateOnChange: true,
+    validateOnBlur: false,
+    onSubmit: (): void => undefined,
+  });
+
   const validation = useMemo((): OptionsFormResult => {
-    const name = String(formik.values[NAME_FIELD] ?? '').trim();
-    const { options, valid, fieldIssues, editorIssues } = validateOptionsForm(
-      type,
-      omit(formik.values, NAME_FIELD),
-      optionalText,
-      OPTIONS_POLICY
-    );
+    return validateLayer(formik.values);
+  }, [formik.values, validateLayer]);
 
-    const panelFieldIssues = { ...fieldIssues };
-    if (name === '') {
-      panelFieldIssues[NAME_FIELD] = NAME_REQUIRED_ISSUE;
-    }
-
-    return { options, fieldIssues: panelFieldIssues, editorIssues, valid: valid && name !== '' };
-  }, [type, formik.values, optionalText]);
+  useEffect(() => {
+    void formik.validateForm();
+  }, [type, optionalText, formik.validateForm]);
 
   const displayedFieldIssues = useMemo(() => {
-    return translateFieldIssues(
-      validation.fieldIssues,
-      formik.values,
-      optionLabels,
-      (labelId) => {
-        return intl.formatMessage({ id: labelId });
-      },
-      requiredMessage
-    );
-  }, [validation.fieldIssues, formik.values, optionLabels, intl, requiredMessage]);
+    const errorMessages: string[] = [];
+    Object.entries(formik.errors).forEach(([key, message]) => {
+      const isTouched = formik.touched[key] === true;
+      if (!isTouched) {
+        return;
+      }
 
-  // The inputs mark themselves from formik's errors (see `uiShowError`), so the validation is mirrored into them.
-  useEffect(() => {
-    formik.setErrors(displayedFieldIssues);
-  }, [displayedFieldIssues]);
+      const labelId = fieldLabels[key];
+      const fieldLabel = labelId ? intl.formatMessage({ id: labelId }) : key;
+
+      if (typeof message === 'string') {
+        if (toLower(message) === 'required') {
+          errorMessages.push(
+            intl.formatMessage(
+              { id: 'validation-general.required' },
+              { fieldName: emphasizeByHTML(intl.formatMessage({ id: fieldLabel })) }
+            )
+          );
+        } else {
+          errorMessages.push(`${fieldLabel}: ${message}`);
+        }
+      }
+    });
+
+    return formatErrors(intl, errorMessages);
+  }, [formik.errors, formik.touched, fieldLabels, intl]);
 
   const handleTypeChange = (nextType: ExternalLayerType): void => {
     const options = omit(formik.values, NAME_FIELD);
@@ -269,17 +255,6 @@ export const ExternalLayerPanel: React.FC<ExternalLayerPanelProps> = ({
     });
     onClose();
   };
-
-  // Nothing is reported on a pristine form: a field reports once it was left (blur) or has a value.
-  const reportedErrors: IError[] = Object.entries(displayedFieldIssues)
-    .filter(([key]) => {
-      const isReported =
-        formik.touched[key] === true || String(formik.values[key] ?? '').trim() !== '';
-      return isReported;
-    })
-    .map(([, message]) => {
-      return { level: 'error', errText: message } as IError;
-    });
 
   const hasEditorIssues = validation.editorIssues.length > 0;
   const labelLengthStyle = (
@@ -345,7 +320,7 @@ export const ExternalLayerPanel: React.FC<ExternalLayerPanelProps> = ({
       </CollapsibleList>
       <BasemapLayerSettings values={settings} onChange={setSettings} onErrors={setSettingsErrors} />
       <PanelActions
-        errors={[...reportedErrors, ...settingsErrors]}
+        errors={[...displayedFieldIssues, ...settingsErrors]}
         preserveErrorsPlace
         primaryLabelId="general.ok-btn.text"
         isPrimaryDisabled={!validation.valid}
