@@ -1,4 +1,5 @@
 import '../../__mocks__/confEnvShim';
+import { runInAction } from 'mobx';
 import { types, unprotect } from 'mobx-state-tree';
 import { basemapsManagementStore } from './basemapsManagementStore';
 import { ResponseState } from '../../common/models/response-state.enum';
@@ -283,7 +284,9 @@ describe('basemapsManagementStore.deleteBasemap', () => {
       gqlHttpClient: { request: jest.fn().mockResolvedValue({ deleteBasemap: 'OK' }) },
     });
     unprotect(root);
-    root.basemaps.set('b1', basemap);
+    runInAction(() => {
+      root.basemaps.set('b1', basemap as unknown as BasemapModelType);
+    });
 
     await root.basemapsStore.deleteBasemap('b1');
 
