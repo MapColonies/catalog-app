@@ -151,10 +151,6 @@ const DiscreteLayerView: React.FC = observer(() => {
   const [isFilterSearchLoading, setIsFilterSearchLoading] = useState(false);
   const [data, setData] = useState<LayerMetadataMixedUnion[] | undefined>();
   const store = useStore();
-  const mapBaseMaps = useMemo(
-    () => toIBaseMaps(store.basemapsStore.basemaps),
-    [store.basemapsStore.basemaps]
-  );
   const theme = useTheme();
   const intl = useIntl();
   const [isDrawing, setIsDrawing] = useState<boolean>(false);
@@ -178,6 +174,18 @@ const DiscreteLayerView: React.FC = observer(() => {
   const [tabsPanelExpanded, setTabsPanelExpanded] = useState<boolean>(true);
   const [detailsPanelExpanded, setDetailsPanelExpanded] = useState<boolean>(false);
   const [activeTabView, setActiveTabView] = useState(TabViews.CATALOG);
+  const isManagingBasemaps = activeTabView === TabViews.BASEMAPS_MANAGEMENT;
+  const mapBaseMaps = useMemo(() => {
+    const baseMaps = toIBaseMaps(store.basemapsStore.basemaps);
+    // The management list/composer owns the imagery on this tab. The picker may
+    // select None locally, but persisted current/preview roles remain untouched.
+    if (isManagingBasemaps) {
+      baseMaps.maps.forEach((basemap) => {
+        basemap.isCurrent = false;
+      });
+    }
+    return baseMaps;
+  }, [store.basemapsStore.basemaps, isManagingBasemaps]);
   const [drawPrimitive, setDrawPrimitive] = useState<IDrawingObject>(noDrawing);
   const [catalogRefresh, setCatalogRefresh] = useState<number>(START_IDX);
   const [isActiveLayersFilterEnabled, setIsActiveLayersFilterEnabled] = useState<boolean>(false);
@@ -1429,7 +1437,7 @@ const DiscreteLayerView: React.FC = observer(() => {
 
               {activeTabView === TabViews.EXPORT_LAYER && <ExportDrawingHandler />}
 
-              <BasemapSwitcher activeTabView={activeTabView} />
+              <BasemapSwitcher activeTabView={activeTabView} baseMaps={mapBaseMaps} />
 
               <ActionResolver
                 handleOpenEntityDialog={handleEntityDialogOpen}

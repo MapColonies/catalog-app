@@ -1,0 +1,43 @@
+import React from 'react';
+import { useIntl } from 'react-intl';
+import { DialogContent } from '@material-ui/core';
+import { Button, Dialog, DialogActions, DialogTitle } from '@map-colonies/react-core';
+import { BasemapModelType } from '../../models/BasemapModel';
+
+import './basemap-delete.dialog.css';
+
+interface BasemapDeleteDialogProps {
+  basemap: BasemapModelType;
+  isBusy: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+}
+
+export const BasemapDeleteDialog: React.FC<BasemapDeleteDialogProps> = ({
+  basemap,
+  isBusy,
+  onCancel,
+  onConfirm,
+}) => {
+  const intl = useIntl();
+  return (
+    <Dialog open preventOutsideDismiss onClose={onCancel}>
+      <DialogTitle>{intl.formatMessage({ id: 'basemaps.delete.title' })}</DialogTitle>
+      <DialogContent className="basemapDeleteDialogBody" dir={intl.locale === 'he' ? 'rtl' : 'ltr'}>
+        <p>{intl.formatMessage({ id: 'basemaps.delete.message' }, { name: basemap.name })}</p>
+        {basemap.isCurrent && (
+          <p>{intl.formatMessage({ id: 'basemaps.delete.current-warning' })}</p>
+        )}
+        {basemap.isForPreview && (
+          <p>{intl.formatMessage({ id: 'basemaps.delete.preview-warning' })}</p>
+        )}
+      </DialogContent>
+      <DialogActions>
+        <Button raised disabled={isBusy} onClick={onConfirm}>
+          {intl.formatMessage({ id: 'action.delete.tooltip' })}
+        </Button>
+        <Button onClick={onCancel}>{intl.formatMessage({ id: 'general.cancel-btn.text' })}</Button>
+      </DialogActions>
+    </Dialog>
+  );
+};

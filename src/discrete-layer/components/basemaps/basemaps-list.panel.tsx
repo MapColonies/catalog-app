@@ -36,6 +36,7 @@ import { BasemapModelType } from '../../models/BasemapModel';
 import { Mode } from '../../../common/models/mode.enum';
 import { useBasemapMapLayers } from './basemap-map-layers.hook';
 import { IError, formatErrors } from '../helpers/errorUtils';
+import { BasemapDeleteDialog } from './basemap-delete.dialog';
 
 import './basemaps-list.panel.css';
 
@@ -106,6 +107,7 @@ const BasemapRow: React.FC<BasemapRowProps> = ({
           )}
           <IconButton
             className={isShown ? 'mc-icon-Show' : 'mc-icon-Hide'}
+            disabled={isBusy}
             onClick={(): void => onToggleShow(basemap.id)}
           />
           {frequentActions.map((action) => (
@@ -151,7 +153,7 @@ const BasemapRow: React.FC<BasemapRowProps> = ({
                                 icon={action.symbol.icon}
                               />
                             )}
-                            <Typography tag="span">
+                            <Typography tag="span" className={action.title.class}>
                               {intl.formatMessage({ id: action.title.translationId })}
                             </Typography>
                           </Box>
@@ -163,6 +165,7 @@ const BasemapRow: React.FC<BasemapRowProps> = ({
               </Menu>
               <IconButton
                 className="mc-icon-More"
+                disabled={isBusy}
                 onClick={(): void => setIsMenuOpen(!isMenuOpen)}
               />
             </MenuSurfaceAnchor>
@@ -183,9 +186,11 @@ export const BasemapsListPanel: React.FC<BasemapsPanelProps<'BasemapsList'>> = o
     const basemapActions = store.actionDispatcherStore.getEntityActionGroups(BASEMAP_ENTITY);
     const [scrollTick, setScrollTick] = useState<number>(0);
     const [actionErrors, setActionErrors] = useState<IError[]>();
+    const [deleteBasemapId, setDeleteBasemapId] = useState<string>();
     const importInputRef = useRef<HTMLInputElement>(null);
 
     const basemaps = basemapsStore.basemaps ?? [];
+    const basemapToDelete = basemaps.find((basemap) => basemap.id === deleteBasemapId);
 
     const reportFailure = (code: string, error: Error): void => {
       setActionErrors(
@@ -269,6 +274,7 @@ export const BasemapsListPanel: React.FC<BasemapsPanelProps<'BasemapsList'>> = o
                 type="button"
                 className="actionButton"
                 raised
+                disabled={basemapsStore.isBusy}
                 onClick={(): void => navigation.navigate('BasemapComposer', { id: undefined })}
               >
                 {intl.formatMessage({ id: 'basemaps.list.new' })}
@@ -288,7 +294,11 @@ export const BasemapsListPanel: React.FC<BasemapsPanelProps<'BasemapsList'>> = o
               isWorkedOn={basemapsStore.busyBasemapId === basemap.id}
               onToggleShow={(id): void => basemapsStore.toggleBasemap(id)}
               onAction={(action, id): void => {
+                if (basemapsStore.isBusy) return;
                 switch (action) {
+                  case CRUDAction.delete:
+                    setDeleteBasemapId(id);
+                    break;
                   case CRUDAction.edit:
                     navigation.navigate('BasemapComposer', { id });
                     basemapsStore.toggleBasemap(undefined);
@@ -315,6 +325,21 @@ export const BasemapsListPanel: React.FC<BasemapsPanelProps<'BasemapsList'>> = o
         <Box className="basemapsListPanelErrors">
           <ErrorPresentor errors={actionErrors} />
         </Box>
+        {basemapToDelete && (
+          <BasemapDeleteDialog
+            basemap={basemapToDelete}
+            isBusy={basemapsStore.isBusy}
+            onCancel={(): void => setDeleteBasemapId(undefined)}
+            onConfirm={(): void => {
+              if (basemapsStore.isBusy) return;
+              setDeleteBasemapId(undefined);
+              setActionErrors(undefined);
+              void basemapsStore.deleteBasemap(basemapToDelete.id).catch((error: Error) => {
+                reportFailure('basemaps.list.actions.delete.failed', error);
+              });
+            }}
+          />
+        )}
       </Box>
     );
   }

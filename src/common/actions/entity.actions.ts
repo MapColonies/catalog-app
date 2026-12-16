@@ -350,6 +350,13 @@ const ACTIONS_CONFIG: IEntityActions[] = [
             title: { translationId: 'basemaps.list.actions.make-default' },
             views: [],
           },
+          {
+            action: CRUDAction.delete,
+            frequent: false,
+            symbol: { class: 'mc-icon-Delete error' },
+            title: { translationId: 'action.delete.tooltip', class: 'error' },
+            views: [],
+          },
         ],
       },
     ],
