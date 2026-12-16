@@ -3,11 +3,7 @@
  * the server, for a form `LayersDetailsComponent` renders from something other than a catalog record.
  * Nothing here knows which feature the fields belong to.
  */
-import type {
-  EntityDescriptorModelType,
-  FieldConfigModelType,
-  ValidationConfigModelType,
-} from '../../discrete-layer/models';
+import type { EntityDescriptorModelType, FieldConfigModelType } from '../../discrete-layer/models';
 import { UiDescriptorFieldType, UiDescriptorsTypeName, UiFieldDescriptor } from './type';
 
 /** Input components a generated field can ask for. */
@@ -16,12 +12,17 @@ export type UiFieldType = Extract<UiDescriptorFieldType, 'string' | 'number'>;
 /** A field of a `UiDescriptors` entity descriptor: field config of the model, marked as a UI descriptor. */
 export type UiFieldConfig = Omit<Partial<FieldConfigModelType>, '__typename'> & UiFieldDescriptor;
 
+/**
+ * A field of a generated form. `properties` are the ones its source states about it - whether it is required, what
+ * it defaults to, how it is constrained - and override the defaults below; everything else is how a generated
+ * field always behaves.
+ */
 export const createUiField = (
   fieldName: string,
   uiDescriptorFieldType: UiFieldType,
   order: number,
   label: string,
-  validation: ValidationConfigModelType[] | null = null
+  properties: Partial<UiFieldConfig> = {}
 ): UiFieldConfig => ({
   __typename: UiDescriptorsTypeName,
   uiDescriptorFieldType,
@@ -51,13 +52,14 @@ export const createUiField = (
   shapeFileMapping: null,
   updateRules: null,
   enumValues: null,
-  validation,
+  validation: null,
   isFilterable: null,
   isBriefField: null,
   isInfoTooltip: null,
   lookupTableBinding: null,
   dependentField: null,
   default: null,
+  ...properties,
 });
 
 /** Entity descriptor (`UiDescriptors`) `LayersDetailsComponent` renders the given fields from. */

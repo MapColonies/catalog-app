@@ -5,7 +5,7 @@ import { getMandatoryUiFields } from './external-layer-descriptors';
 const WMTS = ImageryProtocolType.WMTS;
 
 describe('schema -> entity descriptor bridge', () => {
-  it('builds UiDescriptors fields from the mandatory options only', () => {
+  it('builds UiDescriptors fields from the mandatory extras only', () => {
     const [descriptor] = toEntityDescriptors(getMandatoryUiFields(WMTS)) as any[];
     expect(descriptor.type).toBe('UiDescriptors');
     const fields = descriptor.categories[0].fields;
@@ -16,21 +16,21 @@ describe('schema -> entity descriptor bridge', () => {
       true
     );
     expect(fields.every((f: any) => f.__typename === 'UiDescriptors')).toBe(true);
-    expect(fields.find((f: any) => f.fieldName === 'url').label).toBe('basemaps.options.field.url');
+    expect(fields.find((f: any) => f.fieldName === 'url').label).toBe('basemaps.extras.field.url');
   });
 
-  it('carries the constraints of each option, one ValidationConfig per constraint', () => {
+  it('states what the schema says: plain properties flat, constraints in `validation`', () => {
     const fields = getMandatoryUiFields(WMTS);
-    const validationOf = (fieldName: string): unknown => {
-      return fields.find((field) => field.fieldName === fieldName)?.validation;
+    const fieldOf = (fieldName: string) => {
+      return fields.find((field) => field.fieldName === fieldName);
     };
-    // `url` is only required; `layer` is required and `.min(1)` in the schema, so it gets an entry for each.
-    expect(validationOf('url')).toEqual([
-      expect.objectContaining({ required: true, minLength: null, valueType: 'VALUE' }),
-    ]);
-    expect(validationOf('layer')).toEqual([
-      expect.objectContaining({ required: true, minLength: null }),
-      expect.objectContaining({ required: null, minLength: 1 }),
+    // Required is a property of the field, so it is stated once, flat - never as a validation entry.
+    expect(fields.every((field) => field.isRequired === true)).toBe(true);
+    expect(fieldOf('url')?.dateGranularity).toBeNull();
+    expect(fieldOf('url')?.default).toBeNull();
+    // `layer` is `.min(1)` in the schema, so it carries that one constraint and nothing else.
+    expect(fieldOf('layer')?.validation).toEqual([
+      expect.objectContaining({ minLength: 1, pattern: null, valueType: 'VALUE' }),
     ]);
   });
 });

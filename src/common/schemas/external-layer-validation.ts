@@ -1,68 +1,61 @@
-/**
- * Validation of an external layer's options form, in the two halves the user sees them: the mandatory options as
- * form values, the rest as the JSON text of an editor. Each half can be checked on its own, and `validateOptionsForm`
- * checks them merged, so every issue lands where it can be fixed.
- */
+import z from 'zod';
 import {
   ExternalLayerType,
-  OptionsPolicy,
+  ExtrasPolicy,
   getMandatoryKeys,
-  getModeKeys,
-  getOptionsSchema,
-  getOptionsSchemaByMode,
-} from './external-layer-options';
+  getExtrasSchema,
+  getExtrasSchemaByMode,
+} from './external-layer-extras';
 import { getMandatoryFieldTypes } from './external-layer-descriptors';
 
-/** One thing wrong with the options, at the path of the option it is about (empty for the text as a whole). */
-export interface OptionsIssue {
+export interface ExtrasIssue {
   path: string;
   message: string;
 }
 
-/** Form values of the mandatory options, ready for formik (inputs are controlled, so no `undefined`). */
-export const getMandatoryInitialValues = (
-  type: ExternalLayerType,
-  policy?: OptionsPolicy
-): Record<string, string> =>
-  Object.fromEntries(getMandatoryFieldTypes(type, policy).map(([key]) => [key, '']));
+/** An extra the schema it was validated against does not declare: every extras schema is `strict`, so Zod reports it. */
+const UNDECLARED_EXTRA_MESSAGE = 'Extra is not part of the extras of this group';
 
-/** Form values -> options: empty inputs are dropped, numeric inputs converted. */
-export const mandatoryValuesToOptions = (
+/**
+ * The issues of one parse, one per extra: an `unrecognized_keys` issue names its keys instead of pointing at one
+ * (its path is the object itself), so it is spread into an issue per key, and every issue names the extra it is about.
+ */
+const toIssues = (error: z.ZodError): ExtrasIssue[] => {
+  const issues = error.issues.flatMap((issue) => {
+    if (issue.code === z.ZodIssueCode.unrecognized_keys) {
+      return issue.keys.map((key) => {
+        return { path: key, message: UNDECLARED_EXTRA_MESSAGE };
+      });
+    }
+    return [{ path: issue.path.join('.'), message: issue.message }];
+  });
+  return issues;
+};
+
+export const mandatoryValuesToExtras = (
   type: ExternalLayerType,
   values: Record<string, unknown>,
-  policy?: OptionsPolicy
+  policy?: ExtrasPolicy
 ): Record<string, unknown> => {
-  const options: Record<string, unknown> = {};
+  const extras: Record<string, unknown> = {};
   getMandatoryFieldTypes(type, policy).forEach(([key, uiType]) => {
     const raw = values[key];
     if (raw === undefined || raw === null || String(raw).trim() === '') {
       return;
     }
-    options[key] = uiType === 'number' ? Number(raw) : String(raw).trim();
+    extras[key] = uiType === 'number' ? Number(raw) : String(raw).trim();
   });
-  return options;
+  return extras;
 };
 
-export interface OptionalOptionsResult {
-  /** Parsed options from the optional editor's JSON text (empty while the text is not a valid object). */
+export interface OptionalExtrasResult {
   optional: Record<string, unknown>;
-  /** Issues of the optional JSON editor: invalid JSON, keys that belong to the mandatory inputs or to neither
-   * group, and schema violations of its own keys. Mandatory-field issues are left to `validateMandatoryOptions`. */
-  editorIssues: OptionsIssue[];
+  editorIssues: ExtrasIssue[];
 }
 
-/**
- * Validates the optional JSON editor's text on its own - no mandatory values involved - so it can run standalone
- * (e.g. on blur of the editor) without waiting for a save attempt. Checked against the schema of only the
- * optional keys (`getOptionsSchemaByMode`), not the full schema, so it neither requires the mandatory keys nor
- * runs cross-field refinements that span both halves; `validateOptionsForm` re-checks the merged options for those.
- */
-export const validateOptionalOptions = (
-  type: ExternalLayerType,
-  optionalText: string,
-  policy?: OptionsPolicy
-): OptionalOptionsResult => {
-  const editorIssues: OptionsIssue[] = [];
+/** The extras the editor's text holds. Only the text itself is judged here, never what it says. */
+const parseOptionalText = (optionalText: string): OptionalExtrasResult => {
+  const editorIssues: ExtrasIssue[] = [];
   let optional: Record<string, unknown> = {};
   try {
     const parsed: unknown = JSON.parse(optionalText.trim() === '' ? '{}' : optionalText);
@@ -74,102 +67,60 @@ export const validateOptionalOptions = (
   } catch (e) {
     editorIssues.push({ path: '', message: `Invalid JSON: ${(e as Error).message}` });
   }
-
-  const optionalKeys = new Set(getModeKeys(type, 'optional'));
-  const misplaced = Object.keys(optional).filter((key) => !optionalKeys.has(key));
-  misplaced.forEach((key) => {
-    editorIssues.push({ path: key, message: 'Option is not part of the optional options' });
-  });
-
-  // Keys outside the optional shape (e.g. a misplaced mandatory key) are silently stripped by this schema,
-  // not reported again: they were already reported above.
-  const result = getOptionsSchemaByMode(type, 'optional', policy).safeParse(optional);
-  if (!result.success) {
-    result.error.issues.forEach(({ path, message }) => {
-      editorIssues.push({ path: path.join('.'), message });
-    });
-  }
-
   return { optional, editorIssues };
 };
 
-interface MandatoryOptionsResult {
-  /** Mandatory options converted from the form values (empty inputs dropped, numeric inputs converted). */
-  options: Record<string, unknown>;
-  /** Issues of mandatory inputs, by option name. Optional-field issues are left to `validateOptionalOptions`. */
-  fieldIssues: Record<string, string>;
-}
-
-/**
- * Validates the mandatory field values on their own - no optional options involved. Cross-field rules spanning
- * both halves are not checked here; `validateOptionsForm` re-checks the merged options for those.
- */
-const validateMandatoryOptions = (
+export const validateOptionalExtras = (
   type: ExternalLayerType,
-  mandatoryValues: Record<string, unknown>,
-  policy?: OptionsPolicy
-): MandatoryOptionsResult => {
-  const mandatoryKeys = new Set(getMandatoryKeys(type));
-  const mandatoryOptions = mandatoryValuesToOptions(type, mandatoryValues, policy);
-  const result = getOptionsSchema(type, policy).safeParse(mandatoryOptions);
-  if (result.success) {
-    return { options: mandatoryOptions, fieldIssues: {} };
+  optionalText: string,
+  policy?: ExtrasPolicy
+): OptionalExtrasResult => {
+  const { optional, editorIssues } = parseOptionalText(optionalText);
+  const result = getExtrasSchemaByMode(type, 'optional', policy).safeParse(optional);
+  if (!result.success) {
+    editorIssues.push(...toIssues(result.error));
   }
-
-  const fieldIssues: Record<string, string> = {};
-  result.error.issues.forEach(({ path, message }) => {
-    const key = String(path[0] ?? '');
-    if (mandatoryKeys.has(key)) {
-      fieldIssues[key] ??= message;
-    }
-  });
-  return { options: mandatoryOptions, fieldIssues };
+  return { optional, editorIssues };
 };
 
-export interface OptionsFormResult {
-  /** Merged options (mandatory inputs + optional JSON); the JSON half is left out while its text is not an object. */
-  options: Record<string, unknown>;
+export interface ExtrasValidationResult {
+  /** Merged extras (mandatory inputs + optional JSON); the JSON half is left out while its text is not an object. */
+  extras: Record<string, unknown>;
   valid: boolean;
-  /** Issues of mandatory inputs, by option name. */
+  /** Issues of mandatory inputs, by extra name. */
   fieldIssues: Record<string, string>;
   /** Issues of the optional JSON editor (also unknown or misplaced keys). */
-  editorIssues: OptionsIssue[];
+  editorIssues: ExtrasIssue[];
 }
 
 /**
- * Combines `validateMandatoryOptions` and `validateOptionalOptions`, then re-validates the merged options
- * against the full schema so cross-field rules spanning both halves still apply, routing every extra issue
- * to where the user can fix it. Used on save, where everything must be checked at once.
+ * The extras a save would store, and what is wrong with them: the editor's text merged with the mandatory inputs,
+ * judged once by the schema of the protocol. Every issue is routed to where its value is edited - a mandatory extra
+ * to its input, anything else to the editor - and nothing either half already reported on its own is repeated here.
  */
-export const validateOptionsForm = (
+export const validateExtras = (
   type: ExternalLayerType,
   mandatoryValues: Record<string, unknown>,
   optionalText: string,
-  policy?: OptionsPolicy
-): OptionsFormResult => {
-  const { optional, editorIssues } = validateOptionalOptions(type, optionalText, policy);
-  const { options: mandatoryOptions, fieldIssues } = validateMandatoryOptions(
-    type,
-    mandatoryValues,
-    policy
-  );
+  policy?: ExtrasPolicy
+): ExtrasValidationResult => {
+  const { optional, editorIssues } = parseOptionalText(optionalText);
+  const extras = { ...optional, ...mandatoryValuesToExtras(type, mandatoryValues, policy) };
 
-  const options = { ...optional, ...mandatoryOptions };
   const mandatoryKeys = new Set(getMandatoryKeys(type));
-  const misplacedPaths = new Set(editorIssues.map((issue) => issue.path));
-  const result = getOptionsSchema(type, policy).safeParse(options);
+  const fieldIssues: Record<string, string> = {};
+  const result = getExtrasSchema(type, policy).safeParse(extras);
   if (!result.success) {
-    result.error.issues.forEach(({ path, message }) => {
-      const key = String(path[0] ?? '');
-      const fullPath = path.join('.');
+    toIssues(result.error).forEach(({ path, message }) => {
+      const key = path.split('.')[0];
       if (mandatoryKeys.has(key)) {
         fieldIssues[key] ??= message;
-      } else if (!misplacedPaths.has(fullPath)) {
-        editorIssues.push({ path: fullPath, message });
+      } else {
+        editorIssues.push({ path, message });
       }
     });
   }
 
   const valid = editorIssues.length === 0 && Object.keys(fieldIssues).length === 0;
-  return { options, valid, fieldIssues, editorIssues };
+  return { extras, valid, fieldIssues, editorIssues };
 };

@@ -1,13 +1,12 @@
 import { ImageryProtocolType, ProtocolType } from '../models/protocol-type.enum';
 import {
-  getOptionsSchema,
+  getExtrasSchema,
   SUPPORTED_EXTERNAL_LAYER_TYPES,
   getMandatoryKeys,
   getModeKeys,
-  pickOptionsByMode,
+  pickExtrasByMode,
   getMonacoSchemaEntry,
-  getOptionsJsonSchema,
-} from './external-layer-options';
+} from './external-layer-extras';
 
 const wmts = {
   url: 'https://example.com/wmts/{TileMatrix}/{TileRow}/{TileCol}.png',
@@ -16,9 +15,9 @@ const wmts = {
   tileMatrixSetID: 'WGS84',
 };
 
-describe('external layer options schemas', () => {
-  it('validates options and applies defaults', () => {
-    const result = getOptionsSchema('WMTS').safeParse(wmts);
+describe('external layer extras schemas', () => {
+  it('validates extras and applies defaults', () => {
+    const result = getExtrasSchema('WMTS').safeParse(wmts);
     expect(result).toEqual(
       expect.objectContaining({
         success: true,
@@ -28,7 +27,7 @@ describe('external layer options schemas', () => {
   });
 
   it('reports issues with their paths', () => {
-    const result = getOptionsSchema('WMTS').safeParse({
+    const result = getExtrasSchema('WMTS').safeParse({
       ...wmts,
       layer: '',
       typo: 1,
@@ -41,14 +40,14 @@ describe('external layer options schemas', () => {
 
   it('rejects credentials in url unless explicitly allowed', () => {
     const withToken = { ...wmts, url: 'https://example.com/wmts?token=abc' };
-    expect(getOptionsSchema('WMTS').safeParse(withToken).success).toBe(false);
+    expect(getExtrasSchema('WMTS').safeParse(withToken).success).toBe(false);
     expect(
-      getOptionsSchema('WMTS', { allowUrlCredentials: true }).safeParse(withToken).success
+      getExtrasSchema('WMTS', { allowUrlCredentials: true }).safeParse(withToken).success
     ).toBe(true);
   });
 
   it('produces a strict JSON Schema and a Monaco entry', () => {
-    expect(getOptionsJsonSchema('WMTS')).toEqual(
+    expect(getMonacoSchemaEntry('WMTS').schema).toEqual(
       expect.objectContaining({
         additionalProperties: false,
         required: expect.arrayContaining(['url', 'layer']),
@@ -65,8 +64,8 @@ describe('external layer options schemas', () => {
     });
 
     it('exposes only non-mandatory fields, still strict', () => {
-      const full = getOptionsJsonSchema('WMTS') as any;
-      const optional = getOptionsJsonSchema('WMTS', undefined, 'optional') as any;
+      const full = getMonacoSchemaEntry('WMTS').schema as any;
+      const optional = getMonacoSchemaEntry('WMTS', undefined, 'optional').schema as any;
       expect(Object.keys(optional.properties)).not.toEqual(expect.arrayContaining(['url']));
       expect(Object.keys(optional.properties)).toEqual(
         expect.arrayContaining(['format', 'rectangle', 'maximumLevel'])
@@ -87,7 +86,7 @@ describe('external layer options schemas', () => {
     const optionalPart = { format: 'image/png', maximumLevel: 12 };
 
     it('exposes only mandatory fields, all required, still strict', () => {
-      const schema = getOptionsJsonSchema('WMTS', undefined, 'mandatory') as any;
+      const schema = getMonacoSchemaEntry('WMTS', undefined, 'mandatory').schema as any;
       expect(Object.keys(schema.properties).sort()).toEqual([
         'layer',
         'style',
@@ -109,8 +108,8 @@ describe('external layer options schemas', () => {
 
     it('picks and merges a mode without losing the other group', () => {
       const all = { ...wmts, ...optionalPart };
-      expect(pickOptionsByMode('WMTS', all, 'mandatory')).toEqual(wmts);
-      expect(pickOptionsByMode('WMTS', all, 'optional')).toEqual(optionalPart);
+      expect(pickExtrasByMode('WMTS', all, 'mandatory')).toEqual(wmts);
+      expect(pickExtrasByMode('WMTS', all, 'optional')).toEqual(optionalPart);
     });
   });
 
@@ -134,7 +133,7 @@ describe('external layer options schemas', () => {
       expect([...SUPPORTED_EXTERNAL_LAYER_TYPES].sort()).toEqual(['WMS', 'WMTS', 'XYZ']);
       expect(SUPPORTED_EXTERNAL_LAYER_TYPES.includes(ImageryProtocolType.WMS)).toBe(true);
       expect(SUPPORTED_EXTERNAL_LAYER_TYPES.includes(ImageryProtocolType.OSM)).toBe(false);
-      expect(() => getOptionsSchema(ImageryProtocolType.OSM)).toThrow(/No options schema/);
+      expect(() => getExtrasSchema(ImageryProtocolType.OSM)).toThrow(/No extras schema/);
     });
   });
 
@@ -143,8 +142,8 @@ describe('external layer options schemas', () => {
     [ImageryProtocolType.XYZ, { url: 'https://example.com/{z}/{x}/{y}.png' }, ['url']],
   ] as const)('%s through the registry', (type, mandatoryValues, mandatoryKeys) => {
     it('validates, derives mandatory keys and exposes all three modes', () => {
-      expect(getOptionsSchema(type).safeParse(mandatoryValues).success).toBe(true);
-      expect(getOptionsSchema(type).safeParse({ ...mandatoryValues, typo: 1 }).success).toBe(false);
+      expect(getExtrasSchema(type).safeParse(mandatoryValues).success).toBe(true);
+      expect(getExtrasSchema(type).safeParse({ ...mandatoryValues, typo: 1 }).success).toBe(false);
       expect([...getMandatoryKeys(type)].sort()).toEqual([...mandatoryKeys]);
       const full = getModeKeys(type, 'full').sort();
       expect([...getModeKeys(type, 'mandatory'), ...getModeKeys(type, 'optional')].sort()).toEqual(
@@ -160,9 +159,9 @@ describe('external layer options schemas', () => {
         ...mandatoryValues,
         url: 'https://example.com/{z}/{x}/{y}.png?token=abc',
       };
-      expect(getOptionsSchema(type).safeParse(withToken).success).toBe(false);
+      expect(getExtrasSchema(type).safeParse(withToken).success).toBe(false);
       expect(
-        getOptionsSchema(type, { allowUrlCredentials: true }).safeParse(withToken).success
+        getExtrasSchema(type, { allowUrlCredentials: true }).safeParse(withToken).success
       ).toBe(true);
     });
   });
