@@ -277,15 +277,23 @@ describe('basemapsManagementStore.deleteBasemap', () => {
   });
 
   it('removes a normalized entity through a root-owned action with MST protection enabled', async () => {
-    const basemap = { id: 'b1', __typename: 'Basemap' as const, name: 'World Imagery' };
+    const basemap = {
+      id: 'b1',
+      __typename: 'Basemap' as const,
+      name: 'World Imagery',
+      thumbnail: { url: 'thumbnail.png' },
+      isCurrent: false,
+      isForPreview: false,
+      layers: [],
+    } as unknown as BasemapModelType;
     const root = rootStore.create({
-      basemapsStore: { state: ResponseState.IDLE, basemaps: [basemap as unknown as BasemapModelType] },
+      basemapsStore: { state: ResponseState.IDLE, basemaps: [basemap] },
     }, {
       gqlHttpClient: { request: jest.fn().mockResolvedValue({ deleteBasemap: 'OK' }) },
     });
     unprotect(root);
     runInAction(() => {
-      root.basemaps.set('b1', basemap as unknown as BasemapModelType);
+      root.basemaps.set('b1', basemap);
     });
 
     await root.basemapsStore.deleteBasemap('b1');
