@@ -21,7 +21,7 @@ export const BasemapDeleteDialog: React.FC<BasemapDeleteDialogProps> = ({
 }) => {
   const intl = useIntl();
   return (
-    <Dialog open preventOutsideDismiss onClose={onCancel}>
+    <Dialog open preventOutsideDismiss renderToPortal=".app-container" onClose={onCancel}>
       <DialogTitle>{intl.formatMessage({ id: 'basemaps.delete.title' })}</DialogTitle>
       <DialogContent className="basemapDeleteDialogBody" dir={intl.locale === 'he' ? 'rtl' : 'ltr'}>
         <p>{intl.formatMessage({ id: 'basemaps.delete.message' }, { name: basemap.name })}</p>
