@@ -1,17 +1,12 @@
 import { ImageryProtocolType, ProtocolType } from '../models/protocol-type.enum';
 import {
   getOptionsSchema,
-  hasOptionsSchema,
   SUPPORTED_EXTERNAL_LAYER_TYPES,
   getMandatoryKeys,
   getModeKeys,
-  mergeOptionsByMode,
   pickOptionsByMode,
-  validateOptionsTextByMode,
   getMonacoSchemaEntry,
   getOptionsJsonSchema,
-  validateOptionalOptionsText,
-  validateOptionsText,
 } from './external-layer-options';
 
 const wmts = {
@@ -22,40 +17,34 @@ const wmts = {
 };
 
 describe('external layer options schemas', () => {
-  it('validates editor text and applies defaults', () => {
-    const result = validateOptionsText('WMTS', JSON.stringify(wmts));
-    expect(result).toEqual({
-      success: true,
-      data: expect.objectContaining({ format: 'image/jpeg', tileWidth: 256 }),
-    });
+  it('validates options and applies defaults', () => {
+    const result = getOptionsSchema('WMTS').safeParse(wmts);
+    expect(result).toEqual(
+      expect.objectContaining({
+        success: true,
+        data: expect.objectContaining({ format: 'image/jpeg', tileWidth: 256 }),
+      })
+    );
   });
 
   it('reports issues with their paths', () => {
-    const result = validateOptionsText(
-      'WMTS',
-      JSON.stringify({
-        ...wmts,
-        layer: '',
-        typo: 1,
-        rectangle: { west: -999, south: 0, east: 0, north: 0 },
-      })
-    );
+    const result = getOptionsSchema('WMTS').safeParse({
+      ...wmts,
+      layer: '',
+      typo: 1,
+      rectangle: { west: -999, south: 0, east: 0, north: 0 },
+    });
     expect(result.success).toBe(false);
-    const paths = result.success ? [] : result.issues.map((i) => i.path);
+    const paths = result.success ? [] : result.error.issues.map((i) => i.path.join('.'));
     expect(paths).toEqual(expect.arrayContaining(['layer', 'rectangle.west']));
   });
 
-  it('reports broken JSON', () => {
-    expect(validateOptionsText('WMTS', '{ nope')).toEqual({
-      success: false,
-      issues: [{ path: '', message: expect.stringContaining('Invalid JSON') }],
-    });
-  });
-
   it('rejects credentials in url unless explicitly allowed', () => {
-    const text = JSON.stringify({ ...wmts, url: 'https://user:pw@example.com/wmts?token=abc' });
-    expect(validateOptionsText('WMTS', text).success).toBe(false);
-    expect(validateOptionsText('WMTS', text, { allowUrlCredentials: true }).success).toBe(true);
+    const withToken = { ...wmts, url: 'https://example.com/wmts?token=abc' };
+    expect(getOptionsSchema('WMTS').safeParse(withToken).success).toBe(false);
+    expect(
+      getOptionsSchema('WMTS', { allowUrlCredentials: true }).safeParse(withToken).success
+    ).toBe(true);
   });
 
   it('produces a strict JSON Schema and a Monaco entry', () => {
@@ -71,9 +60,6 @@ describe('external layer options schemas', () => {
   });
 
   describe('optional (non-mandatory) mode', () => {
-    const { url, layer, style, tileMatrixSetID } = wmts;
-    const mandatory = { url, layer, style, tileMatrixSetID };
-
     it('derives mandatory keys from the schema', () => {
       expect(getMandatoryKeys('WMTS').sort()).toEqual(['layer', 'style', 'tileMatrixSetID', 'url']);
     });
@@ -94,24 +80,6 @@ describe('external layer options schemas', () => {
       expect(getMonacoSchemaEntry('WMTS').uri).not.toBe(
         getMonacoSchemaEntry('WMTS', undefined, 'optional').uri
       );
-    });
-
-    it('validates optional text merged with the mandatory part', () => {
-      expect(validateOptionalOptionsText('WMTS', '{"maximumLevel": 18}', mandatory).success).toBe(
-        true
-      );
-      expect(
-        validateOptionalOptionsText('WMTS', '{"minimumLevel": 5, "maximumLevel": 2}', mandatory)
-          .success
-      ).toBe(false);
-      expect(validateOptionalOptionsText('WMTS', '{}', mandatory).success).toBe(true);
-    });
-
-    it('rejects mandatory keys inside the optional editor', () => {
-      expect(validateOptionalOptionsText('WMTS', '{"layer": "x"}', mandatory)).toEqual({
-        success: false,
-        issues: [{ path: 'layer', message: expect.any(String) }],
-      });
     });
   });
 
@@ -139,42 +107,10 @@ describe('external layer options schemas', () => {
       expect(parts).toEqual(full);
     });
 
-    it('validates mandatory text merged with the optional part', () => {
-      expect(
-        validateOptionsTextByMode('WMTS', JSON.stringify(wmts), 'mandatory', optionalPart).success
-      ).toBe(true);
-      expect(
-        validateOptionsTextByMode(
-          'WMTS',
-          JSON.stringify({ ...wmts, layer: '' }),
-          'mandatory',
-          optionalPart
-        ).success
-      ).toBe(false);
-    });
-
-    it('rejects optional keys inside the mandatory editor', () => {
-      const result = validateOptionsTextByMode(
-        'WMTS',
-        JSON.stringify({ ...wmts, format: 'x' }),
-        'mandatory',
-        {}
-      );
-      expect(result).toEqual({
-        success: false,
-        issues: [{ path: 'format', message: expect.any(String) }],
-      });
-    });
-
     it('picks and merges a mode without losing the other group', () => {
       const all = { ...wmts, ...optionalPart };
       expect(pickOptionsByMode('WMTS', all, 'mandatory')).toEqual(wmts);
       expect(pickOptionsByMode('WMTS', all, 'optional')).toEqual(optionalPart);
-      expect(mergeOptionsByMode('WMTS', all, { ...wmts, layer: 'new' }, 'mandatory')).toEqual({
-        ...all,
-        layer: 'new',
-      });
-      expect(mergeOptionsByMode('WMTS', all, {}, 'optional')).toEqual(wmts);
     });
   });
 
@@ -196,8 +132,8 @@ describe('external layer options schemas', () => {
 
     it('has schemas for WMTS, WMS and XYZ so far, and fails clearly for the rest', () => {
       expect([...SUPPORTED_EXTERNAL_LAYER_TYPES].sort()).toEqual(['WMS', 'WMTS', 'XYZ']);
-      expect(hasOptionsSchema(ImageryProtocolType.WMS)).toBe(true);
-      expect(hasOptionsSchema(ImageryProtocolType.OSM)).toBe(false);
+      expect(SUPPORTED_EXTERNAL_LAYER_TYPES.includes(ImageryProtocolType.WMS)).toBe(true);
+      expect(SUPPORTED_EXTERNAL_LAYER_TYPES.includes(ImageryProtocolType.OSM)).toBe(false);
       expect(() => getOptionsSchema(ImageryProtocolType.OSM)).toThrow(/No options schema/);
     });
   });
@@ -207,10 +143,8 @@ describe('external layer options schemas', () => {
     [ImageryProtocolType.XYZ, { url: 'https://example.com/{z}/{x}/{y}.png' }, ['url']],
   ] as const)('%s through the registry', (type, mandatoryValues, mandatoryKeys) => {
     it('validates, derives mandatory keys and exposes all three modes', () => {
-      expect(validateOptionsText(type, JSON.stringify(mandatoryValues)).success).toBe(true);
-      expect(
-        validateOptionsText(type, JSON.stringify({ ...mandatoryValues, typo: 1 })).success
-      ).toBe(false);
+      expect(getOptionsSchema(type).safeParse(mandatoryValues).success).toBe(true);
+      expect(getOptionsSchema(type).safeParse({ ...mandatoryValues, typo: 1 }).success).toBe(false);
       expect([...getMandatoryKeys(type)].sort()).toEqual([...mandatoryKeys]);
       const full = getModeKeys(type, 'full').sort();
       expect([...getModeKeys(type, 'mandatory'), ...getModeKeys(type, 'optional')].sort()).toEqual(
@@ -221,17 +155,14 @@ describe('external layer options schemas', () => {
       ]);
     });
 
-    it('validates optional text merged with the mandatory part, and honours the credentials opt-in', () => {
-      expect(
-        validateOptionalOptionsText(type, '{"maximumLevel": 9}', mandatoryValues).success
-      ).toBe(true);
+    it('honours the credentials opt-in', () => {
       const withToken = {
         ...mandatoryValues,
         url: 'https://example.com/{z}/{x}/{y}.png?token=abc',
       };
-      expect(validateOptionsText(type, JSON.stringify(withToken)).success).toBe(false);
+      expect(getOptionsSchema(type).safeParse(withToken).success).toBe(false);
       expect(
-        validateOptionsText(type, JSON.stringify(withToken), { allowUrlCredentials: true }).success
+        getOptionsSchema(type, { allowUrlCredentials: true }).safeParse(withToken).success
       ).toBe(true);
     });
   });

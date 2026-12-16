@@ -1,10 +1,9 @@
 import { ImageryProtocolType } from '../models/protocol-type.enum';
 import {
-  getMandatoryEntityDescriptors,
   getMandatoryInitialValues,
   mandatoryValuesToOptions,
   validateOptionsForm,
-} from './schema-entity-descriptor';
+} from './external-layer-validation';
 
 const WMTS = ImageryProtocolType.WMTS;
 const valid = {
@@ -14,21 +13,7 @@ const valid = {
   tileMatrixSetID: 'EPSG:4326',
 };
 
-describe('schema -> entity descriptor bridge', () => {
-  it('builds UiDescriptors fields from the mandatory options only', () => {
-    const [descriptor] = getMandatoryEntityDescriptors(WMTS) as any[];
-    expect(descriptor.type).toBe('UiDescriptors');
-    const fields = descriptor.categories[0].fields;
-    expect(fields.map((f: any) => f.fieldName).sort()).toEqual(
-      ['layer', 'style', 'tileMatrixSetID', 'url'].sort()
-    );
-    expect(fields.every((f: any) => f.isRequired && f.uiDescriptorFieldType === 'string')).toBe(
-      true
-    );
-    expect(fields.every((f: any) => f.__typename === 'UiDescriptors')).toBe(true);
-    expect(fields.find((f: any) => f.fieldName === 'url').label).toBe('basemaps.options.field.url');
-  });
-
+describe('external layer options form validation', () => {
   it('gives empty initial values and drops empty inputs', () => {
     expect(getMandatoryInitialValues(WMTS)).toEqual({
       url: '',

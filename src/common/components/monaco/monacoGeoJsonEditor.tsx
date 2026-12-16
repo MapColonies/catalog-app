@@ -39,7 +39,7 @@ export const MonacoGeoJSONEditor: React.FC<MonacoGeoJSONEditorProps> = (editorPr
 
   const monaco = useMonaco();
   //   const { isDarkMode } = useTheme();
-  const isDarkMode = false;
+  const isDarkMode = true;
 
   const options: editor.IStandaloneEditorConstructionOptions = {
     readOnly: readonly,

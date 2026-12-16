@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Editor,
   EditorProps,
@@ -60,6 +60,8 @@ export type MonacoJSONEditorProps = Omit<EditorProps, 'onChange' | 'value' | 'pa
   validate?: (text: string) => JsonValidation;
   /** Called after every edit with the validation result (only when `validate` or a Zod schema is available). */
   onValidated?: (result: JsonValidation) => void;
+  /** Called when the editor's text loses focus, e.g. to run a validation pass that is too heavy for every keystroke. */
+  onBlur?: () => void;
 };
 
 export const MonacoJSONEditor: React.FC<MonacoJSONEditorProps> = ({
@@ -71,12 +73,17 @@ export const MonacoJSONEditor: React.FC<MonacoJSONEditorProps> = ({
   onChange,
   validate,
   onValidated,
+  onBlur,
   ...editorProps
 }) => {
   const [loadProgressBar, setLoadProgressBar] = useState<boolean>(false);
   const [code, setCode] = useState<string>(codeText ?? '');
   const monaco = useMonaco();
   const isDarkMode = false;
+  // `onMount` fires once per editor instance; keep the latest `onBlur` in a ref so the blur
+  // subscription set up there never calls a stale closure from the mount-time render.
+  const onBlurRef = useRef(onBlur);
+  onBlurRef.current = onBlur;
 
   const jsonSchema = useMemo(() => toJsonSchema(schema), [schema]);
   const validator = useMemo(
@@ -130,8 +137,11 @@ export const MonacoJSONEditor: React.FC<MonacoJSONEditorProps> = ({
     setLoadProgressBar(true);
   };
 
-  const handleMount: OnMount = () => {
+  const handleMount: OnMount = (instance) => {
     setLoadProgressBar(false);
+    instance.onDidBlurEditorText(() => {
+      onBlurRef.current?.();
+    });
   };
 
   return (
