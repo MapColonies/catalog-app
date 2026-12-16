@@ -135,7 +135,9 @@ const BasemapRow: React.FC<BasemapRowProps> = ({
                     {actionGroup.group.map((action) => {
                       const isActionDisabled =
                         isBusy ||
-                        (action.action === BasemapAction.makeDefault && basemap.isCurrent);
+                        ((action.action === BasemapAction.makeDefault ||
+                          action.action === CRUDAction.delete) &&
+                          basemap.isCurrent);
                       return (
                         <MenuItem
                           key={action.action}
