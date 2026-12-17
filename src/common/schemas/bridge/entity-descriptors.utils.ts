@@ -11,9 +11,6 @@ import { ValidationValueType } from '../../../discrete-layer/models/ValidationVa
 import { SchemaDateKind, SchemaFieldKind, SchemaFieldSpec } from '../zod/zod.proxy.types';
 import { UiFieldConfig, UiFieldType, createUiField } from '../../ui-descriptors/field';
 
-/** The i18n id of a field's label, by the key the schema declares it under. */
-export type LabelResolver = (key: string) => string;
-
 /**
  * The input component a field of this kind asks for, or `undefined` for a kind no input covers: a boolean, an enum
  * or an object is not made into a field, it is edited wherever the rest of the values are.
@@ -94,7 +91,7 @@ export function toUiFieldProperties(spec: SchemaFieldSpec): Partial<UiFieldConfi
  */
 export const toUiFields = (
   specs: Array<[string, SchemaFieldSpec]>,
-  labelOf: LabelResolver,
+  labelOf: (key: string) => string,
   startOrder = 0
 ): UiFieldConfig[] => {
   const fields = specs.flatMap(([key, spec]) => {

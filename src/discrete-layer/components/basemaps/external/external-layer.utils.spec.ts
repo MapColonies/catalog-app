@@ -1,3 +1,4 @@
+import '../../../../__mocks__/confEnvShim';
 import { ImageryProtocolType } from '../../../../common/models/protocol-type.enum';
 import { TYPE_OPTIONS, getMandatoryUiFields, getMonacoSchemaEntry } from './external-layer.utils';
 
