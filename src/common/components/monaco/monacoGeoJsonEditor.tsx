@@ -7,7 +7,7 @@ import {
   BeforeMount,
   useMonaco,
 } from '@monaco-editor/react';
-import { LinearProgress } from '@map-colonies/react-core';
+import { LinearProgress, useTheme } from '@map-colonies/react-core';
 import { editor, Uri } from 'monaco-editor';
 import { parseTree, findNodeAtOffset, getNodeValue } from 'jsonc-parser';
 import 'monaco-editor/esm/vs/language/json/monaco.contribution';
@@ -38,8 +38,7 @@ export const MonacoGeoJSONEditor: React.FC<MonacoGeoJSONEditorProps> = (editorPr
   const [code, setCode] = useState<string>('');
 
   const monaco = useMonaco();
-  //   const { isDarkMode } = useTheme();
-  const isDarkMode = true;
+  const { type: themeType } = useTheme();
 
   const options: editor.IStandaloneEditorConstructionOptions = {
     readOnly: readonly,
@@ -179,7 +178,7 @@ export const MonacoGeoJSONEditor: React.FC<MonacoGeoJSONEditorProps> = (editorPr
       <Editor
         width={'100%'}
         defaultLanguage={'json'}
-        theme={isDarkMode ? 'vs-dark' : 'light'}
+        theme={themeType ? 'vs-dark' : 'light'}
         value={code}
         options={options}
         {...editorProps}

@@ -7,7 +7,7 @@ import {
   BeforeMount,
   useMonaco,
 } from '@monaco-editor/react';
-import { LinearProgress } from '@map-colonies/react-core';
+import { LinearProgress, useTheme } from '@map-colonies/react-core';
 import type { editor } from 'monaco-editor';
 import 'monaco-editor/esm/vs/language/json/monaco.contribution';
 import type { ZodTypeAny } from 'zod';
@@ -79,7 +79,7 @@ export const MonacoJSONEditor: React.FC<MonacoJSONEditorProps> = ({
   const [loadProgressBar, setLoadProgressBar] = useState<boolean>(false);
   const [code, setCode] = useState<string>(codeText ?? '');
   const monaco = useMonaco();
-  const isDarkMode = false;
+  const { type: themeType } = useTheme();
   // `onMount` fires once per editor instance; keep the latest `onBlur` in a ref so the blur
   // subscription set up there never calls a stale closure from the mount-time render.
   const onBlurRef = useRef(onBlur);
@@ -152,7 +152,7 @@ export const MonacoJSONEditor: React.FC<MonacoJSONEditorProps> = ({
       <Editor
         width="100%"
         defaultLanguage="json"
-        theme={isDarkMode ? 'vs-dark' : 'light'}
+        theme={themeType ? 'vs-dark' : 'light'}
         {...editorProps}
         path={modelPath}
         value={code}
