@@ -1,9 +1,9 @@
-import { ImageryProtocolType } from '../models/protocol-type.enum';
+import { ImageryProtocolType } from '../../../../common/models/protocol-type.enum';
 import {
   mandatoryValuesToExtras,
   validateExtras,
   validateOptionalExtras,
-} from './external-layer-validation';
+} from './external-layer.validation';
 
 const WMTS = ImageryProtocolType.WMTS;
 const valid = {
@@ -28,7 +28,7 @@ describe('external layer extras form validation', () => {
     const result = validateExtras(WMTS, { ...valid, url: '' }, '{"maximumLevel": "x"}');
     expect(result.valid).toBe(false);
     expect(Object.keys(result.fieldIssues)).toContain('url');
-    expect(result.editorIssues.some((i) => i.path === 'maximumLevel')).toBe(true);
+    expect(result.editorIssues.some((issue) => issue.path === 'maximumLevel')).toBe(true);
   });
 
   it('rejects invalid JSON', () => {
@@ -38,9 +38,7 @@ describe('external layer extras form validation', () => {
   it('reports an extra no schema declares once, under its own name', () => {
     const unknown = validateExtras(WMTS, valid, '{"nope": 1}');
     expect(unknown.valid).toBe(false);
-    expect(unknown.editorIssues).toEqual([
-      { path: 'nope', message: expect.stringContaining('not part of the extras') },
-    ]);
+    expect(unknown.editorIssues).toEqual([{ path: '', message: expect.stringContaining('nope') }]);
   });
 
   // The editor is where a mandatory extra typed into it is rejected: by the time the extras are merged, the input
@@ -48,7 +46,7 @@ describe('external layer extras form validation', () => {
   it('rejects a mandatory extra typed into the optional editor, once, as the editor is edited', () => {
     const misplaced = validateOptionalExtras(WMTS, '{"layer": "other"}');
     expect(misplaced.editorIssues).toEqual([
-      { path: 'layer', message: expect.stringContaining('not part of the extras') },
+      { path: '', message: expect.stringContaining('layer') },
     ]);
   });
 

@@ -22,7 +22,7 @@ import { SourceType } from '../../models/SourceTypeEnum';
 import { IError } from '../helpers/errorUtils';
 
 import { BasemapLayerSettings, BasemapLayerSettingsValues } from './basemap-layer-settings';
-import { ExternalLayerPanel } from './external-layer.panel';
+import { ExternalLayerPanel } from './external/external-layer.panel';
 
 const LAYER_ROOTS_NAMES: TreeRootName[] = ['catalog', 'bests'];
 

@@ -3,48 +3,40 @@ import { useFormik } from 'formik';
 import { useIntl } from 'react-intl';
 import { v4 as uuidv4 } from 'uuid';
 import * as Yup from 'yup';
-import { CollapsibleList, FormattedOption, Select, SimpleListItem } from '@map-colonies/react-core';
+import { CollapsibleList, Select, SimpleListItem } from '@map-colonies/react-core';
 import { Box } from '@map-colonies/react-components';
-import { FieldLabelComponent } from '../../../common/components/form/field-label';
-import { MonacoJSONEditor } from '../../../common/components/monaco';
-import { PanelActions } from '../../../common/components/panel-actions/panel-actions';
-import CONFIG from '../../../common/config';
-import { Mode } from '../../../common/models/mode.enum';
-import {
-  ExternalLayerType,
-  ExtrasPolicy,
-  ALL_EXTERNAL_LAYER_TYPES,
-  SUPPORTED_EXTERNAL_LAYER_TYPES,
-  getMonacoSchemaEntry,
-  pickExtrasByMode,
-} from '../../../common/schemas/external-layer-extras';
-import {
-  defaultLabelResolver,
-  getMandatoryUiFields,
-} from '../../../common/schemas/external-layer-descriptors';
-import {
-  validateOptionalExtras,
-  validateExtras,
-} from '../../../common/schemas/external-layer-validation';
-import type {
-  ExtrasValidationResult,
-  ExtrasIssue,
-} from '../../../common/schemas/external-layer-validation';
+import { FieldLabelComponent } from '../../../../common/components/form/field-label';
+import { MonacoJSONEditor } from '../../../../common/components/monaco';
+import { PanelActions } from '../../../../common/components/panel-actions/panel-actions';
+import CONFIG from '../../../../common/config';
+import { Mode } from '../../../../common/models/mode.enum';
+import { ImageryProtocolType } from '../../../../common/models/protocol-type.enum';
+import { SUPPORTED_PROTOCOL_TYPES } from '../../../../common/schemas/protocols/protocols.schemas';
+import { pickValuesByMode } from '../../../../common/schemas/protocols/utils';
+import { SchemaIssue } from '../../../../common/schemas/zod/zod.proxy.types';
 import {
   UiFieldConfig,
   createUiField,
   toEntityDescriptors,
-} from '../../../common/ui-descriptors/field';
-import { getYupFieldConfig } from '../layer-details/utils';
-import { UiDescriptorsTypeName } from '../../../common/ui-descriptors/type';
-import { BasemapLayerProps } from '../../models/BasemapLayerModelBase.props';
-import { BasemapLayerSourceUnion } from '../../models/BasemapLayerSourceModelSelector';
-import { isExternalSource, toExternalLayerSource } from '../helpers/basemapLayerUtils';
-import { formatErrors, IError } from '../helpers/errorUtils';
-import { EntityFormikHandlers } from '../layer-details/layer-datails-form';
-import { LayersDetailsComponent } from '../layer-details/layer-details';
-import { BasemapLayerSettings, BasemapLayerSettingsValues } from './basemap-layer-settings';
-import { ErrorPresentor } from '../error/error-presentor';
+} from '../../../../common/ui-descriptors/field';
+import { UiDescriptorsTypeName } from '../../../../common/ui-descriptors/type';
+import { BasemapLayerProps } from '../../../models/BasemapLayerModelBase.props';
+import { BasemapLayerSourceUnion } from '../../../models/BasemapLayerSourceModelSelector';
+import { isExternalSource, toExternalLayerSource } from '../../helpers/basemapLayerUtils';
+import { formatErrors, IError } from '../../helpers/errorUtils';
+import { ErrorPresentor } from '../../error/error-presentor';
+import { EntityFormikHandlers } from '../../layer-details/layer-datails-form';
+import { LayersDetailsComponent } from '../../layer-details/layer-details';
+import { getYupFieldConfig } from '../../layer-details/utils';
+import { BasemapLayerSettings, BasemapLayerSettingsValues } from '../basemap-layer-settings';
+import {
+  EXTRAS_POLICY,
+  TYPE_OPTIONS,
+  getMandatoryUiFields,
+  getMonacoSchemaEntry,
+} from './external-layer.utils';
+import { validateExtras, validateOptionalExtras } from './external-layer.validation';
+import type { ExtrasValidationResult } from './external-layer.validation';
 
 import './external-layer.panel.css';
 
@@ -62,17 +54,6 @@ const ADVANCED_OPTIONS_LABEL_ID = 'basemap.external-layer.advanced-options';
 const EMPTY_OPTIONAL_TEXT = '{}';
 const JSON_INDENT = 2;
 const DEFAULT_OPACITY = 1;
-
-/** This panel is the only place external layers are authored, and an external layer may carry its credentials in its URL. */
-const EXTRAS_POLICY: ExtrasPolicy = { allowUrlCredentials: false };
-
-const TYPE_OPTIONS: FormattedOption[] = ALL_EXTERNAL_LAYER_TYPES.map((protocol) => {
-  const isSupported = SUPPORTED_EXTERNAL_LAYER_TYPES.includes(protocol);
-  return { label: protocol, value: protocol, disabled: !isSupported };
-});
-
-/** Fields of the form that are the layer's own, not extras of a protocol; they come first in the form. */
-const OWN_UI_FIELDS: UiFieldConfig[] = [createUiField(NAME_FIELD, 'string', 0, NAME_LABEL_ID)];
 
 /** The form behind the panel: one entry per field, each a string, since every input of it is a text input. */
 type ExternalLayerFormValues = Record<string, string>;
@@ -94,25 +75,20 @@ const getLayerValues = (layer?: BasemapLayerProps): Record<string, unknown> => {
   return { ...((extras ?? {}) as Record<string, unknown>), url, [NAME_FIELD]: name };
 };
 
-const getLayerType = (layer?: BasemapLayerProps): ExternalLayerType => {
+const getLayerType = (layer?: BasemapLayerProps): ImageryProtocolType => {
   const source = layer?.source as BasemapLayerSourceUnion | undefined;
   const protocol = isExternalSource(source)
-    ? (source.details?.protocol as ExternalLayerType)
+    ? (source.details?.protocol as ImageryProtocolType)
     : undefined;
-  const type = SUPPORTED_EXTERNAL_LAYER_TYPES.includes(protocol as ExternalLayerType)
-    ? (protocol as ExternalLayerType)
-    : SUPPORTED_EXTERNAL_LAYER_TYPES[0];
+  const type = SUPPORTED_PROTOCOL_TYPES.includes(protocol as ImageryProtocolType)
+    ? (protocol as ImageryProtocolType)
+    : SUPPORTED_PROTOCOL_TYPES[0];
   return type;
 };
 
-/** Every field of the form for a protocol: the layer's own, then the mandatory extras of the protocol. */
-const getFormFields = (type: ExternalLayerType): UiFieldConfig[] => {
-  const extrasFields = getMandatoryUiFields(
-    type,
-    EXTRAS_POLICY,
-    defaultLabelResolver,
-    OWN_UI_FIELDS.length
-  );
+const getFormFields = (type: ImageryProtocolType): UiFieldConfig[] => {
+  const OWN_UI_FIELDS: UiFieldConfig[] = [createUiField(NAME_FIELD, 'string', 0, NAME_LABEL_ID)];
+  const extrasFields = getMandatoryUiFields(type, OWN_UI_FIELDS.length);
   return [...OWN_UI_FIELDS, ...extrasFields];
 };
 
@@ -137,15 +113,15 @@ const toFormValues = (
 
 /** The values the extras schema knows: the mandatory extras of the protocol, without the layer's own fields. */
 const toMandatoryExtrasValues = (
-  type: ExternalLayerType,
+  type: ImageryProtocolType,
   values: ExternalLayerFormValues
 ): Record<string, unknown> => {
-  const extrasValues = pickExtrasByMode(type, values, 'mandatory');
+  const extrasValues = pickValuesByMode(type, values, 'mandatory');
   return extrasValues;
 };
 
-const toOptionalText = (type: ExternalLayerType, extras: Record<string, unknown>): string => {
-  const optional = pickExtrasByMode(type, extras, 'optional');
+const toOptionalText = (type: ImageryProtocolType, extras: Record<string, unknown>): string => {
+  const optional = pickValuesByMode(type, extras, 'optional');
   const text = JSON.stringify(optional, null, JSON_INDENT);
   return text;
 };
@@ -163,7 +139,7 @@ export const ExternalLayerPanel: React.FC<ExternalLayerPanelProps> = ({
   layer,
 }) => {
   const intl = useIntl();
-  const [type, setType] = useState<ExternalLayerType>(() => {
+  const [type, setType] = useState<ImageryProtocolType>(() => {
     return getLayerType(layer);
   });
   const [optionalText, setOptionalText] = useState<string>(() => {
@@ -204,7 +180,7 @@ export const ExternalLayerPanel: React.FC<ExternalLayerPanelProps> = ({
   });
 
   const [saveValidation, setSaveValidation] = useState<ExtrasValidationResult | null>(null);
-  const [editorIssues, setEditorIssues] = useState<ExtrasIssue[]>([]);
+  const [editorIssues, setEditorIssues] = useState<SchemaIssue[]>([]);
 
   // A save validation only describes the values it ran on, so any edit to either half of the form makes it stale.
   useEffect(() => {
@@ -227,24 +203,12 @@ export const ExternalLayerPanel: React.FC<ExternalLayerPanelProps> = ({
   }, [formik.errors, formik.touched, intl]);
 
   const displayedPhase2FieldIssues = useMemo(() => {
-    if (!saveValidation?.fieldIssues || Object.keys(saveValidation.fieldIssues).length === 0) {
-      return [];
-    }
-
-    const errorMessages: string[] = Object.entries(saveValidation.fieldIssues).map(
-      ([key, message]) => {
-        return message;
-      }
-    );
+    const errorMessages = Object.values(saveValidation?.fieldIssues ?? {});
 
     return formatErrors(intl, errorMessages);
   }, [saveValidation?.fieldIssues, intl]);
 
   const displayedEditorIssues = useMemo(() => {
-    if (editorIssues.length === 0) {
-      return [];
-    }
-
     const errorMessages = editorIssues.map(({ path, message }) => {
       return message;
     });
@@ -252,8 +216,8 @@ export const ExternalLayerPanel: React.FC<ExternalLayerPanelProps> = ({
     return formatErrors(intl, errorMessages);
   }, [editorIssues, intl]);
 
-  const handleTypeChange = (nextType: ExternalLayerType): void => {
-    if (!SUPPORTED_EXTERNAL_LAYER_TYPES.includes(nextType)) {
+  const handleTypeChange = (nextType: ImageryProtocolType): void => {
+    if (!SUPPORTED_PROTOCOL_TYPES.includes(nextType)) {
       return;
     }
     setType(nextType);
@@ -302,7 +266,7 @@ export const ExternalLayerPanel: React.FC<ExternalLayerPanelProps> = ({
             id={TYPE_LABEL_ID}
             options={TYPE_OPTIONS}
             onChange={(e: React.FormEvent<HTMLSelectElement>): void => {
-              handleTypeChange(e.currentTarget.value as ExternalLayerType);
+              handleTypeChange(e.currentTarget.value as ImageryProtocolType);
             }}
             outlined
             enhanced

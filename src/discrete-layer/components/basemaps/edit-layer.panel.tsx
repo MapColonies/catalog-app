@@ -15,7 +15,7 @@ import { isExternalSource, isResolvedCatalogSource } from '../helpers/basemapLay
 import { IError } from '../helpers/errorUtils';
 import { LayersDetailsComponent } from '../layer-details/layer-details';
 import { BasemapLayerSettings, BasemapLayerSettingsValues } from './basemap-layer-settings';
-import { ExternalLayerPanel } from './external-layer.panel';
+import { ExternalLayerPanel } from './external/external-layer.panel';
 
 import './edit-layer.panel.css';
 
