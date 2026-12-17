@@ -1,0 +1,72 @@
+#externalLayerPanel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding-inline-end: 8px;
+}
+
+#externalLayerPanel .externalLayerFields {
+  flex: 1 1 auto;
+  scrollbar-gutter: stable;
+  overflow: auto;
+  padding-inline-start: 8px;
+}
+
+#externalLayerPanel .externalLayerFields .categoryFieldsParentContainer {
+  padding: unset;
+}
+
+/* Laid out like the fields below it, which `LayersDetailsComponent` renders: the label beside its input. */
+#externalLayerPanel .externalLayerType {
+  display: flex;
+  align-items: center;
+  padding: 2px 0;
+}
+
+#externalLayerPanel .externalLayerType .externalLayerTypeSelect {
+  flex: 1 1;
+  border: 1px solid var(--mdc-theme-gc-selection-background, #fff);
+}
+
+#externalLayerPanel
+  .externalLayerType
+  .externalLayerTypeSelect
+  .mdc-ripple-upgraded.mdc-select__anchor {
+  height: 40px;
+}
+
+/* The menu shrinks to its items, so it is held to the width of the select it drops out of. */
+#externalLayerPanel .externalLayerType .mdc-select__menu {
+  min-width: 100%;
+}
+
+#externalLayerPanel .externalLayerEditor {
+  flex: 0 0 auto;
+  margin-top: 8px;
+  border: 1px solid var(--mdc-theme-gc-selection-background, #fff);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+/* A collapsed editor hides its issues, so the container itself has to show that there are some. */
+#externalLayerPanel .externalLayerEditorInvalid {
+  border-color: var(--mdc-theme-gc-error-high, #d32f2f);
+}
+
+/* Monaco does not support RTL: in an RTL page it lays its content out far outside the viewport, which leaves the
+   editor blank and swallows clicks. Code is read left to right anyway, so the editor always gets its own direction. */
+#externalLayerPanel .externalLayerEditorBody {
+  height: 220px;
+  direction: ltr;
+}
+
+#externalLayerPanel .externalLayerEditorIssuesContainer {
+  min-height: 60px;
+  flex: 0 0 auto;
+}
+
+#externalLayerPanel .basemapLayerSettings {
+  margin-top: 8px;
+  border: 1px solid var(--mdc-theme-gc-selection-background, #fff);
+  border-radius: 10px;
+}

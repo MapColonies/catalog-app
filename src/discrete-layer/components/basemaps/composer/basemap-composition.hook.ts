@@ -8,9 +8,17 @@ import { BasemapLayerProps } from '../../../models/BasemapLayerModelBase.props';
 import { BasemapInput, BasemapLayerInput } from '../../../models/RootStore.base';
 import { EntityDescriptorModelType, FieldConfigModelType } from '../../../models';
 import { useStore } from '../../../models/RootStore';
-import { COMPOSER_META_KEY, IComposerMeta, LayersManager } from '../basemap-map-layers.utils';
+import {
+  COMPOSER_META_KEY,
+  IComposerMeta,
+  LayersManager,
+  isSameLayerSource,
+} from '../basemap-map-layers.utils';
 import { toInputLayerSource } from '../../../models/basemapsManagementStore';
-import { isUnresolvedLayer } from '../../helpers/basemapLayerUtils';
+import {
+  buildRasterLayerFromBasemapLayer,
+  isUnresolvedLayer,
+} from '../../helpers/basemapLayerUtils';
 import {
   isValueFilled,
   BasemapDescriptorTypeName,
@@ -147,14 +155,41 @@ export const useBasemapManager = (): {
     [getComposerLayerIds, getTopOrder, addBasemapLayersToMap]
   );
 
+  const getComposerLayerSource = useCallback(
+    (layerId: string): BasemapLayerProps['source'] => {
+      const composerLayer = getComposerLayers(layersManager).find((layer) => {
+        return layer.meta?.id === layerId;
+      });
+      return composerLayer === undefined ? undefined : getComposerMeta(composerLayer)?.source;
+    },
+    [layersManager]
+  );
+
+  /**
+   * A layer of the map is its imagery provider, and a provider is built from a source: a layer whose source
+   * changed - another protocol, url or extras - is rebuilt from the new one rather than adjusted in place, and
+   * put back where it was, since a layer is added on top. Opacity and draping are properties of the layer
+   * itself, so they are set on it either way.
+   */
   const updateBasemapLayer = useCallback(
     (basemapLayers: BasemapLayerProps[]): void => {
       const currentIds = getComposerLayerIds();
+      let hasRebuiltLayer = false;
       basemapLayers.forEach((basemapLayer) => {
         const layerId = basemapLayer.id as string;
         if (!currentIds.includes(layerId)) {
           console.error(`Cannot update basemap layer, layer ${layerId} does not exist`);
           return;
+        }
+        const hasNewSource = !isSameLayerSource(
+          basemapLayer.source as IComposerMeta['source'],
+          getComposerLayerSource(layerId) as IComposerMeta['source']
+        );
+        // A source no provider can be built from would leave the layer removed, so it is left as it is.
+        if (hasNewSource && buildRasterLayerFromBasemapLayer(basemapLayer) !== undefined) {
+          removeLayerFromMap(layerId);
+          addLayers([basemapLayer], mode);
+          hasRebuiltLayer = true;
         }
         if (basemapLayer.opacity !== undefined) {
           layersManager?.setLayerOpacity(layerId, basemapLayer.opacity);
@@ -168,9 +203,24 @@ export const useBasemapManager = (): {
           );
         }
       });
+      if (hasRebuiltLayer) {
+        try {
+          layersManager?.setLayersOrder(currentIds);
+        } catch (error) {
+          console.error(error);
+        }
+      }
       refreshLayers();
     },
-    [layersManager, getComposerLayerIds, refreshLayers]
+    [
+      layersManager,
+      mode,
+      addLayers,
+      removeLayerFromMap,
+      getComposerLayerIds,
+      getComposerLayerSource,
+      refreshLayers,
+    ]
   );
 
   const removeLayer = useCallback(
