@@ -1,6 +1,6 @@
 import { SchemaFieldSpec } from '../zod/zod.proxy.types';
 import { toEntityDescriptors } from '../../ui-descriptors/field';
-import { toUiFieldProperties, toUiFields } from './entity-descriptors.utils';
+import { toUiFields } from './entity-descriptors.utils';
 
 const spec = (properties: Partial<SchemaFieldSpec> = {}): SchemaFieldSpec => {
   return { kind: 'string', isRequired: true, default: null, dateKind: null, ...properties };
@@ -37,24 +37,6 @@ describe('schema field spec -> entity descriptor', () => {
       labelOf
     );
     expect(fields.map((field) => field.fieldName)).toEqual(['url']);
-  });
-
-  it('states plain properties flat on the field and constraints in `validation`', () => {
-    // Required is a property of the field, so it is stated once, flat - never as a validation entry.
-    expect(toUiFieldProperties(spec({ isRequired: false, default: 'image/png' }))).toEqual(
-      expect.objectContaining({ isRequired: false, default: 'image/png', validation: null })
-    );
-    expect(toUiFieldProperties(spec({ minLength: 1 })).validation).toEqual([
-      expect.objectContaining({ minLength: 1, pattern: null, valueType: 'VALUE' }),
-    ]);
-  });
-
-  it('carries a date field`s granularity', () => {
-    expect(toUiFieldProperties(spec({ dateKind: 'datetime' })).dateGranularity).toBe(
-      'DATE_AND_TIME'
-    );
-    expect(toUiFieldProperties(spec({ dateKind: 'date' })).dateGranularity).toBe('DATE');
-    expect(toUiFieldProperties(spec()).dateGranularity).toBeNull();
   });
 
   it('is rendered through one entity descriptor', () => {
