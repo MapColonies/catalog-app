@@ -6,6 +6,8 @@ import { BasemapModelType } from '../../models/BasemapModel';
 
 import './basemap-delete.dialog.css';
 
+const PREVIEW_EXAMPLE_IMAGE_URL = 'assets/img/app/basemap-preview-example.png';
+
 interface BasemapDeleteDialogProps {
   basemap: BasemapModelType;
   isBusy: boolean;
@@ -29,7 +31,10 @@ export const BasemapDeleteDialog: React.FC<BasemapDeleteDialogProps> = ({
           <p>{intl.formatMessage({ id: 'basemaps.delete.current-warning' })}</p>
         )}
         {basemap.isForPreview && (
-          <p>{intl.formatMessage({ id: 'basemaps.delete.preview-warning' })}</p>
+          <>
+            <p>{intl.formatMessage({ id: 'basemaps.delete.preview-warning' })}</p>
+            <img className="basemapDeletePreviewExample" src={PREVIEW_EXAMPLE_IMAGE_URL} alt="" />
+          </>
         )}
       </DialogContent>
       <DialogActions>

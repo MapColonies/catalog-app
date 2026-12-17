@@ -4,3 +4,9 @@
   overflow-wrap: anywhere;
   text-align: start;
 }
+
+.basemapDeleteDialogBody .basemapDeletePreviewExample {
+  display: block;
+  width: 100%;
+  height: auto;
+}
