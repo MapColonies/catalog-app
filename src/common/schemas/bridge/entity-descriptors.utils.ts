@@ -27,12 +27,13 @@ const toDateGranularity = (dateKind: SchemaDateKind | null): DateGranularityType
   return granularity;
 };
 
-/**
- * Keys of `ValidationConfig` that carry a constraint, in the order `getValidationType` reads them.
- * `isRequired` is not among them: being required is a property of the field, not one of its constraints,
- * so it is stated once, flat on the field (see `toUiFieldProperties`).
- */
-const CONSTRAINT_KEYS = ['pattern', 'min', 'max', 'minLength', 'maxLength'] as const;
+const CONSTRAINT_KEYS = [
+  'pattern',
+  'min',
+  'max',
+  'minLength',
+  'maxLength',
+] satisfies (keyof ValidationConfigModelType)[];
 
 type ConstraintKey = (typeof CONSTRAINT_KEYS)[number];
 
