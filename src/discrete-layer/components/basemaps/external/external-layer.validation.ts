@@ -1,7 +1,3 @@
-/**
- * Validation of the extras of an external layer: the mandatory ones, each edited in an input of its own, and the
- * rest, edited as JSON. Every issue is reported where its value is edited.
- */
 import { ImageryProtocolType } from '../../../../common/models/protocol-type.enum';
 import {
   ProtocolSchemaPolicy,
@@ -36,7 +32,6 @@ export interface OptionalExtrasResult {
   editorIssues: SchemaIssue[];
 }
 
-/** The extras the editor's text holds. Only the text itself is judged here, never what it says. */
 const parseOptionalText = (optionalText: string): OptionalExtrasResult => {
   const editorIssues: SchemaIssue[] = [];
   let optional: Record<string, unknown> = {};
@@ -67,20 +62,12 @@ export const validateOptionalExtras = (
 };
 
 export interface ExtrasValidationResult {
-  /** Merged extras (mandatory inputs + optional JSON); the JSON half is left out while its text is not an object. */
   extras: Record<string, unknown>;
   valid: boolean;
-  /** Issues of mandatory inputs, by extra name. */
   fieldIssues: Record<string, string>;
-  /** Issues of the optional JSON editor (also unknown or misplaced keys). */
   editorIssues: SchemaIssue[];
 }
 
-/**
- * The extras a save would store, and what is wrong with them: the editor's text merged with the mandatory inputs,
- * judged once by the schema of the protocol. Every issue is routed to where its value is edited - a mandatory extra
- * to its input, anything else to the editor - and nothing either half already reported on its own is repeated here.
- */
 export const validateExtras = (
   type: ImageryProtocolType,
   mandatoryValues: Record<string, unknown>,
