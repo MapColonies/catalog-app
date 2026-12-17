@@ -121,7 +121,7 @@ export const basemapsManagementStore = ModelBase
     };
 
     const exportBasemap: (id: string) => Promise<void> = flow(function* exportBasemap(id: string) {
-      if (self.busyBasemapId !== undefined) {
+      if (self.isBusy) {
         return;
       }
       self.busyBasemapId = id;
@@ -176,7 +176,7 @@ export const basemapsManagementStore = ModelBase
       id: string
     ) {
       const basemap = self.basemaps?.find((candidate) => candidate.id === id);
-      if (basemap === undefined || basemap.isCurrent === true || self.busyBasemapId !== undefined) {
+      if (basemap === undefined || basemap.isCurrent === true || self.isBusy) {
         return;
       }
       self.busyBasemapId = id;
@@ -185,6 +185,23 @@ export const basemapsManagementStore = ModelBase
           .mutateUpdateBasemap({ id, data: { ...toBasemapInput(basemap), isCurrent: true } }, 'id')
           .currentPromise();
         yield getBasemaps();
+      } finally {
+        self.busyBasemapId = undefined;
+      }
+    });
+
+    const deleteBasemap: (id: string) => Promise<void> = flow(function* deleteBasemap(id: string) {
+      if (self.isBusy || !self.basemaps?.some((basemap) => basemap.id === id)) {
+        return;
+      }
+      self.busyBasemapId = id;
+      try {
+        yield self.root.mutateDeleteBasemap({ id }).currentPromise();
+        self.root.removeBasemapEntity(id);
+        self.basemaps = self.basemaps?.filter((basemap) => basemap.id !== id);
+        if (self.shownBasemapId === id) {
+          self.shownBasemapId = undefined;
+        }
       } finally {
         self.busyBasemapId = undefined;
       }
@@ -242,5 +259,6 @@ export const basemapsManagementStore = ModelBase
       validateBasemapImport,
       clearImportedBasemap,
       makeDefaultBasemap,
+      deleteBasemap,
     };
   });

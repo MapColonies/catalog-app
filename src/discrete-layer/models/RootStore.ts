@@ -65,6 +65,10 @@ export const baseRootStore = RootStoreBase
   .actions(self => {
     const originalQuery = self.query;
     return {
+      // The normalized collection belongs to the root, not to the management store.
+      removeBasemapEntity(id: string): void {
+        self.basemaps.delete(id);
+      },
       // This is an auto-generated example action.
       log(): void {
         console.log(JSON.stringify(self))

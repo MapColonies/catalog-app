@@ -1,11 +1,13 @@
 import '../../__mocks__/confEnvShim';
-import { types } from 'mobx-state-tree';
+import { runInAction } from 'mobx';
+import { types, unprotect } from 'mobx-state-tree';
 import { basemapsManagementStore } from './basemapsManagementStore';
 import { ResponseState } from '../../common/models/response-state.enum';
 import { BasemapModelType } from './BasemapModel';
 import { fetchBasemapExport } from '../components/basemaps/basemap-export';
 import { fetchBasemapImportValidation } from '../components/basemaps/basemap-import';
 import { downloadBlobToClient } from '../components/layer-details/utils';
+import { rootStore } from './RootStore';
 
 jest.mock('../components/basemaps/basemap-export', () => ({
   fetchBasemapExport: jest.fn(),
@@ -119,6 +121,8 @@ describe('basemapsManagementStore.exportBasemap', () => {
 interface RootLikeMocks {
   mutateCreateBasemap: jest.Mock;
   mutateUpdateBasemap: jest.Mock;
+  mutateDeleteBasemap: jest.Mock;
+  removeBasemapEntity: jest.Mock;
   mutateUploadBasemapThumbnail: jest.Mock;
   queryBasemaps: jest.Mock;
 }
@@ -147,6 +151,8 @@ function createStoreUnderRoot(basemaps: BasemapModelType[] = [BASEMAP]): {
   const mocks: RootLikeMocks = {
     mutateCreateBasemap: jest.fn(() => asQuery(Promise.resolve({}))),
     mutateUpdateBasemap: jest.fn(() => asQuery(Promise.resolve({}))),
+    mutateDeleteBasemap: jest.fn(() => asQuery(Promise.resolve({ deleteBasemap: 'OK' }))),
+    removeBasemapEntity: jest.fn(),
     mutateUploadBasemapThumbnail: jest.fn(() =>
       Promise.resolve({ uploadBasemapThumbnail: { url: 'http://data/captured.png' } })
     ),
@@ -163,6 +169,139 @@ function createStoreUnderRoot(basemaps: BasemapModelType[] = [BASEMAP]): {
 
 const zipFile = (name = 'World Imagery.zip', content = 'PK\u0003\u0004'): File =>
   new File([content], name, { type: 'application/zip' });
+
+describe('basemapsManagementStore.deleteBasemap', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it('removes only the requested basemap after success and does not reassign either role', async () => {
+    const remaining = importedBasemap({ id: 'b2' });
+    const { store, root } = createStoreUnderRoot([
+      importedBasemap({ id: 'b1', isCurrent: true, isForPreview: true }),
+      remaining,
+    ]);
+    store.toggleBasemap('b1');
+    const previousList = store.basemaps;
+
+    await store.deleteBasemap('b1');
+
+    expect(root.mutateDeleteBasemap).toHaveBeenCalledWith({ id: 'b1' });
+    expect(root.removeBasemapEntity).toHaveBeenCalledWith('b1');
+    expect(store.basemaps).toEqual([remaining]);
+    expect(store.basemaps).not.toBe(previousList);
+    expect(previousList).toHaveLength(2);
+    expect(store.shownBasemapId).toBeUndefined();
+    expect(store.isBusy).toBe(false);
+    expect(root.mutateUpdateBasemap).not.toHaveBeenCalled();
+    expect(root.queryBasemaps).not.toHaveBeenCalled();
+  });
+
+  it('retains the shown basemap when another basemap is deleted', async () => {
+    const { store } = createStoreUnderRoot([BASEMAP, importedBasemap({ id: 'b2' })]);
+    store.toggleBasemap('b2');
+    await store.deleteBasemap('b1');
+    expect(store.shownBasemapId).toBe('b2');
+  });
+
+  it('supports deleting the last basemap', async () => {
+    const { store } = createStoreUnderRoot();
+    await store.deleteBasemap('b1');
+    expect(store.basemaps).toEqual([]);
+  });
+
+  it('keeps both collections and the shown ID untouched on failure, and allows retry', async () => {
+    const { store, root } = createStoreUnderRoot();
+    store.toggleBasemap('b1');
+    const previousList = store.basemaps;
+    root.mutateDeleteBasemap.mockReturnValueOnce(asQuery(Promise.reject(new Error('BFF is down'))));
+
+    await expect(store.deleteBasemap('b1')).rejects.toThrow('BFF is down');
+
+    expect(store.basemaps).toBe(previousList);
+    expect(store.shownBasemapId).toBe('b1');
+    expect(root.removeBasemapEntity).not.toHaveBeenCalled();
+    expect(store.isBusy).toBe(false);
+    expect(store.busyBasemapId).toBeUndefined();
+    await store.deleteBasemap('b1');
+    expect(store.basemaps).toEqual([]);
+  });
+
+  it('blocks duplicate deletion and other actions until the mutation settles', async () => {
+    let settle: (value: unknown) => void = () => undefined;
+    const { store, root } = createStoreUnderRoot([BASEMAP, importedBasemap({ id: 'b2' })]);
+    const previousList = store.basemaps;
+    root.mutateDeleteBasemap.mockReturnValueOnce(
+      asQuery(new Promise((resolve) => { settle = resolve; }))
+    );
+    const inFlight = store.deleteBasemap('b1');
+    expect(store.isBusy).toBe(true);
+    expect(store.busyBasemapId).toBe('b1');
+    expect(store.basemaps).toBe(previousList);
+    expect(root.removeBasemapEntity).not.toHaveBeenCalled();
+
+    await store.deleteBasemap('b1');
+    await store.deleteBasemap('b2');
+    await store.exportBasemap('b2');
+    await store.makeDefaultBasemap('b2');
+    await store.validateBasemapImport(zipFile());
+    expect(root.mutateDeleteBasemap).toHaveBeenCalledTimes(1);
+    expect(root.mutateUpdateBasemap).not.toHaveBeenCalled();
+    expect(mockedFetchBasemapExport).not.toHaveBeenCalled();
+    expect(mockedValidateImport).not.toHaveBeenCalled();
+    settle({ deleteBasemap: 'OK' });
+    await inFlight;
+    expect(store.isBusy).toBe(false);
+  });
+
+  it('blocks deletion, export and make-default during import validation', async () => {
+    let settle: (value: BasemapModelType) => void = () => undefined;
+    mockedValidateImport.mockReturnValueOnce(new Promise((resolve) => { settle = resolve; }));
+    const { store, root } = createStoreUnderRoot();
+    const inFlight = store.validateBasemapImport(zipFile());
+    await store.deleteBasemap('b1');
+    await store.exportBasemap('b1');
+    await store.makeDefaultBasemap('b1');
+    expect(root.mutateDeleteBasemap).not.toHaveBeenCalled();
+    expect(root.mutateUpdateBasemap).not.toHaveBeenCalled();
+    expect(mockedFetchBasemapExport).not.toHaveBeenCalled();
+    settle(importedBasemap());
+    await inFlight;
+  });
+
+  it('ignores unknown or already-deleted IDs', async () => {
+    const { store, root } = createStoreUnderRoot();
+    await store.deleteBasemap('unknown');
+    expect(root.mutateDeleteBasemap).not.toHaveBeenCalled();
+    await store.deleteBasemap('b1');
+    await store.deleteBasemap('b1');
+    expect(root.mutateDeleteBasemap).toHaveBeenCalledTimes(1);
+  });
+
+  it('removes a normalized entity through a root-owned action with MST protection enabled', async () => {
+    const basemap = {
+      id: 'b1',
+      __typename: 'Basemap' as const,
+      name: 'World Imagery',
+      thumbnail: { url: 'thumbnail.png' },
+      isCurrent: false,
+      isForPreview: false,
+      layers: [],
+    } as unknown as BasemapModelType;
+    const root = rootStore.create({
+      basemapsStore: { state: ResponseState.IDLE, basemaps: [basemap] },
+    }, {
+      gqlHttpClient: { request: jest.fn().mockResolvedValue({ deleteBasemap: 'OK' }) },
+    });
+    unprotect(root);
+    runInAction(() => {
+      root.basemaps.set('b1', basemap);
+    });
+
+    await root.basemapsStore.deleteBasemap('b1');
+
+    expect(root.basemaps.has('b1')).toBe(false);
+    expect(root.basemapsStore.basemaps).toEqual([]);
+  });
+});
 
 describe('basemapsManagementStore.validateBasemapImport', () => {
   beforeEach(() => {
