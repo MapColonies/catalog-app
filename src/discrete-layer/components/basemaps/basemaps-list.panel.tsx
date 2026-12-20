@@ -21,7 +21,6 @@ import {
   Tooltip,
   Typography,
 } from '@map-colonies/react-core';
-import { shouldRenderSeparator } from '../../../common/helpers/actionsHelper';
 import {
   BASEMAP_ENTITY,
   BasemapAction,
@@ -30,13 +29,15 @@ import {
   IAction,
   IActionGroup,
 } from '../../../common/actions/entity.actions';
-import { ErrorPresentor } from '../error/error-presentor';
+import { shouldRenderSeparator } from '../../../common/helpers/actionsHelper';
+import { withThumbnailCacheBuster } from '../../../common/helpers/thumbnail-cache-buster';
+import { Mode } from '../../../common/models/mode.enum';
 import { useStore } from '../../models';
 import { BasemapModelType } from '../../models/BasemapModel';
-import { Mode } from '../../../common/models/mode.enum';
-import { useBasemapMapLayers } from './basemap-map-layers.hook';
+import { ErrorPresentor } from '../error/error-presentor';
 import { IError, formatErrors } from '../helpers/errorUtils';
 import { BasemapDeleteDialog } from './basemap-delete.dialog';
+import { useBasemapMapLayers } from './basemap-map-layers.hook';
 
 import './basemaps-list.panel.css';
 
@@ -84,7 +85,13 @@ const BasemapRow: React.FC<BasemapRowProps> = ({
     <>
       <ListItem className="basemapListItem">
         <ListItemGraphic
-          icon={<img className="basemapThumbnail" src={basemap.thumbnail.url} alt={basemap.name} />}
+          icon={
+            <img
+              className="basemapThumbnail"
+              src={withThumbnailCacheBuster(basemap.thumbnail.url)}
+              alt={basemap.name}
+            />
+          }
         />
         <ListItemText className="basemapListItemText">
           <ListItemPrimaryText>{basemap.name}</ListItemPrimaryText>

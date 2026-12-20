@@ -505,7 +505,7 @@ describe('basemapsManagementStore composing imported content', () => {
   });
 });
 
-const PERSISTED_THUMBNAIL_URL = 'http://data/thumbnails/b1.png?v=3';
+const PERSISTED_THUMBNAIL_URL = 'http://data/thumbnails/b1.png';
 
 const persistedBasemap = (overrides: Partial<BasemapModelType> = {}): BasemapModelType =>
   ({

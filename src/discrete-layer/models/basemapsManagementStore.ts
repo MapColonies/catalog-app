@@ -1,19 +1,20 @@
 import { types, getParent, flow } from 'mobx-state-tree';
 import { cloneDeep } from 'lodash';
-import { omitDeep } from '../../common/helpers/object';
 import { v4 as uuidv4 } from 'uuid';
+import { omitDeep } from '../../common/helpers/object';
+import { refreshThumbnailCacheBuster } from '../../common/helpers/thumbnail-cache-buster';
 import { ResponseState } from '../../common/models/response-state.enum';
-import { ModelBase } from './ModelBase';
-import { BasemapModelType } from './BasemapModel';
+import { fetchBasemapExport, BasemapExportDownload } from '../components/basemaps/basemap-export';
+import { fetchBasemapImportValidation } from '../components/basemaps/basemap-import';
 import type { BasemapTopLevelDetails } from '../components/basemaps/composer/basemap-composition.hook';
-import { BasemapInput, BasemapLayerInput, BasemapLayerSourceInput } from './RootStore.base';
+import { downloadBlobToClient } from '../components/layer-details/utils';
+import { BasemapModelType } from './BasemapModel';
+import { ModelBase } from './ModelBase';
 import { BasemapLayerSourceUnion } from './BasemapLayerSourceModelSelector';
 import { CatalogResourceSourceModelType } from './CatalogResourceSourceModel';
 import { ExternalLayerSourceModelType } from './ExternalLayerSourceModel';
+import { BasemapInput, BasemapLayerInput, BasemapLayerSourceInput } from './RootStore.base';
 import { SourceType } from './SourceTypeEnum';
-import { downloadBlobToClient } from '../components/layer-details/utils';
-import { fetchBasemapExport, BasemapExportDownload } from '../components/basemaps/basemap-export';
-import { fetchBasemapImportValidation } from '../components/basemaps/basemap-import';
 import { IRootStore, RootStoreType } from './RootStore';
 
 export const toInputLayerSource = (
@@ -102,6 +103,7 @@ export const basemapsManagementStore = ModelBase
   .actions((self) => {
     const getBasemaps: () => Promise<void> = flow(
       function* getBasemaps() {
+        refreshThumbnailCacheBuster();
         self.basemaps = [];
         try {
           const response: { basemaps: BasemapModelType[] } = yield self.root

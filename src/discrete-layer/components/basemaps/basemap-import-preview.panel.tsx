@@ -3,11 +3,12 @@ import { observer } from 'mobx-react';
 import { useIntl } from 'react-intl';
 import { Box } from '@map-colonies/react-components';
 import { Checkbox, Icon, Typography } from '@map-colonies/react-core';
+import { FieldSet } from '../../../common/components/fieldset/fieldset';
+import { withThumbnailCacheBuster } from '../../../common/helpers/thumbnail-cache-buster';
+import { PanelActions } from '../../../common/components/panel-actions/panel-actions';
 import { useStore } from '../../models';
 import { BasemapLayerProps } from '../../models/BasemapLayerModelBase.props';
 import { SourceType } from '../../models/SourceTypeEnum';
-import { FieldSet } from '../../../common/components/fieldset/fieldset';
-import { PanelActions } from '../../../common/components/panel-actions/panel-actions';
 import { getBasemapLayerName, isUnresolvedLayer } from '../helpers/basemapLayerUtils';
 import type { BasemapsPanelProps } from './basemaps-router';
 
@@ -82,7 +83,10 @@ export const BasemapImportPreview: React.FC<BasemapsPanelProps<'BasemapImportPre
             >
               {importedBasemap.thumbnail?.url !== undefined &&
               importedBasemap.thumbnail.url !== '' ? (
-                <img src={importedBasemap.thumbnail.url} alt={importedBasemap.name} />
+                <img
+                  src={withThumbnailCacheBuster(importedBasemap.thumbnail.url)}
+                  alt={importedBasemap.name}
+                />
               ) : (
                 <Typography tag="span" className="basemapImportPreviewThumbnailEmpty">
                   {intl.formatMessage({ id: 'thumbnail-capture.empty' })}

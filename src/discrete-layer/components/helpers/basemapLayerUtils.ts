@@ -1,22 +1,23 @@
 import { IBaseMaps, IRasterLayer } from '@map-colonies/react-components';
 import { ProtocolType } from '../../../common/models/protocol-type.enum';
 import { LinkType } from '../../../common/models/link-type.enum';
+import { IEnumsMapType } from '../../../common/contexts/enumsMap.context';
+import { omitDeep } from '../../../common/helpers/object';
+import { withThumbnailCacheBuster } from '../../../common/helpers/thumbnail-cache-buster';
+import { Domain } from '../../../common/models/domain';
 import { LayerRasterRecordModelType, LinkModelType, SourceType } from '../../models';
 import { BasemapModelType } from '../../models/BasemapModel';
+import { BasemapLayerProps } from '../../models/BasemapLayerModelBase.props';
 import { BasemapLayerSourceUnion } from '../../models/BasemapLayerSourceModelSelector';
+import { CapabilityModelType } from '../../models/CapabilityModel';
 import { CatalogResourceSourceModelType } from '../../models/CatalogResourceSourceModel';
+import { CatalogResourceSourceProps } from '../../models/CatalogResourceSourceModelBase.props';
 import { ExternalLayerDetailsModelType } from '../../models/ExternalLayerDetailsModel';
 import { ExternalLayerSourceModelType } from '../../models/ExternalLayerSourceModel';
-import { ResourceResolutionStatus } from '../../models/ResourceResolutionStatusEnum';
-import { Domain } from '../../../common/models/domain';
-import { IEnumsMapType } from '../../../common/contexts/enumsMap.context';
-import { CapabilityModelType } from '../../models/CapabilityModel';
-import { CatalogResourceSourceProps } from '../../models/CatalogResourceSourceModelBase.props';
 import { LayerMetadataMixedUnion } from '../../models/LayerMetadataMixedModelSelector';
 import { RecordType } from '../../models/RecordTypeEnum';
+import { ResourceResolutionStatus } from '../../models/ResourceResolutionStatusEnum';
 import { buildRasterLayerFromRecord, getLinksArrWithTokens, withTokenParam } from './layersUtils';
-import { omitDeep } from '../../../common/helpers/object';
-import { BasemapLayerProps } from '../../models/BasemapLayerModelBase.props';
 
 export const MIN_OPACITY_PERCENT = 0;
 export const MAX_OPACITY_PERCENT = 100;
@@ -150,7 +151,9 @@ export const toIBaseMaps = (basemaps: BasemapModelType[] | undefined): IBaseMaps
   maps: (basemaps ?? []).map((basemap) => ({
     id: basemap.id,
     title: basemap.name,
-    thumbnail: basemap.thumbnail?.url ? withTokenParam(basemap.thumbnail.url) : undefined,
+    thumbnail: basemap.thumbnail?.url
+      ? withTokenParam(withThumbnailCacheBuster(basemap.thumbnail.url))
+      : undefined,
     isCurrent: basemap.isCurrent,
     isForPreview: basemap.isForPreview,
     baseRasterLayers: (basemap.layers ?? [])
