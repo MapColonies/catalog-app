@@ -1,5 +1,5 @@
 import { IBaseMaps, IRasterLayer } from '@map-colonies/react-components';
-import { ProtocolType } from '../../../common/models/protocol-type.enum';
+import { ImageryProtocolType, ProtocolType } from '../../../common/models/protocol-type.enum';
 import { LinkType } from '../../../common/models/link-type.enum';
 import { IEnumsMapType } from '../../../common/contexts/enumsMap.context';
 import { omitDeep } from '../../../common/helpers/object';
@@ -14,6 +14,7 @@ import { CatalogResourceSourceModelType } from '../../models/CatalogResourceSour
 import { CatalogResourceSourceProps } from '../../models/CatalogResourceSourceModelBase.props';
 import { ExternalLayerDetailsModelType } from '../../models/ExternalLayerDetailsModel';
 import { ExternalLayerSourceModelType } from '../../models/ExternalLayerSourceModel';
+import { ExternalLayerSourceProps } from '../../models/ExternalLayerSourceModelBase.props';
 import { LayerMetadataMixedUnion } from '../../models/LayerMetadataMixedModelSelector';
 import { RecordType } from '../../models/RecordTypeEnum';
 import { ResourceResolutionStatus } from '../../models/ResourceResolutionStatusEnum';
@@ -161,6 +162,23 @@ export const toIBaseMaps = (basemaps: BasemapModelType[] | undefined): IBaseMaps
       .filter((layer): layer is IRasterLayer => layer !== undefined),
   })),
 });
+
+/**
+ * Source of an EXTERNAL layer, built from what the external layer panel edits: the protocol, the layer's name and the
+ * validated options. `url` is a field of its own on the details, the remaining options are carried in `extras`.
+ */
+export const toExternalLayerSource = (
+  protocol: ImageryProtocolType,
+  name: string,
+  options: Record<string, unknown>
+): ExternalLayerSourceProps => {
+  const { url, ...extras } = options;
+  return {
+    type: SourceType.EXTERNAL,
+    status: ResourceResolutionStatus.RESOLVED,
+    details: { protocol, name, url: url as string, extras },
+  };
+};
 
 export const toCatalogResourceSource = (
   layer: LayerMetadataMixedUnion,

@@ -1,0 +1,84 @@
+#externalLayerPanel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding-inline-end: 8px;
+}
+
+#externalLayerPanel .externalLayerFields {
+  flex: 1 1 auto;
+  scrollbar-gutter: stable;
+  overflow: auto;
+  padding-inline-start: 8px;
+}
+
+#externalLayerPanel .externalLayerFields .categoryFieldsParentContainer {
+  padding: unset;
+}
+
+#externalLayerPanel .detailsFields,
+#externalLayerPanel .detailsFields .categoryFieldsContainer {
+  margin: 0px;
+}
+
+#externalLayerPanel .externalLayerType {
+  display: flex;
+}
+
+#externalLayerPanel .externalLayerTypeLabel {
+  display: flex;
+  width: var(--field-label-max-length);
+  color: var(--mdc-theme-text-icon-on-dark);
+}
+
+#externalLayerPanel .externalLayerTypeValue {
+  flex: 1 1;
+  margin: 4px;
+}
+
+#externalLayerPanel .externalLayerTypeSelect {
+  width: 100%;
+}
+
+#externalLayerPanel .externalLayerTypeSelect .mdc-select__anchor {
+  height: 24px;
+  border: 1px solid var(--mdc-theme-gc-selection-background, #fff);
+  border-radius: 0px;
+}
+
+#externalLayerPanel .externalLayerFields .externalLayerExtras {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--mdc-theme-gc-selection-background, #fff);
+}
+
+#externalLayerPanel .externalLayerEditor {
+  flex: 0 0 auto;
+  margin-top: 8px;
+  border: 1px solid var(--mdc-theme-gc-selection-background, #fff);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+/* A collapsed editor hides its issues, so the container itself has to show that there are some. */
+#externalLayerPanel .externalLayerEditorInvalid {
+  border-color: var(--mdc-theme-gc-error-high, #d32f2f);
+}
+
+/* Monaco does not support RTL: in an RTL page it lays its content out far outside the viewport, which leaves the
+   editor blank and swallows clicks. Code is read left to right anyway, so the editor always gets its own direction. */
+#externalLayerPanel .externalLayerEditorBody {
+  height: 220px;
+  direction: ltr;
+}
+
+#externalLayerPanel .externalLayerEditorIssuesContainer {
+  min-height: 60px;
+  flex: 0 0 auto;
+}
+
+#externalLayerPanel .basemapLayerSettings {
+  margin-top: 8px;
+  border: 1px solid var(--mdc-theme-gc-selection-background, #fff);
+  border-radius: 10px;
+}
