@@ -1,9 +1,5 @@
 import { ImageryProtocolType } from '../../../../common/models/protocol-type.enum';
-import {
-  mandatoryValuesToExtras,
-  validateExtras,
-  validateOptionalExtras,
-} from './external-layer.validation';
+import { validateExtras, validateOptionalExtras } from './external-layer.validation';
 
 const WMTS = ImageryProtocolType.WMTS;
 const valid = {
@@ -14,8 +10,10 @@ const valid = {
 };
 
 describe('external layer extras form validation', () => {
-  it('drops empty inputs when converting values to extras', () => {
-    expect(mandatoryValuesToExtras(WMTS, { ...valid, style: ' ' })).not.toHaveProperty('style');
+  it('drops empty inputs instead of stating them as extras', () => {
+    const result = validateExtras(WMTS, { ...valid, style: ' ' }, '{}');
+    expect(result.extras).not.toHaveProperty('style');
+    expect(Object.keys(result.fieldIssues)).toContain('style');
   });
 
   it('merges inputs and optional JSON, and accepts a valid combination', () => {

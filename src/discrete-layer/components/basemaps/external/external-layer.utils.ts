@@ -14,41 +14,42 @@ import {
   ProtocolSchemaPolicy,
   SUPPORTED_PROTOCOL_TYPES,
 } from '../../../../common/schemas/protocols/protocols.schemas';
-import {
-  SchemaMode,
-  getMandatoryFieldSpecs,
-  getProtocolSchemaByMode,
-  pickValuesByMode,
-} from '../../../../common/schemas/protocols/utils';
-import { toJsonSchema } from '../../../../common/schemas/zod/utils';
+import * as protocolSchemaUtils from '../../../../common/schemas/protocols/utils';
+import * as zodSchemaUtils from '../../../../common/schemas/zod/utils';
 import { UiFieldConfig, createUiField } from '../../../../common/ui-descriptors/field';
 import { toUiFields } from '../../../../common/schemas/bridge/entity-descriptors.utils';
 
 /** This panel is the only place external layers are authored, and an external layer may carry its credentials in its URL. */
 export const EXTRAS_POLICY: ProtocolSchemaPolicy = { allowUrlCredentials: true };
 
-export const defaultLabelResolver = (key: string) => {
+const defaultLabelResolver = (key: string) => {
   return `basemaps.extras.field.${key}`;
 };
 
-export const getMandatoryUiFields = (
+const getMandatoryUiFields = (
   type: ImageryProtocolType,
   startOrder = 0,
   policy: ProtocolSchemaPolicy = EXTRAS_POLICY,
   labelOf = defaultLabelResolver
 ): UiFieldConfig[] => {
-  const fields = toUiFields(getMandatoryFieldSpecs(type, policy), labelOf, startOrder);
+  const fields = toUiFields(
+    protocolSchemaUtils.getMandatoryFieldSpecs(type, policy),
+    labelOf,
+    startOrder
+  );
   return fields;
 };
 
 export const getMonacoSchemaEntry = (
   type: ImageryProtocolType,
   policy?: ProtocolSchemaPolicy,
-  mode: SchemaMode = 'full'
+  mode: protocolSchemaUtils.SchemaMode = 'full'
 ) => ({
   uri: `inmemory://schemas/external-layer/${type}.${mode}.schema.json`,
   fileMatch: [`inmemory://models/external-layer/${type}.${mode}.json`],
-  schema: toJsonSchema(getProtocolSchemaByMode(type, mode, policy)),
+  schema: zodSchemaUtils.toJsonSchema(
+    protocolSchemaUtils.getProtocolSchemaByMode(type, mode, policy)
+  ),
 });
 
 export const TYPE_OPTIONS: FormattedOption[] = ALL_PROTOCOL_TYPES.map((protocol) => {
@@ -60,13 +61,13 @@ export const toOptionalText = (
   type: ImageryProtocolType,
   extras: Record<string, unknown>
 ): string => {
-  const optional = pickValuesByMode(type, extras, 'optional');
+  const optional = protocolSchemaUtils.pickValuesByMode(type, extras, 'optional');
   const text = formatJson(optional);
   return text;
 };
 
 export const NAME_FIELD = 'name';
-const NAME_LABEL_ID = 'basemap.external-layer.name';
+const NAME_LABEL_ID = `basemap.external-layer.${NAME_FIELD}`;
 
 export const EMPTY_OPTIONAL_TEXT = '{}';
 

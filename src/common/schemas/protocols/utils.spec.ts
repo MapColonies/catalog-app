@@ -1,12 +1,6 @@
 import { ImageryProtocolType } from '../../models/protocol-type.enum';
-import { toJsonSchema } from '../zod/utils';
-import {
-  getMandatoryFieldSpecs,
-  getMandatoryKeys,
-  getModeKeys,
-  getProtocolSchemaByMode,
-  pickValuesByMode,
-} from './utils';
+import * as zodSchemaUtils from '../zod/utils';
+import * as protocolSchemaUtils from './utils';
 
 const wmts = {
   url: 'https://example.com/wmts/{TileMatrix}/{TileRow}/{TileCol}.png',
@@ -15,19 +9,30 @@ const wmts = {
   tileMatrixSetID: 'WGS84',
 };
 
-const jsonSchemaOf = (type: ImageryProtocolType, mode: 'full' | 'optional' | 'mandatory'): any => {
-  return toJsonSchema(getProtocolSchemaByMode(type, mode));
+const jsonSchemaOf = (type: ImageryProtocolType, mode: protocolSchemaUtils.SchemaMode): any => {
+  return zodSchemaUtils.toJsonSchema(protocolSchemaUtils.getProtocolSchemaByMode(type, mode));
+};
+
+const keysOf = (type: ImageryProtocolType, mode: protocolSchemaUtils.SchemaMode): string[] => {
+  const keys = Object.keys(
+    zodSchemaUtils.getShape(protocolSchemaUtils.getProtocolSchemaByMode(type, mode))
+  );
+  return keys.sort();
 };
 
 describe('protocol schema modes', () => {
   it('derives mandatory keys from the schema', () => {
-    expect(getMandatoryKeys('WMTS').sort()).toEqual(['layer', 'style', 'tileMatrixSetID', 'url']);
+    expect(protocolSchemaUtils.getMandatoryKeys('WMTS').sort()).toEqual([
+      'layer',
+      'style',
+      'tileMatrixSetID',
+      'url',
+    ]);
   });
 
   it('the three modes partition the keys', () => {
-    const full = getModeKeys('WMTS', 'full').sort();
-    const parts = [...getModeKeys('WMTS', 'mandatory'), ...getModeKeys('WMTS', 'optional')].sort();
-    expect(parts).toEqual(full);
+    const parts = [...keysOf('WMTS', 'mandatory'), ...keysOf('WMTS', 'optional')].sort();
+    expect(parts).toEqual(keysOf('WMTS', 'full'));
   });
 
   it('exposes only non-mandatory fields in optional mode, still strict', () => {
@@ -57,12 +62,12 @@ describe('protocol schema modes', () => {
   it('picks the values of a mode without losing the other group', () => {
     const optionalPart = { format: 'image/png', maximumLevel: 12 };
     const all = { ...wmts, ...optionalPart };
-    expect(pickValuesByMode('WMTS', all, 'mandatory')).toEqual(wmts);
-    expect(pickValuesByMode('WMTS', all, 'optional')).toEqual(optionalPart);
+    expect(protocolSchemaUtils.pickValuesByMode('WMTS', all, 'mandatory')).toEqual(wmts);
+    expect(protocolSchemaUtils.pickValuesByMode('WMTS', all, 'optional')).toEqual(optionalPart);
   });
 
   it('states what the schema says about each mandatory key', () => {
-    const specs = Object.fromEntries(getMandatoryFieldSpecs('WMTS'));
+    const specs = Object.fromEntries(protocolSchemaUtils.getMandatoryFieldSpecs('WMTS'));
     expect(Object.keys(specs).sort()).toEqual(['layer', 'style', 'tileMatrixSetID', 'url']);
     expect(specs.url).toEqual(
       expect.objectContaining({ kind: 'string', isRequired: true, default: null, dateKind: null })
@@ -75,11 +80,9 @@ describe('protocol schema modes', () => {
     [ImageryProtocolType.XYZ, ['url']],
   ] as const)('%s', (type, mandatoryKeys) => {
     it('derives its mandatory keys and partitions its modes', () => {
-      expect([...getMandatoryKeys(type)].sort()).toEqual([...mandatoryKeys]);
-      const full = getModeKeys(type, 'full').sort();
-      expect([...getModeKeys(type, 'mandatory'), ...getModeKeys(type, 'optional')].sort()).toEqual(
-        full
-      );
+      expect([...protocolSchemaUtils.getMandatoryKeys(type)].sort()).toEqual([...mandatoryKeys]);
+      const parts = [...keysOf(type, 'mandatory'), ...keysOf(type, 'optional')].sort();
+      expect(parts).toEqual(keysOf(type, 'full'));
     });
   });
 });

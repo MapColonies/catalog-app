@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { isEqual } from 'lodash';
 import { useIntl } from 'react-intl';
 import type { FormikErrors } from 'formik';
 import type { ICesiumImageryLayer } from '@map-colonies/react-components';
@@ -8,12 +9,7 @@ import { BasemapLayerProps } from '../../../models/BasemapLayerModelBase.props';
 import { BasemapInput, BasemapLayerInput } from '../../../models/RootStore.base';
 import { EntityDescriptorModelType, FieldConfigModelType } from '../../../models';
 import { useStore } from '../../../models/RootStore';
-import {
-  COMPOSER_META_KEY,
-  IComposerMeta,
-  LayersManager,
-  isSameLayerSource,
-} from '../basemap-map-layers.utils';
+import { COMPOSER_META_KEY, IComposerMeta, LayersManager } from '../basemap-map-layers.utils';
 import { toInputLayerSource } from '../../../models/basemapsManagementStore';
 import {
   buildRasterLayerFromBasemapLayer,
@@ -27,11 +23,23 @@ import {
 import { useMapViewer } from '../../map-container/cesium-map-viewer.bridge';
 import { useBasemapMapLayers } from '../basemap-map-layers.hook';
 import { emphasizeByHTML } from '../../../../common/helpers/formatters';
+import { omitDeep } from '../../../../common/helpers/object';
 
 export type BasemapTopLevelDetails = Pick<
   BasemapInput,
   'name' | 'isCurrent' | 'isForPreview' | 'thumbnail'
 >;
+
+const isSameLayerSource = (
+  source: IComposerMeta['source'] | undefined,
+  other: IComposerMeta['source'] | undefined
+): boolean => {
+  const normalize = (value: IComposerMeta['source'] | undefined): unknown => {
+    return omitDeep(value ?? {}, ['__typename']);
+  };
+  const isSame = isEqual(normalize(source), normalize(other));
+  return isSame;
+};
 
 const getComposerMeta = (layer: ICesiumImageryLayer): IComposerMeta | undefined => {
   return layer.meta?.[COMPOSER_META_KEY] as IComposerMeta | undefined;

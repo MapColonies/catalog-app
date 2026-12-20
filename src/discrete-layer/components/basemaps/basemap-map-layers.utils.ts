@@ -1,4 +1,3 @@
-import { isEqual } from 'lodash';
 import { omitDeep } from '../../../common/helpers/object';
 import { Mode } from '../../../common/models/mode.enum';
 import type { CesiumViewer, ICesiumImageryLayer } from '@map-colonies/react-components';
@@ -16,21 +15,6 @@ export type LayersManager = NonNullable<CesiumViewer['layersManager']>;
 export interface IComposerMeta {
   source: BasemapLayerSourceUnion;
 }
-
-/**
- * Whether two sources describe the same layer. `__typename` is left out of the comparison, since a source read
- * back from the map carries none while one just built by a panel may, and that difference says nothing about
- * what the layer is.
- */
-export const isSameLayerSource = (
-  source: BasemapLayerSourceUnion | undefined,
-  other: BasemapLayerSourceUnion | undefined
-): boolean => {
-  const normalize = (value: BasemapLayerSourceUnion | undefined): unknown => {
-    return omitDeep(value ?? {}, ['__typename']);
-  };
-  return isEqual(normalize(source), normalize(other));
-};
 
 const buildComposerMeta = (basemapLayer: BasemapLayerProps): IComposerMeta => {
   return {

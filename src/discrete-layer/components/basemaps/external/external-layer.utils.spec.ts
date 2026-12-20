@@ -1,12 +1,17 @@
 import '../../../../__mocks__/confEnvShim';
 import { ImageryProtocolType } from '../../../../common/models/protocol-type.enum';
-import { TYPE_OPTIONS, getMandatoryUiFields, getMonacoSchemaEntry } from './external-layer.utils';
+import {
+  TYPE_OPTIONS,
+  getExtrasFields,
+  getFormFields,
+  getMonacoSchemaEntry,
+} from './external-layer.utils';
 
 const WMTS = ImageryProtocolType.WMTS;
 
 describe('external layer panel helpers', () => {
   it('builds a field per mandatory extra, labelled from the extras messages', () => {
-    const fields = getMandatoryUiFields(WMTS);
+    const fields = getExtrasFields(WMTS);
     expect(fields.map((field) => field.fieldName).sort()).toEqual(
       ['layer', 'style', 'tileMatrixSetID', 'url'].sort()
     );
@@ -17,8 +22,9 @@ describe('external layer panel helpers', () => {
     );
   });
 
-  it('starts the fields at the order it is given, so they follow the layer`s own fields', () => {
-    expect(getMandatoryUiFields(WMTS, 1).map((field) => field.order)).toEqual([1, 2, 3, 4]);
+  it('orders the extras after the layer`s own fields and the protocol', () => {
+    expect(getFormFields(WMTS)[0].fieldName).toBe('name');
+    expect(getExtrasFields(WMTS).map((field) => field.order)).toEqual([2, 3, 4, 5]);
   });
 
   it('produces a strict JSON Schema for Monaco, one model uri per mode', () => {

@@ -13,7 +13,7 @@ import CONFIG from '../../../../common/config';
 import { Mode } from '../../../../common/models/mode.enum';
 import { ImageryProtocolType } from '../../../../common/models/protocol-type.enum';
 import { SUPPORTED_PROTOCOL_TYPES } from '../../../../common/schemas/protocols/protocols.schemas';
-import { pickValuesByMode } from '../../../../common/schemas/protocols/utils';
+import * as protocolSchemaUtils from '../../../../common/schemas/protocols/utils';
 import { SchemaIssue } from '../../../../common/schemas/zod/zod.proxy.types';
 import { toEntityDescriptors } from '../../../../common/ui-descriptors/field';
 import { UiDescriptorsTypeName } from '../../../../common/ui-descriptors/type';
@@ -158,7 +158,7 @@ export const ExternalLayerPanel: React.FC<ExternalLayerPanelProps> = ({
   const handleSave = (): void => {
     const finalValidation = validateExtras(
       type,
-      pickValuesByMode(type, formik.values, 'mandatory'),
+      protocolSchemaUtils.pickValuesByMode(type, formik.values, 'mandatory'),
       optionalText,
       EXTRAS_POLICY
     );

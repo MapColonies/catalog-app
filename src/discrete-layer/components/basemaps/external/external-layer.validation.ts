@@ -3,21 +3,17 @@ import {
   ProtocolSchemaPolicy,
   getProtocolSchema,
 } from '../../../../common/schemas/protocols/protocols.schemas';
-import {
-  getMandatoryFieldSpecs,
-  getMandatoryKeys,
-  getProtocolSchemaByMode,
-} from '../../../../common/schemas/protocols/utils';
-import { toIssues } from '../../../../common/schemas/zod/utils';
+import * as protocolSchemaUtils from '../../../../common/schemas/protocols/utils';
+import * as zodSchemaUtils from '../../../../common/schemas/zod/utils';
 import { SchemaIssue } from '../../../../common/schemas/zod/zod.proxy.types';
 
-export const mandatoryValuesToExtras = (
+const mandatoryValuesToExtras = (
   type: ImageryProtocolType,
   values: Record<string, unknown>,
   policy?: ProtocolSchemaPolicy
 ): Record<string, unknown> => {
   const extras: Record<string, unknown> = {};
-  getMandatoryFieldSpecs(type, policy).forEach(([key, spec]) => {
+  protocolSchemaUtils.getMandatoryFieldSpecs(type, policy).forEach(([key, spec]) => {
     const raw = values[key];
     if (raw === undefined || raw === null || String(raw).trim() === '') {
       return;
@@ -27,7 +23,7 @@ export const mandatoryValuesToExtras = (
   return extras;
 };
 
-export interface OptionalExtrasResult {
+interface OptionalExtrasResult {
   optional: Record<string, unknown>;
   editorIssues: SchemaIssue[];
 }
@@ -54,9 +50,11 @@ export const validateOptionalExtras = (
   policy?: ProtocolSchemaPolicy
 ): OptionalExtrasResult => {
   const { optional, editorIssues } = parseOptionalText(optionalText);
-  const result = getProtocolSchemaByMode(type, 'optional', policy).safeParse(optional);
+  const result = protocolSchemaUtils
+    .getProtocolSchemaByMode(type, 'optional', policy)
+    .safeParse(optional);
   if (!result.success) {
-    editorIssues.push(...toIssues(result.error));
+    editorIssues.push(...zodSchemaUtils.toIssues(result.error));
   }
   return { optional, editorIssues };
 };
@@ -77,11 +75,11 @@ export const validateExtras = (
   const { optional, editorIssues } = parseOptionalText(optionalText);
   const extras = { ...optional, ...mandatoryValuesToExtras(type, mandatoryValues, policy) };
 
-  const mandatoryKeys = new Set(getMandatoryKeys(type));
+  const mandatoryKeys = new Set(protocolSchemaUtils.getMandatoryKeys(type));
   const fieldIssues: Record<string, string> = {};
   const result = getProtocolSchema(type, policy).safeParse(extras);
   if (!result.success) {
-    toIssues(result.error).forEach(({ path, message }) => {
+    zodSchemaUtils.toIssues(result.error).forEach(({ path, message }) => {
       const key = path.split('.')[0];
       if (mandatoryKeys.has(key)) {
         fieldIssues[key] ??= message;

@@ -4,24 +4,19 @@
  */
 import { ImageryProtocolType } from '../../models/protocol-type.enum';
 import { SchemaFieldSpec, SchemaType } from '../zod/zod.proxy.types';
-import { getFieldSpec, getShape, isFieldOptional, pickKeys } from '../zod/utils';
+import * as zodSchemaUtils from '../zod/utils';
 import { ProtocolSchemaPolicy, getProtocolSchema } from './protocols.schemas';
 
-/**
- * `full`: every key, the mandatory ones required.
- * `mandatory`: only the keys that must be filled.
- * `optional`: only the rest.
- */
 export type SchemaMode = 'full' | 'optional' | 'mandatory';
 
 /** The keys of the given mode's group. */
-export const getModeKeys = (type: ImageryProtocolType, mode: SchemaMode): string[] => {
-  const entries = Object.entries(getShape(getProtocolSchema(type)));
+const getModeKeys = (type: ImageryProtocolType, mode: SchemaMode): string[] => {
+  const entries = Object.entries(zodSchemaUtils.getShape(getProtocolSchema(type)));
   const ofMode =
     mode === 'full'
       ? entries
       : entries.filter(([, schema]) => {
-          return isFieldOptional(schema as SchemaType) === (mode === 'optional');
+          return zodSchemaUtils.isFieldOptional(schema as SchemaType) === (mode === 'optional');
         });
   return ofMode.map(([key]) => {
     return key;
@@ -47,7 +42,7 @@ export const getProtocolSchemaByMode = (
   if (mode === 'full') {
     return fullSchema;
   }
-  return pickKeys(fullSchema, getModeKeys(type, mode));
+  return zodSchemaUtils.pickKeys(fullSchema, getModeKeys(type, mode));
 };
 
 /** The part of `values` that belongs to the given mode's group. */
@@ -69,8 +64,11 @@ export const getMandatoryFieldSpecs = (
   type: ImageryProtocolType,
   policy?: ProtocolSchemaPolicy
 ): Array<[string, SchemaFieldSpec]> => {
-  const shape = getShape(getProtocolSchema(type, policy));
+  const shape = zodSchemaUtils.getShape(getProtocolSchema(type, policy));
   return getMandatoryKeys(type).map((key) => {
-    return [key, getFieldSpec(shape[key] as SchemaType)] as [string, SchemaFieldSpec];
+    return [key, zodSchemaUtils.getFieldSpec(shape[key] as SchemaType)] as [
+      string,
+      SchemaFieldSpec
+    ];
   });
 };
