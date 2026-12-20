@@ -266,8 +266,12 @@ export const ExternalLayerPanel: React.FC<ExternalLayerPanelProps> = ({
             {hasEditorIssues && <ErrorPresentor errors={displayedEditorIssues} />}
           </Box>
         </CollapsibleList>
+        <BasemapLayerSettings
+          values={settings}
+          onChange={setSettings}
+          onErrors={setSettingsErrors}
+        />
       </Box>
-      <BasemapLayerSettings values={settings} onChange={setSettings} onErrors={setSettingsErrors} />
       <PanelActions
         errors={[...displayedFieldIssues, ...displayedPhase2FieldIssues, ...settingsErrors]}
         preserveErrorsPlace

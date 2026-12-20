@@ -60,6 +60,11 @@
   overflow: hidden;
 }
 
+#externalLayerPanel .externalLayerEditor .rmwc-collapsible-list__children-inner {
+  border: none;
+  margin-bottom: 0;
+}
+
 /* A collapsed editor hides its issues, so the container itself has to show that there are some. */
 #externalLayerPanel .externalLayerEditorInvalid {
   border-color: var(--mdc-theme-gc-error-high, #d32f2f);
@@ -68,7 +73,7 @@
 /* Monaco does not support RTL: in an RTL page it lays its content out far outside the viewport, which leaves the
    editor blank and swallows clicks. Code is read left to right anyway, so the editor always gets its own direction. */
 #externalLayerPanel .externalLayerEditorBody {
-  height: 220px;
+  height: 210px;
   direction: ltr;
 }
 
@@ -81,4 +86,8 @@
   margin-top: 8px;
   border: 1px solid var(--mdc-theme-gc-selection-background, #fff);
   border-radius: 10px;
+}
+
+#externalLayerPanel .panelActions .errorContainer .errorsList li.error {
+  direction: rtl;
 }
