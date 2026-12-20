@@ -10,32 +10,44 @@ import {
 import { ImageryProtocolType } from '../../models/protocol-type.enum';
 import { SchemaType } from '../zod/zod.proxy.types';
 
-/** Decided by the validating party (e.g. a backend policy), never by the values being validated. */
 export interface ProtocolSchemaPolicy {
   allowUrlCredentials?: boolean;
 }
 
-const buildRegistry = (
-  allowUrlCredentials: boolean
-): Partial<Record<ImageryProtocolType, SchemaType>> => ({
-  [ImageryProtocolType.WMTS]: createWmtsOptionsSchema({ allowUrlCredentials }),
-  [ImageryProtocolType.WMS]: createWmsOptionsSchema({ allowUrlCredentials }),
-  [ImageryProtocolType.XYZ]: createXyzOptionsSchema({ allowUrlCredentials }),
-});
+type ProtocolSchemaRegistry = Partial<Record<ImageryProtocolType, SchemaType>>;
 
-/** Imagery protocols whose schema is already available; the rest are added one by one. */
+const buildRegistry = (allowUrlCredentials: boolean): ProtocolSchemaRegistry => {
+  const registry = {
+    [ImageryProtocolType.WMTS]: createWmtsOptionsSchema({ allowUrlCredentials }),
+    [ImageryProtocolType.WMS]: createWmsOptionsSchema({ allowUrlCredentials }),
+    [ImageryProtocolType.XYZ]: createXyzOptionsSchema({ allowUrlCredentials }),
+  };
+  return registry;
+};
+
+const registries = new Map<boolean, ProtocolSchemaRegistry>();
+
+const getRegistry = (allowUrlCredentials: boolean): ProtocolSchemaRegistry => {
+  const existing = registries.get(allowUrlCredentials);
+  if (existing !== undefined) {
+    return existing;
+  }
+  const registry = buildRegistry(allowUrlCredentials);
+  registries.set(allowUrlCredentials, registry);
+  return registry;
+};
+
 export const SUPPORTED_PROTOCOL_TYPES: ImageryProtocolType[] = Object.keys(
-  buildRegistry(false)
+  getRegistry(false)
 ) as ImageryProtocolType[];
 
-/** Every imagery protocol a layer may state, whether its schema is available yet or not. */
 export const ALL_PROTOCOL_TYPES: ImageryProtocolType[] = Object.values(ImageryProtocolType);
 
 export const getProtocolSchema = (
   type: ImageryProtocolType,
   { allowUrlCredentials = false }: ProtocolSchemaPolicy = {}
 ): SchemaType => {
-  const schema = buildRegistry(allowUrlCredentials)[type];
+  const schema = getRegistry(allowUrlCredentials)[type];
   if (schema === undefined) {
     throw new Error(`No schema for imagery protocol "${type}" yet`);
   }

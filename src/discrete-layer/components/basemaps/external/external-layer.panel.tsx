@@ -178,7 +178,7 @@ export const ExternalLayerPanel: React.FC<ExternalLayerPanelProps> = ({
     onClose();
   };
 
-  const isPanelDirty = (): boolean => {
+  const isFormDirty = (): boolean => {
     const hasChanges =
       formik.dirty ||
       type !== initialState.type ||
@@ -188,6 +188,12 @@ export const ExternalLayerPanel: React.FC<ExternalLayerPanelProps> = ({
   };
 
   const hasEditorIssues = editorIssues.length > 0;
+
+  const hasFormErrors = (): boolean => {
+    const hasErrors = Object.keys(formik.errors).length > 0 || hasEditorIssues;
+    return hasErrors;
+  };
+
   const labelLengthStyle = (
     CONFIG.NUMBER_OF_CHARACTERS_LIMIT
       ? { '--field-label-max-length': `${CONFIG.NUMBER_OF_CHARACTERS_LIMIT}ch` }
@@ -266,9 +272,7 @@ export const ExternalLayerPanel: React.FC<ExternalLayerPanelProps> = ({
         errors={[...displayedFieldIssues, ...displayedPhase2FieldIssues, ...settingsErrors]}
         preserveErrorsPlace
         primaryLabelId="general.ok-btn.text"
-        isPrimaryDisabled={
-          !isPanelDirty() || Object.keys(formik.errors).length > 0 || editorIssues.length > 0
-        }
+        isPrimaryDisabled={!isFormDirty() || hasFormErrors()}
         onPrimary={handleSave}
         onCancel={onClose}
       />

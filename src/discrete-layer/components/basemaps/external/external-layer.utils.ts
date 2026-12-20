@@ -25,7 +25,7 @@ import { UiFieldConfig, createUiField } from '../../../../common/ui-descriptors/
 import { toUiFields } from '../../../../common/schemas/bridge/entity-descriptors.utils';
 
 /** This panel is the only place external layers are authored, and an external layer may carry its credentials in its URL. */
-export const EXTRAS_POLICY: ProtocolSchemaPolicy = { allowUrlCredentials: false };
+export const EXTRAS_POLICY: ProtocolSchemaPolicy = { allowUrlCredentials: true };
 
 export const defaultLabelResolver = (key: string) => {
   return `basemaps.extras.field.${key}`;
