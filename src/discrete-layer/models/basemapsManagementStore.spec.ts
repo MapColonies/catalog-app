@@ -173,10 +173,10 @@ const zipFile = (name = 'World Imagery.zip', content = 'PK\u0003\u0004'): File =
 describe('basemapsManagementStore.deleteBasemap', () => {
   beforeEach(() => jest.clearAllMocks());
 
-  it('removes only the requested basemap after success and does not reassign either role', async () => {
+  it('removes only the requested basemap after success and does not reassign the preview role', async () => {
     const remaining = importedBasemap({ id: 'b2' });
     const { store, root } = createStoreUnderRoot([
-      importedBasemap({ id: 'b1', isCurrent: true, isForPreview: true }),
+      importedBasemap({ id: 'b1', isForPreview: true }),
       remaining,
     ]);
     store.toggleBasemap('b1');

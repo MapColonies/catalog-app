@@ -27,9 +27,6 @@ export const BasemapDeleteDialog: React.FC<BasemapDeleteDialogProps> = ({
       <DialogTitle>{intl.formatMessage({ id: 'basemaps.delete.title' })}</DialogTitle>
       <DialogContent className="basemapDeleteDialogBody" dir={intl.locale === 'he' ? 'rtl' : 'ltr'}>
         <p>{intl.formatMessage({ id: 'basemaps.delete.message' }, { name: basemap.name })}</p>
-        {basemap.isCurrent && (
-          <p>{intl.formatMessage({ id: 'basemaps.delete.current-warning' })}</p>
-        )}
         {basemap.isForPreview && (
           <>
             <p>{intl.formatMessage({ id: 'basemaps.delete.preview-warning' })}</p>
