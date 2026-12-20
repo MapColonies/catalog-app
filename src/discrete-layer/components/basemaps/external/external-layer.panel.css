@@ -16,28 +16,40 @@
   padding: unset;
 }
 
-/* Laid out like the fields below it, which `LayersDetailsComponent` renders: the label beside its input. */
+#externalLayerPanel .detailsFields,
+#externalLayerPanel .detailsFields .categoryFieldsContainer {
+  margin: 0px;
+}
+
 #externalLayerPanel .externalLayerType {
   display: flex;
-  align-items: center;
-  padding: 2px 0;
 }
 
-#externalLayerPanel .externalLayerType .externalLayerTypeSelect {
+#externalLayerPanel .externalLayerTypeLabel {
+  display: flex;
+  width: var(--field-label-max-length);
+  color: var(--mdc-theme-text-icon-on-dark);
+}
+
+#externalLayerPanel .externalLayerTypeValue {
   flex: 1 1;
+  margin: 4px;
+}
+
+#externalLayerPanel .externalLayerTypeSelect {
+  width: 100%;
+}
+
+#externalLayerPanel .externalLayerTypeSelect .mdc-select__anchor {
+  height: 24px;
   border: 1px solid var(--mdc-theme-gc-selection-background, #fff);
+  border-radius: 0px;
 }
 
-#externalLayerPanel
-  .externalLayerType
-  .externalLayerTypeSelect
-  .mdc-ripple-upgraded.mdc-select__anchor {
-  height: 40px;
-}
-
-/* The menu shrinks to its items, so it is held to the width of the select it drops out of. */
-#externalLayerPanel .externalLayerType .mdc-select__menu {
-  min-width: 100%;
+#externalLayerPanel .externalLayerFields .externalLayerExtras {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--mdc-theme-gc-selection-background, #fff);
 }
 
 #externalLayerPanel .externalLayerEditor {

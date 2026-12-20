@@ -30,10 +30,12 @@ import {
   EXTRAS_POLICY,
   NAME_FIELD,
   TYPE_OPTIONS,
+  getExtrasFields,
   getFormFields,
   getLayerType,
   getLayerValues,
   getMonacoSchemaEntry,
+  getOwnFields,
   toFormValues,
   toOptionalText,
 } from './external-layer.utils';
@@ -84,9 +86,12 @@ export const ExternalLayerPanel: React.FC<ExternalLayerPanelProps> = ({
   const formFields = useMemo(() => {
     return getFormFields(type);
   }, [type]);
-  const descriptors = useMemo(() => {
-    return toEntityDescriptors(formFields);
-  }, [formFields]);
+  const ownDescriptors = useMemo(() => {
+    return toEntityDescriptors(getOwnFields());
+  }, []);
+  const extrasDescriptors = useMemo(() => {
+    return toEntityDescriptors(getExtrasFields(type));
+  }, [type]);
 
   const monacoSchema = useMemo(() => {
     return getMonacoSchemaEntry(type, EXTRAS_POLICY, 'optional');
@@ -107,7 +112,6 @@ export const ExternalLayerPanel: React.FC<ExternalLayerPanelProps> = ({
     onSubmit: (): void => undefined,
   });
 
-  // A save validation only describes the values it ran on, so any edit to either half of the form makes it stale.
   useEffect(() => {
     setSaveValidation(null);
   }, [formik.values, optionalText]);
@@ -193,22 +197,39 @@ export const ExternalLayerPanel: React.FC<ExternalLayerPanelProps> = ({
   return (
     <Box id="externalLayerPanel" style={labelLengthStyle}>
       <Box className="externalLayerFields">
+        <LayersDetailsComponent
+          entityDescriptors={ownDescriptors}
+          className="detailsFields"
+          layerRecord={{ __typename: UiDescriptorsTypeName }}
+          mode={Mode.NEW}
+          formik={formik as unknown as EntityFormikHandlers}
+          enableMapPreview={false}
+          showFiedlsCategory={false}
+          intl={intl}
+        />
         <Box className="externalLayerType">
-          <FieldLabelComponent value={TYPE_LABEL_ID} isRequired />
-          <Select
-            value={type}
-            id={TYPE_LABEL_ID}
-            options={TYPE_OPTIONS}
-            onChange={(e: React.FormEvent<HTMLSelectElement>): void => {
-              handleTypeChange(e.currentTarget.value as ImageryProtocolType);
-            }}
-            outlined
-            enhanced
-            className="externalLayerTypeSelect"
+          <FieldLabelComponent
+            value={TYPE_LABEL_ID}
+            isRequired
+            customClassName="externalLayerTypeLabel"
           />
+          <Box className="externalLayerTypeValue">
+            <Select
+              value={type}
+              id={TYPE_LABEL_ID}
+              options={TYPE_OPTIONS}
+              onChange={(e: React.FormEvent<HTMLSelectElement>): void => {
+                handleTypeChange(e.currentTarget.value as ImageryProtocolType);
+              }}
+              outlined
+              enhanced
+              className="externalLayerTypeSelect"
+            />
+          </Box>
         </Box>
         <LayersDetailsComponent
-          entityDescriptors={descriptors}
+          entityDescriptors={extrasDescriptors}
+          className="detailsFields externalLayerExtras"
           layerRecord={{ __typename: UiDescriptorsTypeName }}
           mode={Mode.NEW}
           formik={formik as unknown as EntityFormikHandlers}

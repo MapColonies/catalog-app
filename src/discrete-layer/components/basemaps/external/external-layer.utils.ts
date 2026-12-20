@@ -88,10 +88,17 @@ export const getLayerType = (layer?: BasemapLayerProps): ImageryProtocolType => 
   return type;
 };
 
+export const getOwnFields = (): UiFieldConfig[] => {
+  return [createUiField(NAME_FIELD, 'string', 0, NAME_LABEL_ID)];
+};
+
+export const getExtrasFields = (type: ImageryProtocolType): UiFieldConfig[] => {
+  const protocolOrder = getOwnFields().length;
+  return getMandatoryUiFields(type, protocolOrder + 1);
+};
+
 export const getFormFields = (type: ImageryProtocolType): UiFieldConfig[] => {
-  const ownFields: UiFieldConfig[] = [createUiField(NAME_FIELD, 'string', 0, NAME_LABEL_ID)];
-  const extrasFields = getMandatoryUiFields(type, ownFields.length);
-  return [...ownFields, ...extrasFields];
+  return [...getOwnFields(), ...getExtrasFields(type)];
 };
 
 export const toFormValues = (
