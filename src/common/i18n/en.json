@@ -1030,7 +1030,7 @@
   "export-layer.validations.invalidShapefile": "Invalid shapeFile format",
   "export-layer.validations.generalInvalidType": "Please select ZIP files including shapeFile including all metadata files,\nor a geoJSON of the correct format",
   "export-layer.validations.relations.larger": "greater than-",
-  "export-layer.validations.relations.greaterOrEqual": "greater or equal to-",
+  "export-layer.validations.relations.largerOrEqual": "greater or equal to-",
   "export-layer.validations.relations.lower": "lower than-",
   "export-layer.validations.relations.lowerOrEqual": "lower or equal to-",
   "export-layer.validations.relations.equal": "equals to-",
