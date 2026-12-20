@@ -820,7 +820,7 @@
   "basemaps.list.actions.delete.failed": "מחיקת מפת הבסיס נכשלה: {value}",
   "basemaps.delete.title": "מחיקת מפת בסיס",
   "basemaps.delete.message": "האם למחוק את מפת הבסיס \"{name}\"? לא ניתן לבטל פעולה זו.",
-  "basemaps.delete.preview-warning": "זוהי מפת התצוגה המקדימה. מחיקתה תשאיר את המערכת ללא מפת תצוגה מקדימה; לא תוגדר מפה אחרת באופן אוטומטי.",
+  "basemaps.delete.preview-warning": "מפת בסיס זו משמשת את מפת התצוגה המקדימה. מחיקתה תוביל לכך שמפת ברירת המחדל תשמש את מפת התצוגה המקדימה.",
   "basemaps.list.import": "ייבוא",
   "basemaps.list.import.tooltip": "ייבוא מפת בסיס",
   "basemaps.list.import.in-progress": "מאמת את חבילת הייבוא…",

@@ -834,7 +834,7 @@
   "basemaps.list.actions.delete.failed": "Could not delete the basemap: {value}",
   "basemaps.delete.title": "Delete basemap",
   "basemaps.delete.message": "Delete the basemap \"{name}\"? This cannot be undone.",
-  "basemaps.delete.preview-warning": "This is the preview map. Deleting it will leave no preview map; another map will not be assigned automatically.",
+  "basemaps.delete.preview-warning": "This basemap is used by the preview map. Deleting it will cause the current default map to be used for the preview.",
   "basemap.composer.source-selector.catalog-resource": "Catalog resource",
   "basemap.composer.source-selector.external": "External",
   "basemap.composer.thumbnail.title": "Thumbnail",
