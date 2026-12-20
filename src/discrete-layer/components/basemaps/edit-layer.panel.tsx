@@ -16,7 +16,7 @@ export const EditLayerPanel: React.FC<EditLayerPanelProps> = observer(
     const source = layer.source as BasemapLayerSourceUnion | undefined;
 
     return isExternalSource(source) ? (
-      <ExternalLayerPanel layer={layer} onClick={onLayerUpdated} onClose={onClose} />
+      <ExternalLayerPanel layer={layer} onSave={onLayerUpdated} onClose={onClose} />
     ) : (
       <CatalogLayerPanel layer={layer} onLayerUpdated={onLayerUpdated} onClose={onClose} />
     );

@@ -50,13 +50,13 @@ const ADVANCED_OPTIONS_LABEL_ID = 'basemap.external-layer.advanced-options';
 const DEFAULT_OPACITY = 1;
 
 interface ExternalLayerPanelProps {
-  onClick: (basemapLayer: BasemapLayerProps) => void;
+  onSave: (basemapLayer: BasemapLayerProps) => void;
   onClose: () => void;
   layer?: BasemapLayerProps;
 }
 
 export const ExternalLayerPanel: React.FC<ExternalLayerPanelProps> = ({
-  onClick,
+  onSave,
   onClose,
   layer,
 }) => {
@@ -169,7 +169,7 @@ export const ExternalLayerPanel: React.FC<ExternalLayerPanelProps> = ({
       return;
     }
 
-    onClick({
+    onSave({
       id: layer?.id ?? uuidv4(),
       order: layer?.order,
       ...settings,

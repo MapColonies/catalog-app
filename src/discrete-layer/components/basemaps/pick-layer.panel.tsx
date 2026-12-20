@@ -131,7 +131,7 @@ export const PickLayerPanel: React.FC<PickLayerPanelProps> = observer(
         )}
         {sourceType === SourceType.EXTERNAL && (
           <ExternalLayerPanel
-            onClick={(basemapLayer): void => {
+            onSave={(basemapLayer): void => {
               onBasemapLayerSelected([basemapLayer]);
             }}
             onClose={onClose}
