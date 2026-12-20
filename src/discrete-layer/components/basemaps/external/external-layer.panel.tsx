@@ -152,7 +152,7 @@ export const ExternalLayerPanel: React.FC<ExternalLayerPanelProps> = ({
     setType(nextType);
     setOptionalText(EMPTY_OPTIONAL_TEXT);
     setEditorIssues([]);
-    void formik.setValues(toFormValues(getFormFields(nextType), formik.values));
+    formik.resetForm({ values: toFormValues(getFormFields(nextType)) });
   };
 
   const handleSave = (): void => {
