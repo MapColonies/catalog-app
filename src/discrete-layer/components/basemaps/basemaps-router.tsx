@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { useIntl } from 'react-intl';
+import { IntlShape, useIntl } from 'react-intl';
 import { useTheme } from '@map-colonies/react-core';
 import { Box } from '@map-colonies/react-components';
 import {
@@ -7,6 +7,7 @@ import {
   NavigationIndependentTree,
   NavigationContainer,
   createStackNavigator,
+  RouteProp,
   StackHeaderProps,
   StackScreenProps,
 } from '../../../common/navigation/react-navigation.proxy';
@@ -26,7 +27,11 @@ import './basemaps-router.css';
 type BasemapsStackPanel = {
   BasemapsList: undefined;
   BasemapImportPreview: undefined;
-  BasemapComposer: { id?: string; imported?: boolean };
+  BasemapComposer: {
+    id?: string;
+    imported?: boolean;
+    name?: string;
+  };
   AddLayer: {
     sourceType: SourceType;
     existingLayersUniqueness?: RasterUniquenessProps[];
@@ -40,34 +45,40 @@ type BasemapsStackPanel = {
 
 type BasemapsRouteName = keyof BasemapsStackPanel;
 
-const PANELS_IDS: Record<BasemapsRouteName, string> = {
-  BasemapsList: 'basemaps.panels.base-maps-list',
-  BasemapImportPreview: 'basemaps.panels.import-preview',
-  BasemapComposer: 'basemaps.panels.compose-base-map',
-  AddLayer: 'basemaps.panels.add-layer',
-  UpdateLayer: 'basemaps.panels.update-layer',
+type BasemapsRoute = {
+  [Name in BasemapsRouteName]: RouteProp<BasemapsStackPanel, Name>;
+}[BasemapsRouteName];
+
+const getRouteLabel = (route: BasemapsRoute, intl: IntlShape): string => {
+  switch (route.name) {
+    case 'BasemapsList':
+      return intl.formatMessage({ id: 'basemaps.panels.base-maps-list' });
+    case 'BasemapImportPreview':
+      return intl.formatMessage({ id: 'basemaps.panels.import-preview' });
+    case 'BasemapComposer':
+      return route.params.name || intl.formatMessage({ id: 'basemaps.panels.compose-base-map' });
+    case 'AddLayer':
+      return intl.formatMessage({ id: 'basemaps.panels.add-layer' });
+    case 'UpdateLayer':
+      return getBasemapLayerName(route.params.layer.source) ?? '';
+    default: {
+      const unhandled: never = route;
+      return unhandled;
+    }
+  }
 };
 
 const BasemapsBreadcrumb: React.FC<StackHeaderProps> = ({ route, navigation }) => {
   const intl = useIntl();
   const { routes } = navigation.getState();
   const trail = routes.slice(0, routes.findIndex(({ key }) => key === route.key) + 1);
-  const getLabel = ({ name, params }: (typeof trail)[number]): string => {
-    const label = intl.formatMessage({ id: PANELS_IDS[name as BasemapsRouteName] });
-    if (name !== 'UpdateLayer') {
-      return label;
-    }
-    const layerName = getBasemapLayerName(
-      (params as BasemapsStackPanel['UpdateLayer'] | undefined)?.layer.source
-    );
-    return layerName !== undefined ? `${label} - ${layerName}` : label;
-  };
 
   return (
     <Box className="basemapsHeader">
       <Breadcrumb
         items={trail.map((item) => {
-          return { key: item.key, label: getLabel(item) };
+          const crumb = { key: item.key, label: getRouteLabel(item as BasemapsRoute, intl) };
+          return crumb;
         })}
         onCrumbClick={(key): void => {
           const target = trail.find((item) => item.key === key);
