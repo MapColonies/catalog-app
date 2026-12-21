@@ -27,7 +27,6 @@ import {
   ThumbnailCapture,
   useThumbnailCapture,
 } from '../../../../common/components/thumbnail-capture';
-import { withThumbnailCacheBuster } from '../../../../common/helpers/thumbnail-cache-buster';
 import { isRtl } from '../../../../common/i18n/helpers';
 import { BasemapLayerProps } from '../../../models/BasemapLayerModelBase.props';
 import { CatalogResourceSourceModelType } from '../../../models/CatalogResourceSourceModel';
@@ -360,7 +359,7 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
             <FieldSet {...getFieldSetProps('thumbnail')}>
               <BasemapThumbnail
                 mapViewer={mapViewer}
-                thumbnailUrl={withThumbnailCacheBuster(formik.values.thumbnail.url)}
+                thumbnailUrl={formik.values.thumbnail.url}
                 onCaptured={(blob): void => {
                   void blobToDataUrl(blob).then((dataUrl) => {
                     return formik.setFieldValue('thumbnail.url', dataUrl);

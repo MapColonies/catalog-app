@@ -30,7 +30,7 @@ import {
   IActionGroup,
 } from '../../../common/actions/entity.actions';
 import { shouldRenderSeparator } from '../../../common/helpers/actionsHelper';
-import { withThumbnailCacheBuster } from '../../../common/helpers/thumbnail-cache-buster';
+import { ThumbnailImage } from '../../../common/components/thumbnail-image/thumbnail-image';
 import { Mode } from '../../../common/models/mode.enum';
 import { useStore } from '../../models';
 import { BasemapModelType } from '../../models/BasemapModel';
@@ -86,9 +86,9 @@ const BasemapRow: React.FC<BasemapRowProps> = ({
       <ListItem className="basemapListItem">
         <ListItemGraphic
           icon={
-            <img
+            <ThumbnailImage
               className="basemapThumbnail"
-              src={withThumbnailCacheBuster(basemap.thumbnail.url)}
+              src={basemap.thumbnail.url}
               alt={basemap.name}
             />
           }
