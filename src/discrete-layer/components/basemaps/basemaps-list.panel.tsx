@@ -309,7 +309,10 @@ export const BasemapsListPanel: React.FC<BasemapsPanelProps<'BasemapsList'>> = o
                     setDeleteBasemapId(id);
                     break;
                   case CRUDAction.edit:
-                    navigation.navigate('BasemapComposer', { id });
+                    navigation.navigate('BasemapComposer', {
+                      id,
+                      name: basemaps.find((basemap) => basemap.id === id)?.name,
+                    });
                     basemapsStore.toggleBasemap(undefined);
                     break;
                   case GeneralAction.export:

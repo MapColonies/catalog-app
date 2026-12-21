@@ -1,8 +1,25 @@
 .breadcrumb {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.breadcrumb > * {
+  flex-shrink: 0;
+}
+
+.breadcrumb .breadcrumbLabel {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.breadcrumb .breadcrumbCurrent {
+  display: block;
 }
 
 .breadcrumb .breadcrumbSeparator {
@@ -11,9 +28,11 @@
 
 .breadcrumb .breadcrumbLink {
   height: auto;
+  min-width: 0;
   padding: 0;
   color: inherit;
   letter-spacing: inherit;
+  text-transform: inherit;
   opacity: 0.6;
   cursor: pointer;
 }
