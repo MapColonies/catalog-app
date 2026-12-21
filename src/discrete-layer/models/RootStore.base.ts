@@ -820,8 +820,8 @@ export const RootStoreBase = withTypedRefs<Refs>()(MSTGQLStore
         ${typeof resultSelector === "function" ? resultSelector(new BasemapModelSelector()).toString() : resultSelector}
       } }`, variables, optimisticUpdate)
     },
-    mutateUploadBasemapThumbnail(variables: { base64: string }, resultSelector: string | ((qb: BasemapThumbnailModelSelector) => BasemapThumbnailModelSelector) = basemapThumbnailModelPrimitives.toString(), optimisticUpdate?: () => void) {
-      return self.mutate<{ uploadBasemapThumbnail: BasemapThumbnailModelType }>(`mutation uploadBasemapThumbnail($base64: String!) { uploadBasemapThumbnail(base64: $base64) {
+    mutateUploadBasemapThumbnail(variables: { dataUrl: string }, resultSelector: string | ((qb: BasemapThumbnailModelSelector) => BasemapThumbnailModelSelector) = basemapThumbnailModelPrimitives.toString(), optimisticUpdate?: () => void) {
+      return self.mutate<{ uploadBasemapThumbnail: BasemapThumbnailModelType }>(`mutation uploadBasemapThumbnail($dataUrl: String!) { uploadBasemapThumbnail(dataUrl: $dataUrl) {
         ${typeof resultSelector === "function" ? resultSelector(new BasemapThumbnailModelSelector()).toString() : resultSelector}
       } }`, variables, optimisticUpdate)
     },

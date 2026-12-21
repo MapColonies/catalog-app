@@ -13,27 +13,29 @@ import {
 } from '@map-colonies/react-core';
 import type { ColDef, ICellRendererParams } from 'ag-grid-community';
 import TooltippedValue from '../../../../common/components/form/tooltipped.value';
+import CONFIG from '../../../../common/config';
 import {
   GridComponent,
   GridComponentOptions,
   GridRowDragEndEvent,
   GridRowDragLeaveEvent,
 } from '../../../../common/components/grid';
+import { FieldSet } from '../../../../common/components/fieldset/fieldset';
+import { PanelActions } from '../../../../common/components/panel-actions/panel-actions';
 import {
   THUMBNAIL_128_DIMENSIONS,
   ThumbnailCapture,
   useThumbnailCapture,
 } from '../../../../common/components/thumbnail-capture';
-import CONFIG from '../../../../common/config';
 import { isRtl } from '../../../../common/i18n/helpers';
-import { useStore } from '../../../models/RootStore';
-import { blobToDataUrl } from '../../layer-details/links-management/links-management.utils';
-import { CatalogResourceSourceModelType } from '../../../models/CatalogResourceSourceModel';
-import { SourceType } from '../../../models/SourceTypeEnum';
-import { useMapViewer } from '../../map-container/cesium-map-viewer.bridge';
-import type { BasemapsPanelProps } from '../basemaps-router';
-import { RasterUniquenessProps } from '../../../models/RasterUniquenessModelBase.props';
 import { BasemapLayerProps } from '../../../models/BasemapLayerModelBase.props';
+import { CatalogResourceSourceModelType } from '../../../models/CatalogResourceSourceModel';
+import { RasterUniquenessProps } from '../../../models/RasterUniquenessModelBase.props';
+import { useStore } from '../../../models/RootStore';
+import { SourceType } from '../../../models/SourceTypeEnum';
+import { IError, formatError } from '../../helpers/errorUtils';
+import { blobToDataUrl } from '../../layer-details/links-management/links-management.utils';
+import { useMapViewer } from '../../map-container/cesium-map-viewer.bridge';
 import {
   MAX_OPACITY_PERCENT,
   MIN_OPACITY_PERCENT,
@@ -41,9 +43,7 @@ import {
   isCatalogSource,
   isUnresolvedLayer,
 } from '../../helpers/basemapLayerUtils';
-import { FieldSet } from '../../../../common/components/fieldset/fieldset';
-import { PanelActions } from '../../../../common/components/panel-actions/panel-actions';
-import { IError, formatError } from '../../helpers/errorUtils';
+import type { BasemapsPanelProps } from '../basemaps-router';
 import { BasemapAddLayerHeader } from './basemap-add-layer.header';
 import { BasemapTopLevelDetails, useBasemapManager } from './basemap-composition.hook';
 
