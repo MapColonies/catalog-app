@@ -3,6 +3,8 @@ import { useIntl } from 'react-intl';
 import { DialogContent } from '@material-ui/core';
 import { Button, Dialog, DialogActions, DialogTitle } from '@map-colonies/react-core';
 import { BasemapModelType } from '../../models/BasemapModel';
+import { ErrorPresentor } from '../error/error-presentor';
+import { IError } from '../helpers/errorUtils';
 
 import './basemap-delete.dialog.css';
 
@@ -11,6 +13,7 @@ const PREVIEW_EXAMPLE_IMAGE_URL = 'assets/img/app/basemap-preview-example.png';
 interface BasemapDeleteDialogProps {
   basemap: BasemapModelType;
   isBusy: boolean;
+  errors?: IError[];
   onCancel: () => void;
   onConfirm: () => void;
 }
@@ -18,6 +21,7 @@ interface BasemapDeleteDialogProps {
 export const BasemapDeleteDialog: React.FC<BasemapDeleteDialogProps> = ({
   basemap,
   isBusy,
+  errors,
   onCancel,
   onConfirm,
 }) => {
@@ -33,6 +37,7 @@ export const BasemapDeleteDialog: React.FC<BasemapDeleteDialogProps> = ({
             <img className="basemapDeletePreviewExample" src={PREVIEW_EXAMPLE_IMAGE_URL} alt="" />
           </>
         )}
+        <ErrorPresentor errors={errors} />
       </DialogContent>
       <DialogActions>
         <Button raised disabled={isBusy} onClick={onConfirm}>
