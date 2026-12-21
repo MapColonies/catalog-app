@@ -1,7 +1,13 @@
 import React from 'react';
 import { useIntl } from 'react-intl';
 import { DialogContent } from '@material-ui/core';
-import { Button, Dialog, DialogActions, DialogTitle } from '@map-colonies/react-core';
+import {
+  Button,
+  CircularProgress,
+  Dialog,
+  DialogActions,
+  DialogTitle,
+} from '@map-colonies/react-core';
 import { BasemapModelType } from '../../models/BasemapModel';
 import { ErrorPresentor } from '../error/error-presentor';
 import { IError } from '../helpers/errorUtils';
@@ -41,9 +47,15 @@ export const BasemapDeleteDialog: React.FC<BasemapDeleteDialogProps> = ({
       </DialogContent>
       <DialogActions>
         <Button raised disabled={isBusy} onClick={onConfirm}>
-          {intl.formatMessage({ id: 'action.delete.tooltip' })}
+          {isBusy ? (
+            <CircularProgress className="loading" />
+          ) : (
+            intl.formatMessage({ id: 'action.delete.tooltip' })
+          )}
         </Button>
-        <Button onClick={onCancel}>{intl.formatMessage({ id: 'general.cancel-btn.text' })}</Button>
+        <Button disabled={isBusy} onClick={onCancel}>
+          {intl.formatMessage({ id: 'general.cancel-btn.text' })}
+        </Button>
       </DialogActions>
     </Dialog>
   );
