@@ -306,7 +306,6 @@ export const BasemapsListPanel: React.FC<BasemapsPanelProps<'BasemapsList'>> = o
                 if (basemapsStore.isBusy) return;
                 switch (action) {
                   case CRUDAction.delete:
-                    setActionErrors(undefined);
                     setDeleteBasemapId(id);
                     break;
                   case CRUDAction.edit:
@@ -333,29 +332,12 @@ export const BasemapsListPanel: React.FC<BasemapsPanelProps<'BasemapsList'>> = o
           ))}
         </List>
         <Box className="basemapsListPanelErrors">
-          {!basemapToDelete && <ErrorPresentor errors={actionErrors} />}
+          <ErrorPresentor errors={actionErrors} />
         </Box>
         {basemapToDelete && (
           <BasemapDeleteDialog
             basemap={basemapToDelete}
-            isBusy={basemapsStore.isBusy}
-            errors={actionErrors}
-            onCancel={(): void => {
-              setActionErrors(undefined);
-              setDeleteBasemapId(undefined);
-            }}
-            onConfirm={(): void => {
-              if (basemapsStore.isBusy) return;
-              setActionErrors(undefined);
-              void basemapsStore
-                .deleteBasemap(basemapToDelete.id)
-                .then(() => {
-                  setDeleteBasemapId(undefined);
-                })
-                .catch((error: Error) => {
-                  reportFailure('basemaps.list.actions.delete.failed', error);
-                });
-            }}
+            onClose={(): void => setDeleteBasemapId(undefined)}
           />
         )}
       </Box>
