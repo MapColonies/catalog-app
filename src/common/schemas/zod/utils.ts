@@ -40,17 +40,35 @@ export const getShape = (schema: SchemaType): SchemaShape => {
   return toObjectSchema(schema).shape;
 };
 
+/** Puts the rules that wrapped `schema` around `inner`, outermost last, so they run on what `inner` parses. */
+const rewrapRules = (schema: SchemaType, inner: SchemaType): SchemaType => {
+  if (!(schema instanceof z.ZodEffects)) {
+    return inner;
+  }
+  const rewrapped = new z.ZodEffects({
+    ...schema._def,
+    schema: rewrapRules(schema.innerType() as SchemaType, inner),
+  }) as SchemaType;
+  return rewrapped;
+};
+
 /**
  * The schema of the given keys alone. It is picked off the object the rules wrap, so a half of it can be parsed
- * without requiring the other half's keys - and without the rules that span both halves.
+ * without requiring the other half's keys. The rules that wrap the object are left out, unless `keepRules` is
+ * set: then they run on the picked half, and must cope with the other half's keys being absent.
  */
-export const pickKeys = (schema: SchemaType, keys: string[]): SchemaType => {
+export const pickKeys = (
+  schema: SchemaType,
+  keys: string[],
+  { keepRules = false }: { keepRules?: boolean } = {}
+): SchemaType => {
   const mask = Object.fromEntries(
     keys.map((key) => {
       return [key, true] as const;
     })
   );
-  return toObjectSchema(schema).pick(mask);
+  const picked: SchemaType = toObjectSchema(schema).pick(mask);
+  return keepRules ? rewrapRules(schema, picked) : picked;
 };
 
 /** Whether a field may be left out: one that states a fallback never has to be filled. */

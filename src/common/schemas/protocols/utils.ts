@@ -30,8 +30,8 @@ export const getMandatoryKeys = (type: ImageryProtocolType): string[] => {
 
 /**
  * The schema of the given mode's group. `full` is the registered schema itself, rules and all; a half is picked
- * off the object those rules wrap, so it can be parsed without requiring the other half's keys or running the
- * rules that span both halves.
+ * off the object those rules wrap, so it can be parsed without requiring the other half's keys. The optional half
+ * keeps the rules (they only read optional keys, e.g. the levels), the mandatory half drops them.
  */
 export const getProtocolSchemaByMode = (
   type: ImageryProtocolType,
@@ -42,7 +42,9 @@ export const getProtocolSchemaByMode = (
   if (mode === 'full') {
     return fullSchema;
   }
-  return zodSchemaUtils.pickKeys(fullSchema, getModeKeys(type, mode));
+  return zodSchemaUtils.pickKeys(fullSchema, getModeKeys(type, mode), {
+    keepRules: true,
+  });
 };
 
 /** The part of `values` that belongs to the given mode's group. */

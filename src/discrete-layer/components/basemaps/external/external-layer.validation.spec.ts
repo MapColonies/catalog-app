@@ -26,36 +26,35 @@ describe('external layer extras form validation', () => {
     const result = validateExtras(WMTS, { ...valid, url: '' }, '{"maximumLevel": "x"}');
     expect(result.valid).toBe(false);
     expect(Object.keys(result.fieldIssues)).toContain('url');
-    expect(result.editorIssues.some((issue) => issue.path === 'maximumLevel')).toBe(true);
+    expect(result.fieldIssues.url).toMatch(/^url: /);
+    expect(result.editorIssues).toEqual({ maximumLevel: expect.stringMatching(/^maximumLevel: /) });
   });
 
   it('rejects invalid JSON', () => {
-    expect(validateExtras(WMTS, valid, '{').editorIssues[0].message).toMatch(/Invalid JSON/);
+    expect(validateExtras(WMTS, valid, '{').editorIssues['']).toMatch(/Invalid JSON/);
   });
 
   it('reports an extra no schema declares once, under its own name', () => {
     const unknown = validateExtras(WMTS, valid, '{"nope": 1}');
     expect(unknown.valid).toBe(false);
-    expect(unknown.editorIssues).toEqual([{ path: '', message: expect.stringContaining('nope') }]);
+    expect(unknown.editorIssues).toEqual({ '': expect.stringContaining('nope') });
   });
 
   // The editor is where a mandatory extra typed into it is rejected: by the time the extras are merged, the input
   // of that extra has already won, so the merged extras are a valid object and say nothing about the text.
   it('rejects a mandatory extra typed into the optional editor, once, as the editor is edited', () => {
     const misplaced = validateOptionalExtras(WMTS, '{"layer": "other"}');
-    expect(misplaced.editorIssues).toEqual([
-      { path: '', message: expect.stringContaining('layer') },
-    ]);
+    expect(misplaced.editorIssues).toEqual({ '': expect.stringContaining('layer') });
   });
 
-  it('reports a rule spanning both halves of the extras, which only the merged extras can break', () => {
+  it('reports a rule over the optional extras in both validations, once per validation', () => {
     const text = '{"minimumLevel": 10, "maximumLevel": 2}';
-    expect(validateOptionalExtras(WMTS, text).editorIssues).toHaveLength(0);
+    const levelIssues = { maximumLevel: expect.stringMatching(/^maximumLevel: .*minimumLevel/) };
+
+    expect(validateOptionalExtras(WMTS, text).editorIssues).toEqual(levelIssues);
 
     const result = validateExtras(WMTS, valid, text);
     expect(result.valid).toBe(false);
-    expect(result.editorIssues).toEqual([
-      { path: 'maximumLevel', message: expect.stringContaining('minimumLevel') },
-    ]);
+    expect(result.editorIssues).toEqual(levelIssues);
   });
 });

@@ -14,7 +14,6 @@ import { Mode } from '../../../../common/models/mode.enum';
 import { ImageryProtocolType } from '../../../../common/models/protocol-type.enum';
 import { SUPPORTED_PROTOCOL_TYPES } from '../../../../common/schemas/protocols/protocols.schemas';
 import * as protocolSchemaUtils from '../../../../common/schemas/protocols/utils';
-import { SchemaIssue } from '../../../../common/schemas/zod/zod.proxy.types';
 import { toEntityDescriptors } from '../../../../common/ui-descriptors/field';
 import { UiDescriptorsTypeName } from '../../../../common/ui-descriptors/type';
 import { BasemapLayerProps } from '../../../models/BasemapLayerModelBase.props';
@@ -40,7 +39,6 @@ import {
   toOptionalText,
 } from './external-layer.utils';
 import { validateExtras, validateOptionalExtras } from './external-layer.validation';
-import type { ExtrasValidationResult } from './external-layer.validation';
 
 import './external-layer.panel.css';
 
@@ -80,8 +78,7 @@ export const ExternalLayerPanel: React.FC<ExternalLayerPanelProps> = ({
   const [optionalText, setOptionalText] = useState<string>(initialState.optionalText);
   const [settings, setSettings] = useState<BasemapLayerSettingsValues>(initialState.settings);
   const [settingsErrors, setSettingsErrors] = useState<IError[]>([]);
-  const [saveValidation, setSaveValidation] = useState<ExtrasValidationResult | null>(null);
-  const [editorIssues, setEditorIssues] = useState<SchemaIssue[]>([]);
+  const [editorIssues, setEditorIssues] = useState<Record<string, string>>({});
 
   const formFields = useMemo(() => {
     return getFormFields(type);
@@ -100,7 +97,12 @@ export const ExternalLayerPanel: React.FC<ExternalLayerPanelProps> = ({
   const yupValidationSchema = useMemo(() => {
     const shape: Record<string, any> = {};
     formFields.forEach((field) => {
-      shape[field.fieldName as string] = getYupFieldConfig(field as any, intl);
+      shape[field.fieldName as string] = getYupFieldConfig(field as any, intl).transform(
+        (value: unknown) => {
+          const trimmed = typeof value === 'string' ? value.trim() : value;
+          return trimmed === '' ? undefined : trimmed;
+        }
+      );
     });
     return Yup.object().shape(shape);
   }, [formFields, intl]);
@@ -113,8 +115,8 @@ export const ExternalLayerPanel: React.FC<ExternalLayerPanelProps> = ({
   });
 
   useEffect(() => {
-    setSaveValidation(null);
-  }, [formik.values, optionalText]);
+    void formik.validateForm();
+  }, [yupValidationSchema]);
 
   const handleEditorBlur = useCallback((): void => {
     const result = validateOptionalExtras(type, optionalText, EXTRAS_POLICY);
@@ -131,18 +133,8 @@ export const ExternalLayerPanel: React.FC<ExternalLayerPanelProps> = ({
     return formatErrors(intl, errorMessages);
   }, [formik.errors, formik.touched, intl]);
 
-  const displayedPhase2FieldIssues = useMemo(() => {
-    const errorMessages = Object.values(saveValidation?.fieldIssues ?? {});
-
-    return formatErrors(intl, errorMessages);
-  }, [saveValidation?.fieldIssues, intl]);
-
   const displayedEditorIssues = useMemo(() => {
-    const errorMessages = editorIssues.map(({ path, message }) => {
-      return message;
-    });
-
-    return formatErrors(intl, errorMessages);
+    return formatErrors(intl, Object.values(editorIssues));
   }, [editorIssues, intl]);
 
   const handleTypeChange = (nextType: ImageryProtocolType): void => {
@@ -151,7 +143,7 @@ export const ExternalLayerPanel: React.FC<ExternalLayerPanelProps> = ({
     }
     setType(nextType);
     setOptionalText(EMPTY_OPTIONAL_TEXT);
-    setEditorIssues([]);
+    setEditorIssues({});
     formik.resetForm({ values: toFormValues(getFormFields(nextType)) });
   };
 
@@ -162,10 +154,10 @@ export const ExternalLayerPanel: React.FC<ExternalLayerPanelProps> = ({
       optionalText,
       EXTRAS_POLICY
     );
-    setSaveValidation(finalValidation);
     setEditorIssues(finalValidation.editorIssues);
 
     if (!finalValidation.valid) {
+      formik.setErrors({ ...formik.errors, ...finalValidation.fieldIssues });
       return;
     }
 
@@ -173,7 +165,7 @@ export const ExternalLayerPanel: React.FC<ExternalLayerPanelProps> = ({
       id: layer?.id ?? uuidv4(),
       order: layer?.order,
       ...settings,
-      source: toExternalLayerSource(type, formik.values[NAME_FIELD].trim(), finalValidation.extras),
+      source: toExternalLayerSource(type, formik.values[NAME_FIELD], finalValidation.extras),
     });
     onClose();
   };
@@ -187,7 +179,7 @@ export const ExternalLayerPanel: React.FC<ExternalLayerPanelProps> = ({
     return hasChanges;
   };
 
-  const hasEditorIssues = editorIssues.length > 0;
+  const hasEditorIssues = Object.keys(editorIssues).length > 0;
 
   const hasFormErrors = (): boolean => {
     const hasErrors = Object.keys(formik.errors).length > 0 || hasEditorIssues;
@@ -273,7 +265,7 @@ export const ExternalLayerPanel: React.FC<ExternalLayerPanelProps> = ({
         />
       </Box>
       <PanelActions
-        errors={[...displayedFieldIssues, ...displayedPhase2FieldIssues, ...settingsErrors]}
+        errors={[...displayedFieldIssues, ...settingsErrors]}
         preserveErrorsPlace
         primaryLabelId="general.ok-btn.text"
         isPrimaryDisabled={!isFormDirty() || hasFormErrors()}
