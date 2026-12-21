@@ -2475,10 +2475,10 @@
   resolved "https://registry.yarnpkg.com/@leichtgewicht/ip-codec/-/ip-codec-2.0.4.tgz#b2ac626d6cb9c8718ab459166d4bb405b8ffa78b"
   integrity sha512-Hcv+nVC0kZnQ3tD9GVu5xSMR4VVYOteQIr/hwFPVEvPdlXqgGEuRjiheChHgdM+JyqdgNcmzZOX/tnl0JOiI7A==
 
-"@map-colonies/app-shared@^0.2.8":
-  version "0.2.8"
-  resolved "https://registry.yarnpkg.com/@map-colonies/app-shared/-/app-shared-0.2.8.tgz#1bca5a37c59d7c9d24d4b7d779eccad89ab26116"
-  integrity sha512-Ikh4v2AWnLgCJ/zmVCn3RXykDotaLEtaIzYzstaYzj2N+xJxbtXvaZFNwmBQvthgn+l1DtvgK4us3Z9bCU/m3g==
+"@map-colonies/app-shared@^0.2.10":
+  version "0.2.10"
+  resolved "https://registry.yarnpkg.com/@map-colonies/app-shared/-/app-shared-0.2.10.tgz#27abbb18f2b272efef8c66fa52167910c7038121"
+  integrity sha512-5begZM+/B6g3qBn2v+zjFpFNip1VRzwnCBtlEGEjMa5LYLvYHcERX4E1I/EyIJCeQSC6el2daBOIkkg2WUnseA==
   dependencies:
     "@map-colonies/types" "^1.12.5"
     zod "^3.24.1"

@@ -2,6 +2,7 @@ import React from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { Box, ICaptureDimensions } from '@map-colonies/react-components';
 import { Button, CircularProgress, Typography } from '@map-colonies/react-core';
+import { ThumbnailImage } from '../thumbnail-image/thumbnail-image';
 import { ThumbnailCaptureState } from './use-thumbnail-capture.hook';
 
 import './thumbnail-capture.css';
@@ -39,7 +40,7 @@ export const ThumbnailCapture: React.FC<ThumbnailCaptureProps> = ({
     <Box className="thumbnailCapture">
       <Box className="thumbnailCapturePreview" style={{ width, height }}>
         {thumbnailUrl ? (
-          <img src={thumbnailUrl} alt={dimensionsLabel} />
+          <ThumbnailImage src={thumbnailUrl} alt={dimensionsLabel} />
         ) : (
           <img
             className="thumbnailCaptureEmpty"

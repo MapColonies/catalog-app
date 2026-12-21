@@ -1,0 +1,13 @@
+.basemapDeleteDialogBody {
+  width: 360px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+
+.basemapDeleteDialogBody .basemapDeletePreviewExample {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+}

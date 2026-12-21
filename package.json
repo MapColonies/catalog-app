@@ -1,6 +1,6 @@
 {
   "name": "catalog-app",
-  "version": "6.9.0",
+  "version": "6.10.0",
   "bugs": {
     "url": "https://github.com/MapColonies/catalog-app/issues"
   },
@@ -90,7 +90,7 @@
     "@commitlint/cli": "^9.1.1",
     "@commitlint/config-conventional": "^9.1.1",
     "@formatjs/icu-messageformat-parser": "^2.6.0",
-    "@map-colonies/app-shared": "^0.2.8",
+    "@map-colonies/app-shared": "^0.2.10",
     "@map-colonies/error-types": "^1.1.5",
     "@map-colonies/mc-utils": "^1.6.1",
     "@map-colonies/react-components": "^4.24.1",

@@ -2,6 +2,35 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [6.10.0](https://github.com/MapColonies/catalog-app/compare/v6.9.0...v6.10.0) (2026-12-21)
+
+
+### Features
+
+* external layer panel ([#1092](https://github.com/MapColonies/catalog-app/issues/1092)) ([11481e3](https://github.com/MapColonies/catalog-app/commit/11481e3dff0f7b8ad7d52f215a3786b7b51633d2))
+
+
+### Bug Fixes
+
+* basemap composition data handling (MAPCO-11750) ([#1074](https://github.com/MapColonies/catalog-app/issues/1074)) ([c5638dd](https://github.com/MapColonies/catalog-app/commit/c5638ddf0e944613b3313aa6c9cb9cecb6152cb3))
+* basemap delete ([#1090](https://github.com/MapColonies/catalog-app/issues/1090)) ([9093a91](https://github.com/MapColonies/catalog-app/commit/9093a91cfe16015304092340b5c3d8a2c0f7a265))
+* basemap edit of catalog layer (MAPCO-11750) ([#1079](https://github.com/MapColonies/catalog-app/issues/1079)) ([23e4e12](https://github.com/MapColonies/catalog-app/commit/23e4e12e8cdcdf7dcf6ba1570dcf11041c0472a3))
+* basemap import ([#1086](https://github.com/MapColonies/catalog-app/issues/1086)) ([b1a8e48](https://github.com/MapColonies/catalog-app/commit/b1a8e487f85891ebdb937b895b08acd7be0dbcea))
+* basemap layers order and wms support ([#1082](https://github.com/MapColonies/catalog-app/issues/1082)) ([86bddb1](https://github.com/MapColonies/catalog-app/commit/86bddb1471e4638ed6452b6a4748cd59f997395a))
+* basemap upload limit should be declared only in BMM ([#1087](https://github.com/MapColonies/catalog-app/issues/1087)) ([06d5c4d](https://github.com/MapColonies/catalog-app/commit/06d5c4dbbdb3e643e6b6dd7f584809fb7a26f243))
+* bmm mock mode ([#1077](https://github.com/MapColonies/catalog-app/issues/1077)) ([69a06f6](https://github.com/MapColonies/catalog-app/commit/69a06f6073325076de3388afd6756d252d51fe9b))
+* breadcrumb ellipsis and route name managment ([#1093](https://github.com/MapColonies/catalog-app/issues/1093)) ([93ae0a2](https://github.com/MapColonies/catalog-app/commit/93ae0a2aa2814793d3209eb796dfc64710b370f2))
+* export ([#1085](https://github.com/MapColonies/catalog-app/issues/1085)) ([a550cee](https://github.com/MapColonies/catalog-app/commit/a550ceea8a9bc84cb204f7e52ac3f38e0821bdc7))
+* external layer details with extras object prop ([#1075](https://github.com/MapColonies/catalog-app/issues/1075)) ([50101b4](https://github.com/MapColonies/catalog-app/commit/50101b4becc616fb70617067ace2735aca22c7ed))
+* implement set default map for cesium action ([#1089](https://github.com/MapColonies/catalog-app/issues/1089)) ([1f1b0c7](https://github.com/MapColonies/catalog-app/commit/1f1b0c7d3f42f11eb99023b7a473abec294cc034))
+* remove thumbnail width and height ([#1081](https://github.com/MapColonies/catalog-app/issues/1081)) ([8c31733](https://github.com/MapColonies/catalog-app/commit/8c3173376ec5248a197ee0bdfdb1eb7c55d06eca))
+* revert generation patch from bff ([#1078](https://github.com/MapColonies/catalog-app/issues/1078)) ([b0be614](https://github.com/MapColonies/catalog-app/commit/b0be6143cd52e3d99e21c8f146aa4afcf99d55da))
+* thumbnail managment and add basemap descriptors ([#1083](https://github.com/MapColonies/catalog-app/issues/1083)) ([0f0d550](https://github.com/MapColonies/catalog-app/commit/0f0d5502817d23588f054671f135fa1b1d6e7efa))
+* tuned basemap models ([#1080](https://github.com/MapColonies/catalog-app/issues/1080)) ([8be797f](https://github.com/MapColonies/catalog-app/commit/8be797f0789b7623f37620c9192cbc7c58315d76))
+* update no thumbnail svg no text fonts ([#1091](https://github.com/MapColonies/catalog-app/issues/1091)) ([800386b](https://github.com/MapColonies/catalog-app/commit/800386be33d837b227aa85c9029aa486296ef4db))
+* warning sign ([#1088](https://github.com/MapColonies/catalog-app/issues/1088)) ([5a6b4dd](https://github.com/MapColonies/catalog-app/commit/5a6b4dd31358481e67ffbc4ad71c0ea6bd48ddeb))
+* with token param ([#1084](https://github.com/MapColonies/catalog-app/issues/1084)) ([25ff04f](https://github.com/MapColonies/catalog-app/commit/25ff04ffc924892239cb68195107e83fc561d74e))
+
 ## [6.9.0](https://github.com/MapColonies/catalog-app/compare/v6.8.0...v6.9.0) (2026-11-19)
 
 
