@@ -2,7 +2,6 @@ import { types, getParent, flow } from 'mobx-state-tree';
 import { cloneDeep } from 'lodash';
 import { v4 as uuidv4 } from 'uuid';
 import { omitDeep } from '../../common/helpers/object';
-import { refreshThumbnailCacheBuster } from '../../common/helpers/thumbnail-cache-buster';
 import { ResponseState } from '../../common/models/response-state.enum';
 import { fetchBasemapExport, BasemapExportDownload } from '../components/basemaps/basemap-export';
 import { fetchBasemapImportValidation } from '../components/basemaps/basemap-import';
@@ -103,7 +102,6 @@ export const basemapsManagementStore = ModelBase
   .actions((self) => {
     const getBasemaps: () => Promise<void> = flow(
       function* getBasemaps() {
-        refreshThumbnailCacheBuster();
         self.basemaps = [];
         try {
           const response: { basemaps: BasemapModelType[] } = yield self.root

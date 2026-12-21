@@ -3,7 +3,6 @@ import { ImageryProtocolType, ProtocolType } from '../../../common/models/protoc
 import { LinkType } from '../../../common/models/link-type.enum';
 import { IEnumsMapType } from '../../../common/contexts/enumsMap.context';
 import { omitDeep } from '../../../common/helpers/object';
-import { withThumbnailCacheBuster } from '../../../common/helpers/thumbnail-cache-buster';
 import { Domain } from '../../../common/models/domain';
 import { LayerRasterRecordModelType, LinkModelType, SourceType } from '../../models';
 import { BasemapModelType } from '../../models/BasemapModel';
@@ -152,9 +151,7 @@ export const toIBaseMaps = (basemaps: BasemapModelType[] | undefined): IBaseMaps
   maps: (basemaps ?? []).map((basemap) => ({
     id: basemap.id,
     title: basemap.name,
-    thumbnail: basemap.thumbnail?.url
-      ? withTokenParam(withThumbnailCacheBuster(basemap.thumbnail.url))
-      : undefined,
+    thumbnail: basemap.thumbnail?.url ? withTokenParam(basemap.thumbnail.url) : undefined,
     isCurrent: basemap.isCurrent,
     isForPreview: basemap.isForPreview,
     baseRasterLayers: (basemap.layers ?? [])
