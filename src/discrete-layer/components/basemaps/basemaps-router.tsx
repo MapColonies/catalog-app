@@ -96,26 +96,22 @@ export type BasemapsPanelProps<T extends BasemapsRouteName> = StackScreenProps<
   T
 >;
 
-const AddLayerPanel: React.FC<BasemapsPanelProps<'AddLayer'>> = ({ navigation, route }) => {
-  return (
-    <PickLayerPanel
-      sourceType={route.params.sourceType}
-      existingLayersUniqueness={route.params.existingLayersUniqueness}
-      onBasemapLayerSelected={route.params.onBasemapLayerSelected}
-      onClose={(): void => navigation.goBack()}
-    />
-  );
-};
+const AddLayerPanel: React.FC<BasemapsPanelProps<'AddLayer'>> = ({ navigation, route }) => (
+  <PickLayerPanel
+    sourceType={route.params.sourceType}
+    existingLayersUniqueness={route.params.existingLayersUniqueness}
+    onBasemapLayerSelected={route.params.onBasemapLayerSelected}
+    onClose={(): void => navigation.goBack()}
+  />
+);
 
-const UpdateLayerPanel: React.FC<BasemapsPanelProps<'UpdateLayer'>> = ({ navigation, route }) => {
-  return (
-    <EditLayerPanel
-      layer={route.params.layer}
-      onLayerUpdated={route.params.onLayerUpdated}
-      onClose={(): void => navigation.goBack()}
-    />
-  );
-};
+const UpdateLayerPanel: React.FC<BasemapsPanelProps<'UpdateLayer'>> = ({ navigation, route }) => (
+  <EditLayerPanel
+    layer={route.params.layer}
+    onLayerUpdated={route.params.onLayerUpdated}
+    onClose={(): void => navigation.goBack()}
+  />
+);
 
 const Stack = createStackNavigator<BasemapsStackPanel>();
 
