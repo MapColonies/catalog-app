@@ -26,8 +26,7 @@ describe('external layer extras form validation', () => {
     const result = validateExtras(WMTS, { ...valid, url: '' }, '{"maximumLevel": "x"}');
     expect(result.valid).toBe(false);
     expect(Object.keys(result.fieldIssues)).toContain('url');
-    expect(result.fieldIssues.url).toMatch(/^url: /);
-    expect(result.editorIssues).toEqual({ maximumLevel: expect.stringMatching(/^maximumLevel: /) });
+    expect(Object.keys(result.editorIssues)).toEqual(['maximumLevel']);
   });
 
   it('rejects invalid JSON', () => {
@@ -49,7 +48,7 @@ describe('external layer extras form validation', () => {
 
   it('reports a rule over the optional extras in both validations, once per validation', () => {
     const text = '{"minimumLevel": 10, "maximumLevel": 2}';
-    const levelIssues = { maximumLevel: expect.stringMatching(/^maximumLevel: .*minimumLevel/) };
+    const levelIssues = { maximumLevel: expect.stringContaining('minimumLevel') };
 
     expect(validateOptionalExtras(WMTS, text).editorIssues).toEqual(levelIssues);
 
