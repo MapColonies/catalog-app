@@ -816,6 +816,7 @@
   "basemaps.panels.import-preview": "תצוגה מקדימה של הייבוא",
   "catalog-picker.layer-already-added": "כבר נוספה",
 
+  "basemaps.action.cover": "מעדכן מפות בסיס...",
   "basemaps.list.title": "מפות בסיס",
   "basemaps.list.actions.delete.failed": "מחיקת מפת הבסיס נכשלה: {value}",
   "basemaps.delete.title": "מחיקת מפת בסיס",
