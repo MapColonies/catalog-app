@@ -104,7 +104,6 @@ import { TabViewsSwitcher } from './components/tabs-views-switcher.component';
 import UserModeSwitch from './components/user-mode-switch/user-mode-switch.component';
 import { MapViewerBridge } from '../components/map-container/cesium-map-viewer.bridge';
 import { EntityDelete3DDialog } from '../components/layer-details/3D/entity.3d.delete-dialog';
-import { BasemapSwitcher } from '../components/basemaps/basemap-switcher';
 import { TabViews } from './tab-views';
 import { useTabViewsConfig } from './useTabViewsConfig.hook';
 
@@ -203,6 +202,7 @@ const DiscreteLayerView: React.FC = observer(() => {
   const [taskNotificationCount, setTaskNotificationCount] = useState<number>(ZERO);
 
   const [isUiDisabled, setIsUiDisabled] = useState(false);
+  const [isBasemapsUiDisabled, setIsBasemapsUiDisabled] = useState(false);
 
   useEffect(() => {
     setIsUiDisabled(
@@ -1171,12 +1171,15 @@ const DiscreteLayerView: React.FC = observer(() => {
     [intl]
   );
 
+  // Base maps panels stay usable (the side panel is not covered), only leaving the tab is blocked
+  const isHeaderDisabled = isUiDisabled || isBasemapsUiDisabled;
+
   const showSideDetailsPanel = TABS_WITH_SIDE_DETAILS_PANEL.includes(activeTabView);
 
   return (
     <>
-      <Box className={`headerContainer ${isUiDisabled ? 'curtainContainer' : ''}`}>
-        {isUiDisabled && <Curtain />}
+      <Box className={`headerContainer ${isHeaderDisabled ? 'curtainContainer' : ''}`}>
+        {isHeaderDisabled && <Curtain />}
         <Box className="headerViewsSwitcher">
           <Box>
             <AppTitle />
@@ -1355,7 +1358,9 @@ const DiscreteLayerView: React.FC = observer(() => {
             >
               {getActiveTabHeader(activeTabView, site)}
               <Box className="panelContent">
-                <BasemapsRouter />
+                {activeTabView === TabViews.BASEMAPS_MANAGEMENT && (
+                  <BasemapsRouter setIsUiDisabled={setIsBasemapsUiDisabled} />
+                )}
               </Box>
             </Box>
           </Box>
@@ -1428,8 +1433,6 @@ const DiscreteLayerView: React.FC = observer(() => {
               {memoizedLayers}
 
               {activeTabView === TabViews.EXPORT_LAYER && <ExportDrawingHandler />}
-
-              <BasemapSwitcher activeTabView={activeTabView} />
 
               <ActionResolver
                 handleOpenEntityDialog={handleEntityDialogOpen}

@@ -1,7 +1,7 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { IntlShape, useIntl } from 'react-intl';
 import { useTheme } from '@map-colonies/react-core';
-import { Box } from '@map-colonies/react-components';
+import { Box, NO_BASEMAP_ID } from '@map-colonies/react-components';
 import {
   DefaultTheme,
   NavigationIndependentTree,
@@ -20,7 +20,9 @@ import { BasemapsListPanel } from './basemaps-list.panel';
 import { PickLayerPanel } from './pick-layer.panel';
 import { EditLayerPanel } from './edit-layer.panel';
 import { BasemapImportPreview } from './basemap-import-preview.panel';
+import { useStore } from '../../models';
 import { BasemapComposer } from './composer/basemap-composer.panel';
+import { useMapViewer } from '../map-container/cesium-map-viewer.bridge';
 
 import './basemaps-router.css';
 
@@ -115,8 +117,33 @@ const UpdateLayerPanel: React.FC<BasemapsPanelProps<'UpdateLayer'>> = ({ navigat
 
 const Stack = createStackNavigator<BasemapsStackPanel>();
 
-export const BasemapsRouter: React.FC = () => {
+interface BasemapsRouterProps {
+  // Called with true while the user is inside a nested panel, so the rest of the UI can be disabled
+  setIsUiDisabled: (isDisabled: boolean) => void;
+}
+
+export const BasemapsRouter: React.FC<BasemapsRouterProps> = ({ setIsUiDisabled }) => {
   const theme = useTheme();
+  const mapViewer = useMapViewer();
+  const store = useStore();
+
+  // While the router is mounted (base maps management) the map shows no base map,
+  // on leaving it the base map that is currently marked as current (after any changes made here) is restored
+  useEffect(() => {
+    mapViewer?.layersManager?.setBaseMapById(NO_BASEMAP_ID);
+    return (): void => {
+      const currentBasemap = store.basemapsStore.basemaps?.find(
+        (basemap) => basemap.isCurrent === true
+      );
+      mapViewer?.layersManager?.setBaseMapById(currentBasemap?.id ?? NO_BASEMAP_ID);
+    };
+  }, [mapViewer, store]);
+
+  // The user may leave the router only from the base maps list panel
+  useEffect(() => {
+    return (): void => setIsUiDisabled(false);
+  }, [setIsUiDisabled]);
+
   const navigationTheme = useMemo(
     () => ({
       ...DefaultTheme,
@@ -131,7 +158,14 @@ export const BasemapsRouter: React.FC = () => {
   return (
     <NavigationIndependentTree>
       <Box className="basemapsRouterContainer">
-        <NavigationContainer documentTitle={{ enabled: false }} theme={navigationTheme}>
+        <NavigationContainer
+          documentTitle={{ enabled: false }}
+          theme={navigationTheme}
+          onStateChange={(state): void => {
+            const currentRoute = state?.routes[state.index];
+            setIsUiDisabled(currentRoute !== undefined && currentRoute.name !== 'BasemapsList');
+          }}
+        >
           <Stack.Navigator
             initialRouteName="BasemapsList"
             screenOptions={{
