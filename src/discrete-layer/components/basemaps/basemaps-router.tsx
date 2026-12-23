@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo } from 'react';
+import { observer } from 'mobx-react';
 import { IntlShape, useIntl } from 'react-intl';
 import { useTheme } from '@map-colonies/react-core';
-import { Box, NO_BASEMAP_ID } from '@map-colonies/react-components';
+import { Box } from '@map-colonies/react-components';
 import {
   DefaultTheme,
   NavigationIndependentTree,
@@ -15,14 +16,15 @@ import { Breadcrumb } from '../../../common/components/breadcrumb/breadcrumb';
 import { SourceType } from '../../models/SourceTypeEnum';
 import { RasterUniquenessProps } from '../../models/RasterUniquenessModelBase.props';
 import { BasemapLayerProps } from '../../models/BasemapLayerModelBase.props';
-import { getBasemapLayerName } from '../helpers/basemapLayerUtils';
+import { CatalogResourceSourceModelType } from '../../models/CatalogResourceSourceModel';
+import { useStore } from '../../models/RootStore';
+import { getBasemapLayerName, isCatalogSource } from '../helpers/basemapLayerUtils';
 import { BasemapsListPanel } from './basemaps-list.panel';
+import { BasemapMapLayers } from './basemap-map-layers';
 import { PickLayerPanel } from './pick-layer.panel';
 import { EditLayerPanel } from './edit-layer.panel';
 import { BasemapImportPreview } from './basemap-import-preview.panel';
-import { useStore } from '../../models';
 import { BasemapComposer } from './composer/basemap-composer.panel';
-import { useMapViewer } from '../map-container/cesium-map-viewer.bridge';
 
 import './basemaps-router.css';
 
@@ -32,16 +34,12 @@ type BasemapsStackPanel = {
   BasemapComposer: {
     id?: string;
     imported?: boolean;
-    name?: string;
   };
   AddLayer: {
     sourceType: SourceType;
-    existingLayersUniqueness?: RasterUniquenessProps[];
-    onBasemapLayerSelected: (layers: BasemapLayerProps[]) => void;
   };
   UpdateLayer: {
-    layer: BasemapLayerProps;
-    onLayerUpdated: (layer: BasemapLayerProps) => void;
+    layerId: string;
   };
 };
 
@@ -51,18 +49,36 @@ type BasemapsRoute = {
   [Name in BasemapsRouteName]: RouteProp<BasemapsStackPanel, Name>;
 }[BasemapsRouteName];
 
-const getRouteLabel = (route: BasemapsRoute, intl: IntlShape): string => {
+type BasemapsStore = ReturnType<typeof useStore>['basemapsStore'];
+
+const findDraftLayer = (
+  basemapsStore: BasemapsStore,
+  layerId: string
+): BasemapLayerProps | undefined => {
+  return basemapsStore.draft?.layers.find((layer) => layer.id === layerId);
+};
+
+const getRouteLabel = (
+  route: BasemapsRoute,
+  intl: IntlShape,
+  basemapsStore: BasemapsStore
+): string => {
   switch (route.name) {
     case 'BasemapsList':
       return intl.formatMessage({ id: 'basemaps.panels.base-maps-list' });
     case 'BasemapImportPreview':
       return intl.formatMessage({ id: 'basemaps.panels.import-preview' });
-    case 'BasemapComposer':
-      return route.params.name || intl.formatMessage({ id: 'basemaps.panels.compose-base-map' });
+    case 'BasemapComposer': {
+      const { id, imported } = route.params;
+      const basemap = imported
+        ? basemapsStore.importedBasemap
+        : basemapsStore.basemaps?.find((candidate) => candidate.id === id);
+      return basemap?.name || intl.formatMessage({ id: 'basemaps.panels.compose-base-map' });
+    }
     case 'AddLayer':
       return intl.formatMessage({ id: 'basemaps.panels.add-layer' });
     case 'UpdateLayer':
-      return getBasemapLayerName(route.params.layer.source) ?? '';
+      return getBasemapLayerName(findDraftLayer(basemapsStore, route.params.layerId)?.source) ?? '';
     default: {
       const unhandled: never = route;
       return unhandled;
@@ -70,8 +86,9 @@ const getRouteLabel = (route: BasemapsRoute, intl: IntlShape): string => {
   }
 };
 
-const BasemapsBreadcrumb: React.FC<StackHeaderProps> = ({ route, navigation }) => {
+const BasemapsBreadcrumb: React.FC<StackHeaderProps> = observer(({ route, navigation }) => {
   const intl = useIntl();
+  const { basemapsStore } = useStore();
   const { routes } = navigation.getState();
   const trail = routes.slice(0, routes.findIndex(({ key }) => key === route.key) + 1);
 
@@ -79,7 +96,10 @@ const BasemapsBreadcrumb: React.FC<StackHeaderProps> = ({ route, navigation }) =
     <Box className="basemapsHeader">
       <Breadcrumb
         items={trail.map((item) => {
-          const crumb = { key: item.key, label: getRouteLabel(item as BasemapsRoute, intl) };
+          const crumb = {
+            key: item.key,
+            label: getRouteLabel(item as BasemapsRoute, intl, basemapsStore),
+          };
           return crumb;
         })}
         onCrumbClick={(key): void => {
@@ -91,28 +111,51 @@ const BasemapsBreadcrumb: React.FC<StackHeaderProps> = ({ route, navigation }) =
       />
     </Box>
   );
-};
+});
 
 export type BasemapsPanelProps<T extends BasemapsRouteName> = StackScreenProps<
   BasemapsStackPanel,
   T
 >;
 
-const AddLayerPanel: React.FC<BasemapsPanelProps<'AddLayer'>> = ({ navigation, route }) => (
-  <PickLayerPanel
-    sourceType={route.params.sourceType}
-    existingLayersUniqueness={route.params.existingLayersUniqueness}
-    onBasemapLayerSelected={route.params.onBasemapLayerSelected}
-    onClose={(): void => navigation.goBack()}
-  />
+const AddLayerPanel: React.FC<BasemapsPanelProps<'AddLayer'>> = observer(
+  ({ navigation, route }) => {
+    const { basemapsStore } = useStore();
+    const layers = basemapsStore.draft?.layers;
+    // The catalog layers already in the draft, which cannot be picked again
+    const existingLayersUniqueness = useMemo((): RasterUniquenessProps[] => {
+      return (layers ?? [])
+        .filter((layer) => isCatalogSource(layer.source))
+        .map((layer) => {
+          return (layer.source as CatalogResourceSourceModelType)
+            .uniqueness as RasterUniquenessProps;
+        });
+    }, [layers]);
+
+    return (
+      <PickLayerPanel
+        sourceType={route.params.sourceType}
+        existingLayersUniqueness={existingLayersUniqueness}
+        onBasemapLayerSelected={basemapsStore.addDraftLayers}
+        onClose={(): void => navigation.goBack()}
+      />
+    );
+  }
 );
 
-const UpdateLayerPanel: React.FC<BasemapsPanelProps<'UpdateLayer'>> = ({ navigation, route }) => (
-  <EditLayerPanel
-    layer={route.params.layer}
-    onLayerUpdated={route.params.onLayerUpdated}
-    onClose={(): void => navigation.goBack()}
-  />
+const UpdateLayerPanel: React.FC<BasemapsPanelProps<'UpdateLayer'>> = observer(
+  ({ navigation, route }) => {
+    const { basemapsStore } = useStore();
+    const layer = findDraftLayer(basemapsStore, route.params.layerId);
+
+    return layer === undefined ? null : (
+      <EditLayerPanel
+        layer={layer}
+        onLayerUpdated={basemapsStore.updateDraftLayer}
+        onClose={(): void => navigation.goBack()}
+      />
+    );
+  }
 );
 
 const Stack = createStackNavigator<BasemapsStackPanel>();
@@ -124,20 +167,6 @@ interface BasemapsRouterProps {
 
 export const BasemapsRouter: React.FC<BasemapsRouterProps> = ({ setIsUiDisabled }) => {
   const theme = useTheme();
-  const mapViewer = useMapViewer();
-  const store = useStore();
-
-  // While the router is mounted (base maps management) the map shows no base map,
-  // on leaving it the base map that is currently marked as current (after any changes made here) is restored
-  useEffect(() => {
-    mapViewer?.layersManager?.setBaseMapById(NO_BASEMAP_ID);
-    return (): void => {
-      const currentBasemap = store.basemapsStore.basemaps?.find(
-        (basemap) => basemap.isCurrent === true
-      );
-      mapViewer?.layersManager?.setBaseMapById(currentBasemap?.id ?? NO_BASEMAP_ID);
-    };
-  }, [mapViewer, store]);
 
   // The user may leave the router only from the base maps list panel
   useEffect(() => {
@@ -158,6 +187,7 @@ export const BasemapsRouter: React.FC<BasemapsRouterProps> = ({ setIsUiDisabled 
   return (
     <NavigationIndependentTree>
       <Box className="basemapsRouterContainer">
+        <BasemapMapLayers />
         <NavigationContainer
           documentTitle={{ enabled: false }}
           theme={navigationTheme}

@@ -150,10 +150,6 @@ const DiscreteLayerView: React.FC = observer(() => {
   const [isFilterSearchLoading, setIsFilterSearchLoading] = useState(false);
   const [data, setData] = useState<LayerMetadataMixedUnion[] | undefined>();
   const store = useStore();
-  const mapBaseMaps = useMemo(
-    () => toIBaseMaps(store.basemapsStore.basemaps),
-    [store.basemapsStore.basemaps]
-  );
   const theme = useTheme();
   const intl = useIntl();
   const [isDrawing, setIsDrawing] = useState<boolean>(false);
@@ -177,6 +173,15 @@ const DiscreteLayerView: React.FC = observer(() => {
   const [tabsPanelExpanded, setTabsPanelExpanded] = useState<boolean>(true);
   const [detailsPanelExpanded, setDetailsPanelExpanded] = useState<boolean>(false);
   const [activeTabView, setActiveTabView] = useState(TabViews.CATALOG);
+  // Base maps management shows no base map. The map applies the current one whenever `baseMaps` changes
+  // (e.g. the refetch after a save), so there it must be given none as current.
+  const isBasemapsManagement = activeTabView === TabViews.BASEMAPS_MANAGEMENT;
+  const mapBaseMaps = useMemo(() => {
+    const { maps } = toIBaseMaps(store.basemapsStore.basemaps);
+    return {
+      maps: isBasemapsManagement ? maps.map((map) => ({ ...map, isCurrent: false })) : maps,
+    };
+  }, [store.basemapsStore.basemaps, isBasemapsManagement]);
   const [drawPrimitive, setDrawPrimitive] = useState<IDrawingObject>(noDrawing);
   const [catalogRefresh, setCatalogRefresh] = useState<number>(START_IDX);
   const [isActiveLayersFilterEnabled, setIsActiveLayersFilterEnabled] = useState<boolean>(false);

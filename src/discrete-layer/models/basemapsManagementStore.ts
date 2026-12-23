@@ -1,13 +1,11 @@
 import { types, getParent, flow } from 'mobx-state-tree';
 import { cloneDeep } from 'lodash';
-import { v4 as uuidv4 } from 'uuid';
 import { omitDeep } from '../../common/helpers/object';
-import { ResponseState } from '../../common/models/response-state.enum';
 import { fetchBasemapExport, BasemapExportDownload } from '../components/basemaps/basemap-export';
 import { fetchBasemapImportValidation } from '../components/basemaps/basemap-import';
-import type { BasemapTopLevelDetails } from '../components/basemaps/composer/basemap-composition.hook';
 import { downloadBlobToClient } from '../components/layer-details/utils';
 import { BasemapModelType } from './BasemapModel';
+import { BasemapLayerProps } from './BasemapLayerModelBase.props';
 import { ModelBase } from './ModelBase';
 import { BasemapLayerSourceUnion } from './BasemapLayerSourceModelSelector';
 import { CatalogResourceSourceModelType } from './CatalogResourceSourceModel';
@@ -26,6 +24,24 @@ export const toInputLayerSource = (
   const { domain, uniqueness } = (source ?? {}) as CatalogResourceSourceModelType;
   return { type: source?.type, domain, uniqueness } as BasemapLayerSourceInput;
 };
+
+export type BasemapTopLevelDetails = Pick<
+  BasemapInput,
+  'name' | 'isCurrent' | 'isForPreview' | 'thumbnail'
+>;
+
+/** The basemap being composed. `layers` are ordered bottom to top, `order` being the index. */
+export interface BasemapDraft extends BasemapTopLevelDetails {
+  // Set only when an existing basemap is edited
+  id?: string;
+  layers: BasemapLayerProps[];
+}
+
+// The draft is frozen, so it takes plain data only (a picked layer may carry model instances)
+const toPlain = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
+
+const toOrderedLayers = (layers: BasemapLayerProps[]): BasemapLayerProps[] =>
+  layers.map((layer, order) => ({ ...layer, order }));
 
 const BASEMAPS_QUERY_SELECTOR = `
   id name isCurrent isForPreview
@@ -62,22 +78,16 @@ const BASEMAPS_QUERY_SELECTOR = `
 `;
 export const basemapsManagementStore = ModelBase
   .props({
-    state: types.enumeration<ResponseState>(
-      'State',
-      Object.values(ResponseState)
-    ),
     basemaps: types.maybe(types.frozen<BasemapModelType[]>([])),
     shownBasemapId: types.maybe(types.string),
     busyBasemapId: types.maybe(types.string),
-    // Set while the composer is open. The layers being composed live on the map's `layersManager`, not here.
-    composingBasemapId: types.maybe(types.string),
+    // Set while the composer is open
+    draft: types.maybe(types.frozen<BasemapDraft>()),
     importedBasemap: types.maybe(types.frozen<BasemapModelType>()),
     isImporting: types.optional(types.boolean, false),
+    isSaving: types.optional(types.boolean, false),
   })
   .views((self) => {
-    const findPersistedComposingBasemap = (): BasemapModelType | undefined =>
-      self.basemaps?.find((basemap) => basemap.id === self.composingBasemapId);
-
     return {
       get store(): IRootStore {
         return self.__getStore<RootStoreType>();
@@ -88,21 +98,14 @@ export const basemapsManagementStore = ModelBase
       get shownBasemap(): BasemapModelType | undefined {
         return self.basemaps?.find((basemap) => basemap.id === self.shownBasemapId);
       },
-      get persistedComposingBasemap(): BasemapModelType | undefined {
-        return findPersistedComposingBasemap();
-      },
-      get composingBasemap(): BasemapModelType | undefined {
-        return self.importedBasemap ?? findPersistedComposingBasemap();
-      },
       get isBusy(): boolean {
-        return self.isImporting || self.busyBasemapId !== undefined;
+        return self.isImporting || self.isSaving || self.busyBasemapId !== undefined;
       },
     };
   })
   .actions((self) => {
     const getBasemaps: () => Promise<void> = flow(
       function* getBasemaps() {
-        self.basemaps = [];
         try {
           const response: { basemaps: BasemapModelType[] } = yield self.root
             .queryBasemaps({}, BASEMAPS_QUERY_SELECTOR)
@@ -154,7 +157,7 @@ export const basemapsManagementStore = ModelBase
       self.importedBasemap = undefined;
     };
 
-    const toBasemapInput = (basemap: BasemapModelType): BasemapInput => ({
+    const toBasemapInput = (basemap: BasemapModelType | BasemapDraft): BasemapInput => ({
       name: basemap.name ?? '',
       thumbnail: { url: basemap.thumbnail?.url ?? '' },
       isCurrent: basemap.isCurrent === true,
@@ -207,52 +210,137 @@ export const basemapsManagementStore = ModelBase
       }
     });
 
-    // A new basemap (no `id`) gets a fresh id. An imported one is new too: it keeps the content
-    // `validateBasemapImport` produced, but none of the identity of the basemap it was exported from.
+    // Starts the draft of an existing basemap (`id`), of the imported content, or of a new basemap. The
+    // imported one is new: it keeps the content `validateBasemapImport` produced, but none of the identity of
+    // the basemap it was exported from.
     const startComposing = (id?: string, options?: { imported?: boolean }): void => {
-      if (id !== undefined && self.basemaps?.find((basemap) => basemap.id === id) === undefined) {
+      const existing = self.basemaps?.find((basemap) => basemap.id === id);
+      if (id !== undefined && existing === undefined) {
         throw new Error(`Cannot start composing: basemap ${id} was not found`);
       }
       if (options?.imported !== true) {
         self.importedBasemap = undefined;
       }
-      // the composer puts its own layers on the map, so the shown basemap must not stay on it
+      const source = self.importedBasemap ?? existing;
+      const layers = [...(source?.layers ?? [])].sort((l1, l2) => (l1.order ?? 0) - (l2.order ?? 0));
+      // the draft is drawn on the map, so the shown basemap must not stay on it
       self.shownBasemapId = undefined;
-      self.composingBasemapId = id ?? uuidv4();
+      self.draft = toPlain<BasemapDraft>({
+        id: existing?.id,
+        name: source?.name ?? '',
+        isCurrent: source?.isCurrent ?? false,
+        isForPreview: source?.isForPreview ?? false,
+        thumbnail: { url: source?.thumbnail?.url ?? '' },
+        layers: toOrderedLayers(layers),
+      });
     };
 
     // Leaving the composer (cancel or save) leaves no basemap on the map.
     const stopComposing = (): void => {
-      self.composingBasemapId = undefined;
+      self.draft = undefined;
       self.shownBasemapId = undefined;
     };
 
-    const saveBasemap = async (
-      topLevelDetails: BasemapTopLevelDetails,
-      layers: BasemapLayerInput[]
-    ): Promise<void> => {
-      const composingBasemapId = self.composingBasemapId;
-      if (composingBasemapId === undefined) {
-        throw new Error('Cannot save a basemap that is not being composed');
-      }
-      const thumbnailUrl = topLevelDetails.thumbnail.url;
-      const data: BasemapInput = { ...topLevelDetails, thumbnail: { url: thumbnailUrl }, layers };
-      if (self.persistedComposingBasemap === undefined) {
-        await self.root.mutateCreateBasemap({ data }, 'id');
-      } else {
-        await self.root.mutateUpdateBasemap({ id: composingBasemapId, data }, 'id');
+    const updateDraftDetails = (details: Partial<BasemapTopLevelDetails>): void => {
+      if (self.draft !== undefined) {
+        self.draft = { ...self.draft, ...details };
       }
     };
 
-    const exportComposedBasemap = (): void => {
-      console.log('EXPORT composed basemap', self.composingBasemapId);
+    // The thumbnail pictures the layers, so changing them clears it
+    const setDraftLayers = (layers: BasemapLayerProps[]): void => {
+      if (self.draft !== undefined) {
+        self.draft = { ...self.draft, thumbnail: { url: '' }, layers: toOrderedLayers(layers) };
+      }
     };
+
+    // Only adds, above the existing layers. A layer whose id is already there is reported and skipped.
+    const addDraftLayers = (basemapLayers: BasemapLayerProps[]): void => {
+      const layers = [...(self.draft?.layers ?? [])];
+      const currentCount = layers.length;
+      toPlain(basemapLayers).forEach((basemapLayer) => {
+        if (layers.some((layer) => layer.id === basemapLayer.id)) {
+          console.error(`Cannot add basemap layer, layer ${basemapLayer.id} already exists`);
+          return;
+        }
+        layers.push(basemapLayer);
+      });
+      if (layers.length > currentCount) {
+        setDraftLayers(layers);
+      }
+    };
+
+    const updateDraftLayer = (basemapLayer: BasemapLayerProps): void => {
+      const layers = self.draft?.layers ?? [];
+      if (!layers.some((layer) => layer.id === basemapLayer.id)) {
+        console.error(`Cannot update basemap layer, layer ${basemapLayer.id} does not exist`);
+        return;
+      }
+      setDraftLayers(
+        layers.map((layer) =>
+          layer.id === basemapLayer.id ? { ...layer, ...toPlain(basemapLayer) } : layer
+        )
+      );
+    };
+
+    const setDraftLayerOpacity = (layerId: string, opacity: number): void => {
+      setDraftLayers(
+        (self.draft?.layers ?? []).map((layer) =>
+          layer.id === layerId ? { ...layer, opacity } : layer
+        )
+      );
+    };
+
+    const removeDraftLayer = (layerId: string): void => {
+      setDraftLayers((self.draft?.layers ?? []).filter((layer) => layer.id !== layerId));
+    };
+
+    // `layerIds` are all the draft layers, ordered bottom to top
+    const setDraftLayersOrder = (layerIds: string[]): void => {
+      const layers = self.draft?.layers ?? [];
+      const ordered = layerIds
+        .map((layerId) => layers.find((layer) => layer.id === layerId))
+        .filter((layer): layer is BasemapLayerProps => layer !== undefined);
+      if (ordered.length !== layers.length || new Set(layerIds).size !== layers.length) {
+        console.error('Cannot reorder basemap layers, the ids do not match the layers');
+        return;
+      }
+      setDraftLayers(ordered);
+    };
+
+    const saveBasemap: () => Promise<void> = flow(function* saveBasemap() {
+      const { draft } = self;
+      if (draft === undefined) {
+        throw new Error('Cannot save a basemap that is not being composed');
+      }
+      // Failing, unlike the other operations' silent return: the composer closes on success.
+      if (self.isBusy) {
+        throw new Error('Cannot save a basemap while another operation is in progress');
+      }
+      const data = toBasemapInput(draft);
+      self.isSaving = true;
+      try {
+        const mutation =
+          draft.id === undefined
+            ? self.root.mutateCreateBasemap({ data }, 'id')
+            : self.root.mutateUpdateBasemap({ id: draft.id, data }, 'id');
+        yield mutation.currentPromise();
+        yield getBasemaps();
+      } finally {
+        self.isSaving = false;
+      }
+    });
 
     return {
       startComposing,
       stopComposing,
+      updateDraftDetails,
+      addDraftLayers,
+      updateDraftLayer,
+      setDraftLayerOpacity,
+      removeDraftLayer,
+      setDraftLayersOrder,
       saveBasemap,
-      exportComposedBasemap,
       getBasemaps,
       toggleBasemap,
       exportBasemap,
