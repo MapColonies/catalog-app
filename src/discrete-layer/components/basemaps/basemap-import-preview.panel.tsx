@@ -157,11 +157,7 @@ export const BasemapImportPreview: React.FC<BasemapsPanelProps<'BasemapImportPre
           }
           isPrimaryDisabled={hasUnresolvedLayers}
           onPrimary={(): void =>
-            navigation.replace('BasemapComposer', {
-              id: undefined,
-              imported: true,
-              name: importedBasemap?.name,
-            })
+            navigation.replace('BasemapComposer', { id: undefined, imported: true })
           }
           onCancel={(): void => {
             basemapsStore.clearImportedBasemap();

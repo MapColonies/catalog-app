@@ -104,7 +104,6 @@ import { TabViewsSwitcher } from './components/tabs-views-switcher.component';
 import UserModeSwitch from './components/user-mode-switch/user-mode-switch.component';
 import { MapViewerBridge } from '../components/map-container/cesium-map-viewer.bridge';
 import { EntityDelete3DDialog } from '../components/layer-details/3D/entity.3d.delete-dialog';
-import { BasemapSwitcher } from '../components/basemaps/basemap-switcher';
 import { TabViews } from './tab-views';
 import { useTabViewsConfig } from './useTabViewsConfig.hook';
 
@@ -152,10 +151,6 @@ const DiscreteLayerView: React.FC = observer(() => {
   const [isFilterSearchLoading, setIsFilterSearchLoading] = useState(false);
   const [data, setData] = useState<LayerMetadataMixedUnion[] | undefined>();
   const store = useStore();
-  const mapBaseMaps = useMemo(
-    () => toIBaseMaps(store.basemapsStore.basemaps),
-    [store.basemapsStore.basemaps]
-  );
   const theme = useTheme();
   const intl = useIntl();
   const [isDrawing, setIsDrawing] = useState<boolean>(false);
@@ -179,6 +174,15 @@ const DiscreteLayerView: React.FC = observer(() => {
   const [tabsPanelExpanded, setTabsPanelExpanded] = useState<boolean>(true);
   const [detailsPanelExpanded, setDetailsPanelExpanded] = useState<boolean>(false);
   const [activeTabView, setActiveTabView] = useState(TabViews.CATALOG);
+  // Base maps management shows no base map. The map applies the current one whenever `baseMaps` changes
+  // (e.g. the refetch after a save), so there it must be given none as current.
+  const isBasemapsManagement = activeTabView === TabViews.BASEMAPS_MANAGEMENT;
+  const mapBaseMaps = useMemo(() => {
+    const { maps } = toIBaseMaps(store.basemapsStore.basemaps);
+    return {
+      maps: isBasemapsManagement ? maps.map((map) => ({ ...map, isCurrent: false })) : maps,
+    };
+  }, [store.basemapsStore.basemaps, isBasemapsManagement]);
   const [drawPrimitive, setDrawPrimitive] = useState<IDrawingObject>(noDrawing);
   const [catalogRefresh, setCatalogRefresh] = useState<number>(START_IDX);
   const [isActiveLayersFilterEnabled, setIsActiveLayersFilterEnabled] = useState<boolean>(false);
@@ -204,6 +208,7 @@ const DiscreteLayerView: React.FC = observer(() => {
   const [taskNotificationCount, setTaskNotificationCount] = useState<number>(ZERO);
 
   const [isUiDisabled, setIsUiDisabled] = useState(false);
+  const [isBasemapsUiDisabled, setIsBasemapsUiDisabled] = useState(false);
 
   useEffect(() => {
     setIsUiDisabled(
@@ -1172,6 +1177,9 @@ const DiscreteLayerView: React.FC = observer(() => {
     [intl]
   );
 
+  // Base maps panels stay usable (the side panel is not covered), only leaving the tab is blocked
+  const isHeaderDisabled = isUiDisabled || isBasemapsUiDisabled;
+
   const showSideDetailsPanel = TABS_WITH_SIDE_DETAILS_PANEL.includes(activeTabView);
 
   const appCurtain = {
@@ -1181,9 +1189,8 @@ const DiscreteLayerView: React.FC = observer(() => {
 
   return (
     <>
-      <Box className={`headerContainer ${isUiDisabled ? 'curtainContainer' : ''}`}>
-        <AppCurtain {...appCurtain} />
-        {isUiDisabled && <Curtain />}
+      <Box className={`headerContainer ${isHeaderDisabled ? 'curtainContainer' : ''}`}>
+        {isHeaderDisabled && <Curtain />}
         <Box className="headerViewsSwitcher">
           <Box>
             <AppTitle />
@@ -1362,7 +1369,9 @@ const DiscreteLayerView: React.FC = observer(() => {
             >
               {getActiveTabHeader(activeTabView, site)}
               <Box className="panelContent">
-                <BasemapsRouter />
+                {activeTabView === TabViews.BASEMAPS_MANAGEMENT && (
+                  <BasemapsRouter setIsUiDisabled={setIsBasemapsUiDisabled} />
+                )}
               </Box>
             </Box>
           </Box>
@@ -1435,8 +1444,6 @@ const DiscreteLayerView: React.FC = observer(() => {
               {memoizedLayers}
 
               {activeTabView === TabViews.EXPORT_LAYER && <ExportDrawingHandler />}
-
-              <BasemapSwitcher activeTabView={activeTabView} />
 
               <ActionResolver
                 handleOpenEntityDialog={handleEntityDialogOpen}

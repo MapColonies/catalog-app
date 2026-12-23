@@ -31,13 +31,11 @@ import {
 } from '../../../common/actions/entity.actions';
 import { shouldRenderSeparator } from '../../../common/helpers/actionsHelper';
 import { ThumbnailImage } from '../../../common/components/thumbnail-image/thumbnail-image';
-import { Mode } from '../../../common/models/mode.enum';
 import { useStore } from '../../models';
 import { BasemapModelType } from '../../models/BasemapModel';
 import { ErrorPresentor } from '../error/error-presentor';
 import { IError, formatErrors } from '../helpers/errorUtils';
 import { BasemapDeleteDialog } from './basemap-delete.dialog';
-import { useBasemapMapLayers } from './basemap-map-layers.hook';
 
 import './basemaps-list.panel.css';
 
@@ -191,7 +189,6 @@ export const BasemapsListPanel: React.FC<BasemapsPanelProps<'BasemapsList'>> = o
     const intl = useIntl();
     const store = useStore();
     const { basemapsStore } = store;
-    const { addLayers, removeLayer } = useBasemapMapLayers();
     const basemapActions = store.actionDispatcherStore.getEntityActionGroups(BASEMAP_ENTITY);
     const [scrollTick, setScrollTick] = useState<number>(0);
     const [actionErrors, setActionErrors] = useState<IError[]>();
@@ -227,17 +224,6 @@ export const BasemapsListPanel: React.FC<BasemapsPanelProps<'BasemapsList'>> = o
           reportFailure('basemaps.list.import.failed', error);
         });
     };
-
-    useEffect(() => {
-      const { shownBasemap } = basemapsStore;
-      const layerIds =
-        shownBasemap === undefined
-          ? []
-          : addLayers(shownBasemap.layers ?? [], Mode.VIEW, shownBasemap.id);
-      return (): void => {
-        layerIds.forEach(removeLayer);
-      };
-    }, [addLayers, removeLayer, basemapsStore.shownBasemap]);
 
     return (
       <Box className="basemapsListPanel">
@@ -309,10 +295,7 @@ export const BasemapsListPanel: React.FC<BasemapsPanelProps<'BasemapsList'>> = o
                     setDeleteBasemapId(id);
                     break;
                   case CRUDAction.edit:
-                    navigation.navigate('BasemapComposer', {
-                      id,
-                      name: basemaps.find((basemap) => basemap.id === id)?.name,
-                    });
+                    navigation.navigate('BasemapComposer', { id });
                     basemapsStore.toggleBasemap(undefined);
                     break;
                   case GeneralAction.export:
