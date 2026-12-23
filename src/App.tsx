@@ -1,5 +1,6 @@
 import React, { useState, useLayoutEffect, useEffect } from 'react';
-import { IntlProvider } from 'react-intl';
+import { IntlProvider, useIntl } from 'react-intl';
+import { observer } from 'mobx-react';
 import Moment from 'moment';
 import 'moment/locale/he'; // TODO: improve dynamic moment locales loading
 
@@ -52,6 +53,18 @@ import EnumsMapContext, { IEnumsMapType } from './common/contexts/enumsMap.conte
 import LookupTablesContext, { ILookupTableData } from './common/contexts/lookupTables.context';
 import WebSocketNotifications from './discrete-layer/views/components/notifications/web-socket-notifications';
 import { PasswordAutofillDisabler } from './discrete-layer/views/components/password-autofill-disabler.component';
+import { AppCurtain } from './common/components/app-curtain/app-curtain.component';
+import { useStore } from './discrete-layer/models/RootStore';
+
+const AppLoadingCurtain: React.FC = observer(() => {
+  const intl = useIntl();
+  const store = useStore();
+  const appCurtain = {
+    cover: store.basemapsStore.isBusy,
+    message: intl.formatMessage({ id: 'basemaps.action.cover' }),
+  };
+  return <AppCurtain {...appCurtain} />;
+});
 
 const App: React.FC = () => {
   /*const prefersDarkMode = */ useMediaQuery('(prefers-color-scheme: dark)');
@@ -114,6 +127,7 @@ const App: React.FC = () => {
             <LookupTablesContext.Provider value={{ lookupTablesData, setLookupTablesData }}>
               <EnumsMapContext.Provider value={{ enumsMap, setEnumsMap }}>
                 <StaticDataFetcher />
+                <AppLoadingCurtain />
                 <DiscreteLayerView />
               </EnumsMapContext.Provider>
             </LookupTablesContext.Provider>

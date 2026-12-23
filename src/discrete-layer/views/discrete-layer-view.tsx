@@ -113,7 +113,6 @@ import '@material/tab-scroller/dist/mdc.tab-scroller.css';
 import '@material/tab-indicator/dist/mdc.tab-indicator.css';
 
 import './discrete-layer-view.css';
-import { AppCurtain } from '../../common/components/app-curtain/app-curtain.component';
 
 const ZERO = 0;
 const EXPANDED_PANEL_WIDTH = '28%';
@@ -1181,11 +1180,6 @@ const DiscreteLayerView: React.FC = observer(() => {
   const isHeaderDisabled = isUiDisabled || isBasemapsUiDisabled;
 
   const showSideDetailsPanel = TABS_WITH_SIDE_DETAILS_PANEL.includes(activeTabView);
-
-  const appCurtain = {
-    cover: !!store.basemapsStore.busyBasemapId,
-    message: intl.formatMessage({ id: 'basemaps.action.cover' }),
-  };
 
   return (
     <>
