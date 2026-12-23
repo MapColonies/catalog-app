@@ -816,6 +816,7 @@
   "basemaps.panels.import-preview": "Import preview",
   "catalog-picker.layer-already-added": "Already added",
 
+  "basemaps.action.cover": "Updating basemaps...",
   "basemaps.list.title": "Basemaps",
   "basemaps.list.import": "Import",
   "basemaps.list.import.tooltip": "Import a basemap",
