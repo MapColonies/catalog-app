@@ -1,40 +1,94 @@
-import { useCallback } from 'react';
-import { Mode } from '../../../common/models/mode.enum';
+import { useEffect, useRef } from 'react';
+import { isEqual } from 'lodash';
+import { NO_BASEMAP_ID } from '@map-colonies/react-components';
+import type { ICesiumImageryLayer } from '@map-colonies/react-components';
 import { BasemapLayerProps } from '../../models/BasemapLayerModelBase.props';
 import { useMapViewer } from '../map-container/cesium-map-viewer.bridge';
-import { addBasemapLayerToMap } from './basemap-map-layers.utils';
+import { addBasemapLayerToMap, isSameLayerSource } from './basemap-map-layers.utils';
 
-export const useBasemapMapLayers = (): {
-  addLayers: (basemapLayers: BasemapLayerProps[], mode: Mode, parentBasemapId?: string) => string[];
-  removeLayer: (layerId: string) => void;
-} => {
-  const mapViewer = useMapViewer();
+interface IDrawnLayer {
+  layer: BasemapLayerProps;
+  parentBasemapId: string;
+}
 
-  // Returns the ids of the layers that were added to the map.
-  const addLayers = useCallback(
-    (basemapLayers: BasemapLayerProps[], mode: Mode, parentBasemapId?: string): string[] => {
-      const layersManager = mapViewer?.layersManager;
-      if (layersManager === undefined) {
-        return [];
+/**
+ * Draws basemap management on the map: no base map, only `layers`. The map is never read back for the layers'
+ * data, on every change only the difference from what is drawn is applied to it.
+ *
+ * `parentBasemapId` is the viewed basemap, or empty for the composed one, see `addBasemapLayerToMap`.
+ */
+export const useBasemapMapLayers = (layers: BasemapLayerProps[], parentBasemapId: string): void => {
+  const layersManager = useMapViewer()?.layersManager;
+  const drawnRef = useRef(new Map<string, IDrawnLayer>());
+
+  // Declared first, so the base map is removed before anything is drawn
+  useEffect(() => {
+    const drawn = drawnRef.current;
+    const removeBaseMap = (): void => {
+      layersManager?.setBaseMapById(NO_BASEMAP_ID);
+    };
+    removeBaseMap();
+    return (): void => {
+      drawn.forEach((_, layerId) => layersManager?.removeLayer(layerId));
+      drawn.clear();
+      removeBaseMap();
+    };
+  }, [layersManager]);
+
+  useEffect(() => {
+    if (layersManager === undefined) {
+      return;
+    }
+    const drawn = drawnRef.current;
+    const wanted = [...layers].sort((l1, l2) => (l1.order ?? 0) - (l2.order ?? 0));
+    const wantedIds = wanted.map((layer) => layer.id as string);
+
+    drawn.forEach((drawnLayer, layerId) => {
+      if (!wantedIds.includes(layerId) || drawnLayer.parentBasemapId !== parentBasemapId) {
+        layersManager.removeLayer(layerId);
+        drawn.delete(layerId);
       }
-      return [...basemapLayers]
-        .sort((l1, l2) => (l1.order ?? 0) - (l2.order ?? 0))
-        .map((basemapLayer) => {
-          return addBasemapLayerToMap(layersManager, basemapLayer, mode, parentBasemapId);
-        })
-        .filter((layerId): layerId is string => {
-          return layerId !== undefined;
-        });
-    },
-    [mapViewer]
-  );
+    });
 
-  const removeLayer = useCallback(
-    (layerId: string): void => {
-      mapViewer?.layersManager?.removeLayer(layerId);
-    },
-    [mapViewer]
-  );
+    wanted.forEach((layer) => {
+      const layerId = layer.id as string;
+      const previous = drawn.get(layerId)?.layer;
+      // A layer of the map is its imagery provider, which is built from a source: a changed source means a rebuild
+      if (previous === undefined || !isSameLayerSource(previous.source, layer.source)) {
+        if (previous !== undefined) {
+          layersManager.removeLayer(layerId);
+          drawn.delete(layerId);
+        }
+        if (addBasemapLayerToMap(layersManager, layer, parentBasemapId) !== undefined) {
+          drawn.set(layerId, { layer, parentBasemapId });
+        }
+        return;
+      }
+      if (layer.opacity !== undefined && layer.opacity !== previous.opacity) {
+        layersManager.setLayerOpacity(layerId, layer.opacity);
+      }
+      if (layer.shouldBeUsedInModelDraping !== previous.shouldBeUsedInModelDraping) {
+        layersManager.addMetaToLayer(
+          { shouldBeUsedInModelDraping: layer.shouldBeUsedInModelDraping },
+          (cesiumLayer: ICesiumImageryLayer): boolean => cesiumLayer.meta?.id === layerId
+        );
+      }
+      drawn.set(layerId, { layer, parentBasemapId });
+    });
 
-  return { addLayers, removeLayer };
+    // Viewed layers are only ever added in order, composed ones may be reordered or rebuilt on top
+    if (parentBasemapId === '') {
+      const order = wantedIds.filter((layerId) => drawn.has(layerId));
+      const mapOrder = layersManager.layerList
+        .map((cesiumLayer) => cesiumLayer.meta?.id as string)
+        .filter((layerId) => drawn.has(layerId));
+      if (!isEqual(order, mapOrder)) {
+        try {
+          layersManager.setLayersOrder(order);
+        } catch (error) {
+          console.error(error);
+        }
+      }
+    }
+  }, [layersManager, layers, parentBasemapId]);
 };

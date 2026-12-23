@@ -1,37 +1,26 @@
+import { isEqual } from 'lodash';
+import type { CesiumViewer } from '@map-colonies/react-components';
 import { omitDeep } from '../../../common/helpers/object';
-import { Mode } from '../../../common/models/mode.enum';
-import type { CesiumViewer, ICesiumImageryLayer } from '@map-colonies/react-components';
 import { BasemapLayerProps } from '../../models/BasemapLayerModelBase.props';
-import { BasemapLayerSourceUnion } from '../../models/BasemapLayerSourceModelSelector';
 import { buildRasterLayerFromBasemapLayer } from '../helpers/basemapLayerUtils';
-
-// Marks a map layer as part of the basemap being composed. Deliberately not `parentBaseMapId`: the layers
-// manager treats any layer carrying it as a base map layer (excluded from order events, removed by
-// `removeBaseMapLayers`, ...), which composer layers must not be.
-export const COMPOSER_META_KEY = 'basemapComposer';
 
 export type LayersManager = NonNullable<CesiumViewer['layersManager']>;
 
-export interface IComposerMeta {
-  source: BasemapLayerSourceUnion;
-}
-
-const buildComposerMeta = (basemapLayer: BasemapLayerProps): IComposerMeta => {
-  return {
-    source: omitDeep(basemapLayer.source ?? {}, ['__typename']) as BasemapLayerSourceUnion,
-  };
+export const isSameLayerSource = (
+  source: BasemapLayerProps['source'],
+  other: BasemapLayerProps['source']
+): boolean => {
+  return isEqual(omitDeep(source ?? {}, ['__typename']), omitDeep(other ?? {}, ['__typename']));
 };
 
 /**
- * Adds a basemap layer to the map. In `Mode.VIEW` it is a plain base map layer of the viewed basemap
- * (`parentBasemapId`). In any other mode the layer belongs to the basemap being composed and also gets the
- * composer meta (context menu, reorder, and what is needed to save it). Composer layers deliberately are not
- * base map layers, see `COMPOSER_META_KEY`.
+ * Adds a basemap layer to the map, on top. With a `parentBasemapId` it is a base map layer of that basemap (the
+ * viewed one). A layer of the composed basemap deliberately has none: the layers manager treats any layer carrying
+ * it as a base map layer (excluded from order events, removed by `removeBaseMapLayers`, ...).
  */
 export const addBasemapLayerToMap = (
   layersManager: LayersManager,
   basemapLayer: BasemapLayerProps,
-  mode: Mode,
   parentBasemapId = ''
 ): string | undefined => {
   const rasterLayer = buildRasterLayerFromBasemapLayer(basemapLayer);
@@ -39,13 +28,5 @@ export const addBasemapLayerToMap = (
     return undefined;
   }
   layersManager.addRasterLayer(rasterLayer, layersManager.layerList.length, parentBasemapId);
-  if (mode === Mode.EDIT || mode === Mode.NEW) {
-    layersManager.addMetaToLayer(
-      { [COMPOSER_META_KEY]: buildComposerMeta(basemapLayer) },
-      (cesiumLayer: ICesiumImageryLayer): boolean => {
-        return cesiumLayer.meta?.id === rasterLayer.id;
-      }
-    );
-  }
   return rasterLayer.id;
 };

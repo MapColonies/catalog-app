@@ -108,7 +108,7 @@ export const buildRasterLayerFromBasemapLayer = (
 
   if (!isResolvedCatalogSource(source)) {
     // An unresolved catalog layer cannot be drawn, but must survive editing and saving: it stays as a hidden
-    // placeholder (never requests tiles) that only carries the data, so the map remains the single source.
+    // placeholder that never requests tiles.
     return isCatalogSource(source)
       ? {
           id,

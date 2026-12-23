@@ -2,7 +2,6 @@ import '../../__mocks__/confEnvShim';
 import { runInAction } from 'mobx';
 import { types, unprotect } from 'mobx-state-tree';
 import { basemapsManagementStore } from './basemapsManagementStore';
-import { ResponseState } from '../../common/models/response-state.enum';
 import { BasemapModelType } from './BasemapModel';
 import { fetchBasemapExport } from '../components/basemaps/basemap-export';
 import { fetchBasemapImportValidation } from '../components/basemaps/basemap-import';
@@ -31,7 +30,7 @@ const BASEMAP = { id: 'b1', name: 'World Imagery' } as unknown as BasemapModelTy
 const ZIP = new Blob(['PK\u0003\u0004'], { type: 'application/zip' });
 
 function createStore(): ReturnType<typeof basemapsManagementStore.create> {
-  return basemapsManagementStore.create({ state: ResponseState.IDLE, basemaps: [BASEMAP] });
+  return basemapsManagementStore.create({ basemaps: [BASEMAP] });
 }
 
 describe('basemapsManagementStore.exportBasemap', () => {
@@ -162,7 +161,7 @@ function createStoreUnderRoot(basemaps: BasemapModelType[] = [BASEMAP]): {
     .model('RootLike', { basemapsStore: basemapsManagementStore })
     .volatile(() => mocks);
   const instance = rootLike.create({
-    basemapsStore: { state: ResponseState.IDLE, basemaps },
+    basemapsStore: { basemaps },
   });
   return { store: instance.basemapsStore, root: mocks };
 }
@@ -287,7 +286,7 @@ describe('basemapsManagementStore.deleteBasemap', () => {
       layers: [],
     } as unknown as BasemapModelType;
     const root = rootStore.create({
-      basemapsStore: { state: ResponseState.IDLE, basemaps: [basemap] },
+      basemapsStore: { basemaps: [basemap] },
     }, {
       gqlHttpClient: { request: jest.fn().mockResolvedValue({ deleteBasemap: 'OK' }) },
     });
@@ -416,9 +415,8 @@ describe('basemapsManagementStore composing imported content', () => {
 
     store.startComposing(undefined, { imported: true });
 
-    expect(store.composingBasemap?.name).toBe('Imported basemap');
-    expect(store.composingBasemapId).not.toBe('DUMMY');
-    expect(store.persistedComposingBasemap).toBeUndefined();
+    expect(store.draft?.name).toBe('Imported basemap');
+    expect(store.draft?.id).toBeUndefined();
   });
 
   it('drops the validated import when the preview is cancelled', async () => {
@@ -428,7 +426,7 @@ describe('basemapsManagementStore composing imported content', () => {
     store.clearImportedBasemap();
 
     expect(store.importedBasemap).toBeUndefined();
-    expect(store.composingBasemap).toBeUndefined();
+    expect(store.draft).toBeUndefined();
     expect(root.mutateCreateBasemap).not.toHaveBeenCalled();
     expect(root.mutateUploadBasemapThumbnail).not.toHaveBeenCalled();
   });
@@ -440,7 +438,7 @@ describe('basemapsManagementStore composing imported content', () => {
     store.startComposing();
 
     expect(store.importedBasemap).toBeUndefined();
-    expect(store.composingBasemap).toBeUndefined();
+    expect(store.draft).toMatchObject({ name: '', layers: [] });
   });
 
   it('edits an existing basemap from its own content, even right after an import', async () => {
@@ -450,8 +448,7 @@ describe('basemapsManagementStore composing imported content', () => {
     store.startComposing('b1');
 
     expect(store.importedBasemap).toBeUndefined();
-    expect(store.composingBasemap).toBe(BASEMAP);
-    expect(store.persistedComposingBasemap).toBe(BASEMAP);
+    expect(store.draft).toMatchObject({ id: 'b1', name: 'World Imagery' });
   });
 
   it('keeps the imported content across a remount of the composer', async () => {
@@ -462,7 +459,7 @@ describe('basemapsManagementStore composing imported content', () => {
     store.stopComposing();
     store.startComposing(undefined, { imported: true });
 
-    expect(store.composingBasemap?.name).toBe('Imported basemap');
+    expect(store.draft?.name).toBe('Imported basemap');
   });
 
   it('creates the imported basemap on save, handing the thumbnail over as the data url it came as', async () => {
@@ -470,15 +467,7 @@ describe('basemapsManagementStore composing imported content', () => {
     await importInto(store);
     store.startComposing(undefined, { imported: true });
 
-    await store.saveBasemap(
-      {
-        name: 'Imported basemap',
-        isCurrent: false,
-        isForPreview: false,
-        thumbnail: { url: IMPORTED_THUMBNAIL_DATA_URL },
-      },
-      [{ id: 'l1', order: 0, opacity: 1 }] as unknown as Parameters<typeof store.saveBasemap>[1]
-    );
+    await store.saveBasemap();
 
     expect(root.mutateUpdateBasemap).not.toHaveBeenCalled();
     expect(root.mutateUploadBasemapThumbnail).not.toHaveBeenCalled();
@@ -490,15 +479,7 @@ describe('basemapsManagementStore composing imported content', () => {
     const { store, root } = createStoreUnderRoot();
     store.startComposing('b1');
 
-    await store.saveBasemap(
-      {
-        name: 'World Imagery',
-        isCurrent: false,
-        isForPreview: false,
-        thumbnail: { url: 'https://example.com/thumbnail.png' },
-      },
-      [] as unknown as Parameters<typeof store.saveBasemap>[1]
-    );
+    await store.saveBasemap();
 
     expect(root.mutateUpdateBasemap).toHaveBeenCalledTimes(1);
     expect(root.mutateCreateBasemap).not.toHaveBeenCalled();
