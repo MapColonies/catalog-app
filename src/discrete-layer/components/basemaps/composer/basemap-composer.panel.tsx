@@ -28,7 +28,6 @@ import {
 } from '../../../../common/components/thumbnail-capture';
 import { isRtl } from '../../../../common/i18n/helpers';
 import { BasemapLayerProps } from '../../../models/BasemapLayerModelBase.props';
-import { BasemapTopLevelDetails } from '../../../models/basemapsManagementStore';
 import { useStore } from '../../../models/RootStore';
 import { SourceType } from '../../../models/SourceTypeEnum';
 import { IError, formatError } from '../../helpers/errorUtils';
