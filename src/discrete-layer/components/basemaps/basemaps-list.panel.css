@@ -98,33 +98,6 @@
   gap: 4px;
 }
 
-.basemapExportProgress {
-  flex-shrink: 0;
-}
-
-.basemapMenuItemProgress {
-  width: 24px;
-  flex-shrink: 0;
-}
-
 .basemapImportFileInput {
   display: none;
-}
-
-.basemapImportButton {
-  position: relative;
-}
-
-.basemapImportButtonBusy .basemapImportButtonLabel {
-  opacity: 0.45;
-}
-
-.basemapImportButton .basemapImportProgress {
-  position: absolute;
-  inset: 0;
-  margin: auto;
-  width: 18px;
-  height: 18px;
-  opacity: 1;
-  color: var(--mdc-theme-primary);
 }

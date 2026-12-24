@@ -5,7 +5,6 @@ import { Box } from '@map-colonies/react-components';
 import type { BasemapsPanelProps } from './basemaps-router';
 import {
   Button,
-  CircularProgress,
   IconButton,
   List,
   ListDivider,
@@ -49,7 +48,6 @@ interface BasemapRowProps {
   onAction: (action: IAction['action'], id: string) => void;
   scrollTick: number;
   isBusy: boolean;
-  isWorkedOn: boolean;
 }
 
 const BasemapRow: React.FC<BasemapRowProps> = ({
@@ -60,7 +58,6 @@ const BasemapRow: React.FC<BasemapRowProps> = ({
   onAction,
   scrollTick,
   isBusy,
-  isWorkedOn,
 }) => {
   const intl = useIntl();
   const [isMenuOpen, setIsMenuOpen] = useState<boolean>(false);
@@ -105,11 +102,6 @@ const BasemapRow: React.FC<BasemapRowProps> = ({
           )}
         </ListItemText>
         <ListItemMeta className="basemapListItemActions">
-          {isWorkedOn && (
-            <Tooltip content={intl.formatMessage({ id: 'basemaps.list.actions.in-progress' })}>
-              <CircularProgress className="basemapExportProgress" size="small" />
-            </Tooltip>
-          )}
           <IconButton
             className={isShown ? 'mc-icon-Show' : 'mc-icon-Hide'}
             disabled={isBusy}
@@ -236,18 +228,10 @@ export const BasemapsListPanel: React.FC<BasemapsPanelProps<'BasemapsList'>> = o
               className="basemapImportFileInput"
               onChange={handleImportFileSelected}
             />
-            <Tooltip
-              content={intl.formatMessage({
-                id: basemapsStore.isImporting
-                  ? 'basemaps.list.import.in-progress'
-                  : 'basemaps.list.import.tooltip',
-              })}
-            >
+            <Tooltip content={intl.formatMessage({ id: 'basemaps.list.import.tooltip' })}>
               <Button
                 type="button"
-                className={`actionButton basemapImportButton${
-                  basemapsStore.isImporting ? ' basemapImportButtonBusy' : ''
-                }`}
+                className="actionButton"
                 outlined
                 disabled={basemapsStore.isBusy}
                 onClick={(): void => {
@@ -256,12 +240,7 @@ export const BasemapsListPanel: React.FC<BasemapsPanelProps<'BasemapsList'>> = o
                   }
                 }}
               >
-                <span className="basemapImportButtonLabel">
-                  {intl.formatMessage({ id: 'basemaps.list.import' })}
-                </span>
-                {basemapsStore.isImporting && (
-                  <CircularProgress className="basemapImportProgress" size="small" />
-                )}
+                {intl.formatMessage({ id: 'basemaps.list.import' })}
               </Button>
             </Tooltip>
             <Tooltip content={intl.formatMessage({ id: 'basemaps.list.new.tooltip' })}>
@@ -286,7 +265,6 @@ export const BasemapsListPanel: React.FC<BasemapsPanelProps<'BasemapsList'>> = o
               actions={basemapActions}
               scrollTick={scrollTick}
               isBusy={basemapsStore.isBusy}
-              isWorkedOn={basemapsStore.busyBasemapId === basemap.id}
               onToggleShow={(id): void => basemapsStore.toggleBasemap(id)}
               onAction={(action, id): void => {
                 if (basemapsStore.isBusy) return;
