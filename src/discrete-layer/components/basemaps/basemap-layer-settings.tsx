@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useIntl } from 'react-intl';
 import { Box } from '@map-colonies/react-components';
 import { Checkbox, Slider, Typography } from '@map-colonies/react-core';
 import { InfoTooltip } from '../info-tooltip/info-tooltip';
 import { BasemapLayerProps } from '../../models/BasemapLayerModelBase.props';
+import { useStore } from '../../models/RootStore';
 import { MAX_OPACITY_PERCENT, MIN_OPACITY_PERCENT } from '../helpers/basemapLayerUtils';
 import { IError } from '../helpers/errorUtils';
 
@@ -23,15 +24,29 @@ export interface BasemapLayerSettingsProps {
   values: BasemapLayerSettingsValues;
   onChange: (values: BasemapLayerSettingsValues) => void;
   onErrors: (errors: IError[]) => void;
+  /** A layer drawn on the map: while it is set, the settings being chosen are shown on it until the settings close */
+  previewLayerId?: string;
 }
 
 export const BasemapLayerSettings: React.FC<BasemapLayerSettingsProps> = ({
   values,
   onChange,
   onErrors,
+  previewLayerId,
 }) => {
   const intl = useIntl();
+  const { basemapsStore } = useStore();
   const opacityPercent = Math.round((values.opacity ?? 1) * 100);
+
+  // The map goes back to the layer's own settings when these close: applied if saved, unchanged if not
+  useEffect(() => {
+    if (previewLayerId === undefined) {
+      return;
+    }
+    return (): void => {
+      basemapsStore.setLayerPreview(undefined);
+    };
+  }, [previewLayerId, basemapsStore]);
 
   return (
     <Box className="basemapLayerSettings">
@@ -48,7 +63,11 @@ export const BasemapLayerSettings: React.FC<BasemapLayerSettingsProps> = ({
           step={1}
           value={opacityPercent}
           onInput={(event): void => {
-            onChange({ ...values, opacity: event.detail.value / 100 });
+            const opacity = event.detail.value / 100;
+            if (previewLayerId !== undefined) {
+              basemapsStore.setLayerPreview({ layerId: previewLayerId, changes: { opacity } });
+            }
+            onChange({ ...values, opacity });
           }}
         />
       </Box>
