@@ -1,7 +1,7 @@
 // @ts-nocheck
 import React, { useEffect, useCallback, useRef, useState, useMemo } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
-import { cloneDeep, isEmpty } from 'lodash';
+import { cloneDeep, escape, isEmpty } from 'lodash';
 import { observer } from 'mobx-react';
 import moment from 'moment';
 import { DialogContent } from '@material-ui/core';
@@ -227,7 +227,7 @@ export const JobsDialog: React.FC<JobsDialogProps> = observer((props: JobsDialog
       const message = getResponseErrorMesssage(mutationQuery.error.response);
       newError = {
         code: 'error.server-error',
-        errText: `${Number(status) > 0 ? status + ' ' : ''}${message}`,
+        errText: `${Number(status) > 0 ? status + ' ' : ''}${escape(message)}`,
         level: 'error',
       };
     }
@@ -239,7 +239,10 @@ export const JobsDialog: React.FC<JobsDialogProps> = observer((props: JobsDialog
     if (focusOnJob && focusError?.code) {
       newError = {
         code: focusError.code,
-        errText: `${focusOnJob.resourceId} <bdi>(${dateFormatter(focusOnJob.updated, true)})</bdi>`,
+        errText: `${escape(focusOnJob.resourceId)} <bdi>(${dateFormatter(
+          focusOnJob.updated,
+          true
+        )})</bdi>`,
         level: focusError.level,
       };
     }

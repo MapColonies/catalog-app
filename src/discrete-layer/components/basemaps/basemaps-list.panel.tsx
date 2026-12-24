@@ -33,7 +33,8 @@ import { ThumbnailImage } from '../../../common/components/thumbnail-image/thumb
 import { useStore } from '../../models';
 import { BasemapModelType } from '../../models/BasemapModel';
 import { ErrorPresentor } from '../error/error-presentor';
-import { IError, formatErrors } from '../helpers/errorUtils';
+import { IError } from '../helpers/errorUtils';
+import { formatBasemapActionFailure } from './basemap-action-failure';
 import { BasemapDeleteDialog } from './basemap-delete.dialog';
 
 import './basemaps-list.panel.css';
@@ -190,14 +191,8 @@ export const BasemapsListPanel: React.FC<BasemapsPanelProps<'BasemapsList'>> = o
     const basemaps = basemapsStore.basemaps ?? [];
     const basemapToDelete = basemaps.find((basemap) => basemap.id === deleteBasemapId);
 
-    const reportFailure = (code: string, error: Error): void => {
-      setActionErrors(
-        formatErrors(intl, [error]).map((formatted, index) => ({
-          ...formatted,
-          code: index === 0 ? code : undefined,
-          level: 'error',
-        }))
-      );
+    const reportFailure = (code: string, error: Error, basemapName?: string): void => {
+      setActionErrors(formatBasemapActionFailure(intl, code, error, basemapName));
     };
 
     const handleImportFileSelected = (evt: React.ChangeEvent<HTMLInputElement>): void => {
@@ -279,13 +274,17 @@ export const BasemapsListPanel: React.FC<BasemapsPanelProps<'BasemapsList'>> = o
                   case GeneralAction.export:
                     setActionErrors(undefined);
                     void basemapsStore.exportBasemap(id).catch((error: Error) => {
-                      reportFailure('basemaps.list.actions.export.failed', error);
+                      reportFailure('basemaps.list.actions.export.failed', error, basemap.name);
                     });
                     break;
                   case BasemapAction.makeDefault:
                     setActionErrors(undefined);
                     void basemapsStore.makeDefaultBasemap(id).catch((error: Error) => {
-                      reportFailure('basemaps.list.actions.make-default.failed', error);
+                      reportFailure(
+                        'basemaps.list.actions.make-default.failed',
+                        error,
+                        basemap.name
+                      );
                     });
                     break;
                   default:

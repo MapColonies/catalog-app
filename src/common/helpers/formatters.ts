@@ -1,4 +1,4 @@
-import { isEmpty } from 'lodash';
+import { escape, isEmpty } from 'lodash';
 import moment from 'moment';
 import { BASE_PATH } from '../../discrete-layer/components/layer-details/raster/state-machine/types';
 import CONFIG from '../config';
@@ -56,7 +56,7 @@ export const dateSerializer: FormatterFunc = (date): string => {
 };
 
 export const emphasizeByHTML: FormatterFunc = (value): string => {
-  return `<strong>${value as string}</strong>`;
+  return `<strong>${escape(value as string)}</strong>`;
 };
 
 const DEFAULT_DECIMALS = 2;
