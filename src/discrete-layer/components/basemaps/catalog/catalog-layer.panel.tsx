@@ -79,6 +79,7 @@ export const CatalogLayerPanel: React.FC<CatalogLayerPanelProps> = observer(
               void formik.setValues(values);
             }}
             onErrors={setSettingsErrors}
+            previewLayerId={layer.id as string}
           />
         </Box>
         <PanelActions

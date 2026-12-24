@@ -87,6 +87,13 @@ export type PendingOperation = {
   reasonCode: typeof BUSY_REASON[keyof typeof BUSY_REASON];
 };
 
+// Changes to a drawn layer, shown on the map before they are applied. Only settings the map applies to the drawn
+// layer in place belong here: a changed source rebuilds the layer.
+export type LayerPreview = {
+  layerId: string;
+  changes: Partial<Pick<BasemapLayerProps, 'opacity' | 'shouldBeUsedInModelDraping'>>;
+};
+
 export const basemapsManagementStore = ModelBase
   .props({
     basemaps: types.maybe(types.frozen<BasemapModelType[]>([])),
@@ -96,6 +103,8 @@ export const basemapsManagementStore = ModelBase
     importedBasemap: types.maybe(types.frozen<BasemapModelType>()),
     // Set while an operation is running; no other one can start until it settles
     pendingOperation: types.maybe(types.frozen<PendingOperation>()),
+    // Set while a layer's settings are being changed, it overrides them on the map
+    layerPreview: types.maybe(types.frozen<LayerPreview>()),
   })
   .views((self) => {
     return {
@@ -301,6 +310,10 @@ export const basemapsManagementStore = ModelBase
       );
     };
 
+    const setLayerPreview = (preview: LayerPreview | undefined): void => {
+      self.layerPreview = preview;
+    };
+
     const removeDraftLayer = (layerId: string): void => {
       setDraftLayers((self.draft?.layers ?? []).filter((layer) => layer.id !== layerId));
     };
@@ -348,6 +361,7 @@ export const basemapsManagementStore = ModelBase
       addDraftLayers,
       updateDraftLayer,
       setDraftLayerOpacity,
+      setLayerPreview,
       removeDraftLayer,
       setDraftLayersOrder,
       saveBasemap,

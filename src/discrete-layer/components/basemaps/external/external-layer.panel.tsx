@@ -262,6 +262,7 @@ export const ExternalLayerPanel: React.FC<ExternalLayerPanelProps> = ({
           values={settings}
           onChange={setSettings}
           onErrors={setSettingsErrors}
+          previewLayerId={layer?.id as string | undefined}
         />
       </Box>
       <PanelActions

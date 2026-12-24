@@ -1,5 +1,5 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
-import { Button, Icon, Tooltip, Typography } from '@map-colonies/react-core';
+import { Button, Tooltip, Typography } from '@map-colonies/react-core';
 
 import './breadcrumb.css';
 
