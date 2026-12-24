@@ -76,16 +76,26 @@ const BASEMAPS_QUERY_SELECTOR = `
     }
   }
 `;
+/** Translation keys of the message covering the app while an operation is running */
+export const BUSY_REASON = {
+  UPDATE: 'basemaps.action.cover',
+  EXPORT: 'basemaps.action.cover.export',
+  IMPORT: 'basemaps.action.cover.import',
+} as const;
+
+export type PendingOperation = {
+  reasonCode: typeof BUSY_REASON[keyof typeof BUSY_REASON];
+};
+
 export const basemapsManagementStore = ModelBase
   .props({
     basemaps: types.maybe(types.frozen<BasemapModelType[]>([])),
     shownBasemapId: types.maybe(types.string),
-    busyBasemapId: types.maybe(types.string),
     // Set while the composer is open
     draft: types.maybe(types.frozen<BasemapDraft>()),
     importedBasemap: types.maybe(types.frozen<BasemapModelType>()),
-    isImporting: types.optional(types.boolean, false),
-    isSaving: types.optional(types.boolean, false),
+    // Set while an operation is running; no other one can start until it settles
+    pendingOperation: types.maybe(types.frozen<PendingOperation>()),
   })
   .views((self) => {
     return {
@@ -99,7 +109,7 @@ export const basemapsManagementStore = ModelBase
         return self.basemaps?.find((basemap) => basemap.id === self.shownBasemapId);
       },
       get isBusy(): boolean {
-        return self.isImporting || self.isSaving || self.busyBasemapId !== undefined;
+        return self.pendingOperation !== undefined;
       },
     };
   })
@@ -127,13 +137,13 @@ export const basemapsManagementStore = ModelBase
       if (self.isBusy) {
         return;
       }
-      self.busyBasemapId = id;
+      self.pendingOperation = { reasonCode: BUSY_REASON.EXPORT };
       try {
         const basemapName = self.basemaps?.find((basemap) => basemap.id === id)?.name;
         const exported: BasemapExportDownload = yield fetchBasemapExport(id, basemapName);
         downloadBlobToClient(exported.blob, exported.fileName);
       } finally {
-        self.busyBasemapId = undefined;
+        self.pendingOperation = undefined;
       }
     });
 
@@ -143,12 +153,12 @@ export const basemapsManagementStore = ModelBase
           return;
         }
         self.importedBasemap = undefined;
-        self.isImporting = true;
+        self.pendingOperation = { reasonCode: BUSY_REASON.IMPORT };
         try {
           const imported: BasemapModelType = yield fetchBasemapImportValidation(file);
           self.importedBasemap = { ...imported, layers: [...(imported.layers ?? [])] };
         } finally {
-          self.isImporting = false;
+          self.pendingOperation = undefined;
         }
       }
     );
@@ -182,14 +192,14 @@ export const basemapsManagementStore = ModelBase
       if (basemap === undefined || basemap.isCurrent === true || self.isBusy) {
         return;
       }
-      self.busyBasemapId = id;
+      self.pendingOperation = { reasonCode: BUSY_REASON.UPDATE };
       try {
         yield self.root
           .mutateUpdateBasemap({ id, data: { ...toBasemapInput(basemap), isCurrent: true } }, 'id')
           .currentPromise();
         yield getBasemaps();
       } finally {
-        self.busyBasemapId = undefined;
+        self.pendingOperation = undefined;
       }
     });
 
@@ -197,7 +207,7 @@ export const basemapsManagementStore = ModelBase
       if (self.isBusy || !self.basemaps?.some((basemap) => basemap.id === id)) {
         return;
       }
-      self.busyBasemapId = id;
+      self.pendingOperation = { reasonCode: BUSY_REASON.UPDATE };
       try {
         yield self.root.mutateDeleteBasemap({ id }).currentPromise();
         self.root.removeBasemapEntity(id);
@@ -206,7 +216,7 @@ export const basemapsManagementStore = ModelBase
           self.shownBasemapId = undefined;
         }
       } finally {
-        self.busyBasemapId = undefined;
+        self.pendingOperation = undefined;
       }
     });
 
@@ -318,7 +328,7 @@ export const basemapsManagementStore = ModelBase
         throw new Error('Cannot save a basemap while another operation is in progress');
       }
       const data = toBasemapInput(draft);
-      self.isSaving = true;
+      self.pendingOperation = { reasonCode: BUSY_REASON.UPDATE };
       try {
         const mutation =
           draft.id === undefined
@@ -327,7 +337,7 @@ export const basemapsManagementStore = ModelBase
         yield mutation.currentPromise();
         yield getBasemaps();
       } finally {
-        self.isSaving = false;
+        self.pendingOperation = undefined;
       }
     });
 
