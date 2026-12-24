@@ -2,7 +2,7 @@ import { Feature, GeoJsonProperties, Geometry } from 'geojson';
 import moment from 'moment';
 import path from 'path';
 import { assign, SnapshotFrom } from 'xstate';
-import { get } from 'lodash';
+import { escape, get } from 'lodash';
 import { FileData } from '@map-colonies/react-components';
 import CONFIG from '../../../../../common/config';
 import { getFirstPoint } from '../../../../../common/utils/geo.tools';
@@ -133,7 +133,7 @@ export const buildError = (
     source,
     level,
     code,
-    errText,
+    errText: escape(errText),
     addPolicy,
     response,
   };
