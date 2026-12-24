@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [6.10.1](https://github.com/MapColonies/catalog-app/compare/v6.10.0...v6.10.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* add app curtain ([#1096](https://github.com/MapColonies/catalog-app/issues/1096)) ([3a4d5a1](https://github.com/MapColonies/catalog-app/commit/3a4d5a1c6d4a8569dce7123bf7f59e0fc03fab84))
+* basemaps managing  state simplification ([#1098](https://github.com/MapColonies/catalog-app/issues/1098)) ([207e61c](https://github.com/MapColonies/catalog-app/commit/207e61ceebc0ed3cea5ddbbc7f016b923293a574))
+* basemaps while tabs switching ([#1097](https://github.com/MapColonies/catalog-app/issues/1097)) ([21d1ede](https://github.com/MapColonies/catalog-app/commit/21d1ededb93527e3954d8d6b53d2de4a2e597ca7))
+* edit basemap layer preview on map ([#1101](https://github.com/MapColonies/catalog-app/issues/1101)) ([17da12b](https://github.com/MapColonies/catalog-app/commit/17da12bb865be82e5ecae0b0ba21ac38d9648de7))
+* external error presentation and simplify error handling ([#1094](https://github.com/MapColonies/catalog-app/issues/1094)) ([2280f05](https://github.com/MapColonies/catalog-app/commit/2280f05b55a1edccfd8f7d09596ab7f0efa2d039))
+* isbusy basemap store flag only ([#1100](https://github.com/MapColonies/catalog-app/issues/1100)) ([60d00fc](https://github.com/MapColonies/catalog-app/commit/60d00fcb5ecf07cb997c733b9699638442c4698b))
+* use static assets new icons ( MAPCO-13255 ) ([#1099](https://github.com/MapColonies/catalog-app/issues/1099)) ([08e6203](https://github.com/MapColonies/catalog-app/commit/08e62035984cb2b31b3dd23569c6ba125789d2ee))
+
 ## [6.10.0](https://github.com/MapColonies/catalog-app/compare/v6.9.0...v6.10.0) (2026-12-21)
 
 
