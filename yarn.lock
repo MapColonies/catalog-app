@@ -2623,10 +2623,8 @@
   dependencies:
     type-fest "^5.0.0"
 
-"@map-colonies/static-assets@^0.5.1":
+"@map-colonies/static-assets@file:../static-assets":
   version "0.5.1"
-  resolved "https://registry.yarnpkg.com/@map-colonies/static-assets/-/static-assets-0.5.1.tgz#a602ddc98cbaf95f63179c9c37f2e11018255877"
-  integrity sha512-T9b4KHuDC112qYGKU2+36Lo1Zm4yta5Odb+w1rPeV2CmxhXa+dxAqeUInNtwwfquKGDh5oB+AonppcoOaOxIVg==
   dependencies:
     "@commitlint/cli" "^9.1.1"
     "@commitlint/config-conventional" "^9.1.1"

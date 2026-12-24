@@ -32,7 +32,7 @@ export const useTabViewsConfig = (locale: string): ITabViewConfig[] => {
       {
         idx: TabViews.BASEMAPS_MANAGEMENT,
         title: 'tab-views.basemaps',
-        iconClassName: 'mc-icon-Bests',
+        iconClassName: 'mc-icon-Basemaps-Settings',
         dependentValue: isBasemapsManagementAllowed,
       },
     ],
