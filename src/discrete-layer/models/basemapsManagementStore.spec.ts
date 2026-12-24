@@ -59,13 +59,11 @@ describe('basemapsManagementStore.exportBasemap', () => {
 
     const inFlight = store.exportBasemap('b1');
     expect(store.isBusy).toBe(true);
-    expect(store.busyBasemapId).toBe('b1');
 
     settle({ blob: ZIP, fileName: 'World Imagery.zip' });
     await inFlight;
 
     expect(store.isBusy).toBe(false);
-    expect(store.busyBasemapId).toBeUndefined();
   });
 
   it('turns down a second action, on any basemap, while one is still running', async () => {
@@ -219,7 +217,6 @@ describe('basemapsManagementStore.deleteBasemap', () => {
     expect(store.shownBasemapId).toBe('b1');
     expect(root.removeBasemapEntity).not.toHaveBeenCalled();
     expect(store.isBusy).toBe(false);
-    expect(store.busyBasemapId).toBeUndefined();
     await store.deleteBasemap('b1');
     expect(store.basemaps).toEqual([]);
   });
@@ -233,7 +230,6 @@ describe('basemapsManagementStore.deleteBasemap', () => {
     );
     const inFlight = store.deleteBasemap('b1');
     expect(store.isBusy).toBe(true);
-    expect(store.busyBasemapId).toBe('b1');
     expect(store.basemaps).toBe(previousList);
     expect(root.removeBasemapEntity).not.toHaveBeenCalled();
 
@@ -343,12 +339,12 @@ describe('basemapsManagementStore.validateBasemapImport', () => {
 
     const inFlight = store.validateBasemapImport(zipFile());
     await Promise.resolve();
-    expect(store.isImporting).toBe(true);
+    expect(store.isBusy).toBe(true);
 
     settle(importedBasemap());
     await inFlight;
 
-    expect(store.isImporting).toBe(false);
+    expect(store.isBusy).toBe(false);
   });
 
   it('rethrows a validation failure, clears the loading state and leaves nothing to compose', async () => {
@@ -360,7 +356,7 @@ describe('basemapsManagementStore.validateBasemapImport', () => {
     await expect(store.validateBasemapImport(zipFile())).rejects.toThrow(
       'the uploaded file is not a valid ZIP archive'
     );
-    expect(store.isImporting).toBe(false);
+    expect(store.isBusy).toBe(false);
     expect(store.importedBasemap).toBeUndefined();
   });
 
@@ -611,7 +607,6 @@ describe('basemapsManagementStore.makeDefaultBasemap', () => {
 
     const inFlight = store.makeDefaultBasemap('b1');
     expect(store.isBusy).toBe(true);
-    expect(store.busyBasemapId).toBe('b1');
 
     await store.makeDefaultBasemap('b1');
     expect(root.mutateUpdateBasemap).toHaveBeenCalledTimes(1);
@@ -620,7 +615,6 @@ describe('basemapsManagementStore.makeDefaultBasemap', () => {
     await inFlight;
 
     expect(store.isBusy).toBe(false);
-    expect(store.busyBasemapId).toBeUndefined();
   });
 
   it('clears the busy state and surfaces the error when the update fails', async () => {

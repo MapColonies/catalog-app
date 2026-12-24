@@ -55,13 +55,16 @@ import WebSocketNotifications from './discrete-layer/views/components/notificati
 import { PasswordAutofillDisabler } from './discrete-layer/views/components/password-autofill-disabler.component';
 import { AppCurtain } from './common/components/app-curtain/app-curtain.component';
 import { useStore } from './discrete-layer/models/RootStore';
+import { BUSY_REASON } from './discrete-layer/models/basemapsManagementStore';
 
 const AppLoadingCurtain: React.FC = observer(() => {
   const intl = useIntl();
   const store = useStore();
   const appCurtain = {
     cover: store.basemapsStore.isBusy,
-    message: intl.formatMessage({ id: 'basemaps.action.cover' }),
+    message: intl.formatMessage({
+      id: store.basemapsStore.pendingOperation?.reasonCode ?? BUSY_REASON.UPDATE,
+    }),
   };
   return <AppCurtain {...appCurtain} />;
 });
