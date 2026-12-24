@@ -9,6 +9,8 @@
   right: 0;
   width: 14px;
   height: 14px;
+  font-size: 14px;
+  color: var(--mdc-theme-gc-error-high);
   pointer-events: none;
   background: transparent;
 }

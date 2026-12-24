@@ -1,6 +1,5 @@
 import { Box } from '@map-colonies/react-components';
 import { IconButton, Tooltip, useTheme } from '@map-colonies/react-core';
-import { ActiveLayersIcon } from '../../../icons/4font/ActiveLayers';
 
 import './toggle-base-map.css';
 
@@ -20,16 +19,8 @@ export const ToggleBaseMap: React.FC<ToggleBaseMapProps> = (props) => {
         <Tooltip content={props.isBaseMapVisible ? props.enableLabel : props.disableLabel}>
           <IconButton
             type="button"
-            className="showOnMapContainer"
-            icon={
-              <ActiveLayersIcon
-                isFiltered={props.isBaseMapVisible}
-                color={{
-                  active: theme.primary,
-                  inactive: theme.textIconOnBackground,
-                }}
-              />
-            }
+            className="showOnMapContainer mc-icon-Active-Layers"
+            style={{ color: props.isBaseMapVisible ? theme.primary : theme.textIconOnBackground }}
             onClick={(): void => {
               props.onToggle();
             }}

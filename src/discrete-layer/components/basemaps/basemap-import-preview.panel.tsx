@@ -100,11 +100,11 @@ export const BasemapImportPreview: React.FC<BasemapsPanelProps<'BasemapImportPre
                 </Box>
               )}
               <PreviewRole
-                labelId="basemap.composer.comprehensive-change.current"
+                labelId="basemap.composer.advanced-settings.current"
                 isOn={importedBasemap.isCurrent === true}
               />
               <PreviewRole
-                labelId="basemap.composer.comprehensive-change.preview"
+                labelId="basemap.composer.advanced-settings.preview"
                 isOn={importedBasemap.isForPreview === true}
               />
             </Box>

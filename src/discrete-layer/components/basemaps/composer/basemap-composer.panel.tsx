@@ -310,15 +310,15 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
             className="basemapComposerCollapsible"
             handle={
               <SimpleListItem
-                text={intl.formatMessage({ id: 'basemap.composer.comprehensive-change.title' })}
+                text={intl.formatMessage({ id: 'basemap.composer.advanced-settings.title' })}
                 metaIcon="chevron_right"
               />
             }
           >
-            <Box className="basemapComposerComprehensiveChangeOpenBody">
+            <Box className="advancedSettingsBody">
               <Checkbox
                 label={intl.formatMessage({
-                  id: 'basemap.composer.comprehensive-change.current',
+                  id: 'basemap.composer.advanced-settings.current',
                 })}
                 name="isCurrent"
                 checked={draft.isCurrent}
@@ -328,7 +328,7 @@ export const BasemapComposer: React.FC<BasemapsPanelProps<'BasemapComposer'>> = 
               />
               <Checkbox
                 label={intl.formatMessage({
-                  id: 'basemap.composer.comprehensive-change.preview',
+                  id: 'basemap.composer.advanced-settings.preview',
                 })}
                 name="isForPreview"
                 checked={draft.isForPreview}

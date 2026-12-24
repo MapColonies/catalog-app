@@ -11,7 +11,6 @@ import bboxPolygon from '@turf/bbox-polygon';
 import { lineString } from '@turf/helpers';
 import {
   Avatar,
-  Icon,
   IconButton,
   MenuSurface,
   MenuSurfaceAnchor,
@@ -50,7 +49,6 @@ import { localStore } from '../../common/helpers/storage';
 import { MenuDimensions } from '../../common/hooks/mapMenus/useGetMenuDimensions';
 import { LinkType } from '../../common/models/link-type.enum';
 import { Mode } from '../../common/models/mode.enum';
-import { ActiveLayersIcon } from '../../icons/4font/ActiveLayers';
 import { BasemapsRouter } from '../components/basemaps/basemaps-router';
 import { CatalogTreeComponent } from '../components/catalog-tree/catalog-tree';
 import ExportDrawingHandler from '../components/export-layer/export-drawing-handler.component';
@@ -819,8 +817,9 @@ const DiscreteLayerView: React.FC = observer(() => {
                   id: catalogFilter ? 'action.show-all.tooltip' : 'action.filter-nonactive.tooltip',
                 })}
               >
-                <Icon
-                  className="operationIcon"
+                <IconButton
+                  className="operationIcon mc-icon-Active-Layers"
+                  style={{ color: catalogFilter ? theme.primary : theme.textIconOnBackground }}
                   disabled={!isActiveLayersFilterEnabled}
                   label="ACTIVE"
                   onClick={(): void => {
@@ -828,15 +827,6 @@ const DiscreteLayerView: React.FC = observer(() => {
                       setCatalogFilter((prev) => !prev);
                     }
                   }}
-                  icon={
-                    <ActiveLayersIcon
-                      isFiltered={catalogFilter}
-                      color={{
-                        active: theme.primary,
-                        inactive: theme.textIconOnBackground,
-                      }}
-                    />
-                  }
                 />
               </Tooltip>
             )}
