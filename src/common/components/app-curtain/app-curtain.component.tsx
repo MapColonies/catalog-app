@@ -9,7 +9,7 @@ interface CurtainLoaderProps {
 
 const CurtainLoader: React.FC<CurtainLoaderProps> = ({ message }) => {
   return (
-    <Box className="curtainLoader" role="status" aria-live="polite">
+    <Box className="curtainLoader">
       {message && (
         <Typography tag="span" className="curtainLoaderMessage">
           {message}

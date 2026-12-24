@@ -58,14 +58,6 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({ items, onCrumbClick }) =
 
   return (
     <nav className="breadcrumb" ref={containerRef}>
-      <Icon
-        aria-hidden="true"
-        icon={
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" focusable="false">
-            <circle cx="12" cy="12" r="8" />
-          </svg>
-        }
-      />
       {items.map(({ key, label }, index) => {
         const labelElement = (
           <Typography
@@ -96,7 +88,7 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({ items, onCrumbClick }) =
                   {labelElement}
                 </Button>
               ) : (
-                <Typography tag="span" className="breadcrumbCurrent" aria-current="page">
+                <Typography tag="span" className="breadcrumbCurrent">
                   {labelElement}
                 </Typography>
               )}

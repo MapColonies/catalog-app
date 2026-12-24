@@ -2,7 +2,6 @@ import React, { useContext } from 'react';
 import { useIntl } from 'react-intl';
 import { IconButton, Tooltip, Typography } from '@map-colonies/react-core';
 import { Box } from '@map-colonies/react-components';
-import { NoEntryIcon } from '../../../icons/4font/NoEntry';
 import EnumsMapContext, { DEFAULT_ENUM_DESCRIPTOR } from '../../contexts/enumsMap.context';
 
 import './type-icon.css';
@@ -46,9 +45,11 @@ export const TypeIcon: React.FC<ITypeIconProps> = ({
             onClick={onClick}
           />
           {disabled === true && (
-            <Typography tag="span" className="typeIconDisabledIndicator" aria-hidden="true">
-              <NoEntryIcon />
-            </Typography>
+            <Typography
+              tag="span"
+              className="typeIconDisabledIndicator mc-icon-No-Entry"
+              aria-hidden="true"
+            />
           )}
         </Typography>
       </Tooltip>

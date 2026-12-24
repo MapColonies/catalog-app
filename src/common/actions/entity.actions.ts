@@ -346,7 +346,7 @@ const ACTIONS_CONFIG: IEntityActions[] = [
           {
             action: BasemapAction.makeDefault,
             frequent: false,
-            symbol: {},
+            symbol: { class: 'mc-icon-Default' },
             title: { translationId: 'basemaps.list.actions.make-default' },
             views: [],
           },
