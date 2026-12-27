@@ -78,12 +78,8 @@
   opacity: 0.8;
 }
 
-.basemapBadge::before {
-  content: '';
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--mdc-theme-gc-priority-normal);
+.basemapBroken {
+  color: var(--mdc-theme-gc-error-high);
 }
 
 .basemapListItemActions {
@@ -100,4 +96,18 @@
 
 .basemapImportFileInput {
   display: none;
+}
+
+.basemapThumbnailIndications {
+  flex-shrink: 0;
+}
+
+/* The list item clips its content: keep the badges inside the 48px row */
+.basemapThumbnailIndications .mc-indication-badge-default,
+.basemapThumbnailIndications .mc-indication-badge-preview {
+  top: -4px;
+}
+
+.basemapThumbnailIndications .mc-indication-badge-broken {
+  bottom: -4px;
 }

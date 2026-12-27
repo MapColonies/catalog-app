@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { observer } from 'mobx-react';
 import { useIntl } from 'react-intl';
-import { Box } from '@map-colonies/react-components';
+import { Box, BaseMapStatusThumb } from '@map-colonies/react-components';
 import type { BasemapsPanelProps } from './basemaps-router';
 import {
   Button,
@@ -34,8 +34,10 @@ import { useStore } from '../../models';
 import { BasemapModelType } from '../../models/BasemapModel';
 import { ErrorPresentor } from '../error/error-presentor';
 import { IError } from '../helpers/errorUtils';
+import { isUnresolvedLayer } from '../helpers/basemapLayerUtils';
 import { formatBasemapActionFailure } from './basemap-action-failure';
 import { BasemapDeleteDialog } from './basemap-delete.dialog';
+import { BASEMAP_STATUS_SYMBOLOGY } from './basemap-status-symbology';
 
 import './basemaps-list.panel.css';
 
@@ -67,6 +69,8 @@ const BasemapRow: React.FC<BasemapRowProps> = ({
     setIsMenuOpen(false);
   }, [scrollTick]);
 
+  const isBroken = (basemap.layers ?? []).some((layer) => isUnresolvedLayer(layer));
+
   const frequentActions = actions.flatMap((actionGroup) =>
     actionGroup.group.filter((action) => action.frequent)
   );
@@ -82,23 +86,41 @@ const BasemapRow: React.FC<BasemapRowProps> = ({
       <ListItem className="basemapListItem">
         <ListItemGraphic
           icon={
-            <ThumbnailImage
-              className="basemapThumbnail"
-              src={basemap.thumbnail.url}
-              alt={basemap.name}
-            />
+            <BaseMapStatusThumb
+              className="basemapThumbnailIndications"
+              symbology={BASEMAP_STATUS_SYMBOLOGY}
+              isDefault={basemap.isCurrent}
+              isPreview={basemap.isForPreview}
+              isBroken={isBroken}
+              titles={{
+                default: intl.formatMessage({ id: 'basemaps.list.current-map' }),
+                preview: intl.formatMessage({ id: 'basemaps.list.preview-map' }),
+                broken: intl.formatMessage({ id: 'basemaps.list.broken-map' }),
+              }}
+            >
+              <ThumbnailImage
+                className="basemapThumbnail"
+                src={basemap.thumbnail.url}
+                alt={basemap.name}
+              />
+            </BaseMapStatusThumb>
           }
         />
         <ListItemText className="basemapListItemText">
           <ListItemPrimaryText>{basemap.name}</ListItemPrimaryText>
           {basemap.isCurrent && (
-            <ListItemSecondaryText className="basemapBadge basemapBadgeCurrent">
+            <ListItemSecondaryText className="basemapBadge">
               {intl.formatMessage({ id: 'basemaps.list.current-map' })}
             </ListItemSecondaryText>
           )}
           {basemap.isForPreview && (
-            <ListItemSecondaryText className="basemapBadge basemapBadgePreview">
+            <ListItemSecondaryText className="basemapBadge">
               {intl.formatMessage({ id: 'basemaps.list.preview-map' })}
+            </ListItemSecondaryText>
+          )}
+          {isBroken && (
+            <ListItemSecondaryText className="basemapBadge basemapBroken">
+              {intl.formatMessage({ id: 'basemaps.list.broken-map' })}
             </ListItemSecondaryText>
           )}
         </ListItemText>

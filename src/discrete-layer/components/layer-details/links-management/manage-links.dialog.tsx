@@ -46,6 +46,7 @@ import { FileLinkSlot } from './file-link-slot';
 import { LinkSection } from './link-section';
 import { ThumbnailsSection } from './thumbnails-section';
 import { exportLayerResourcesZip } from './zip-export';
+import { BASEMAP_STATUS_SYMBOLOGY } from '../../basemaps/basemap-status-symbology';
 import { toIBaseMaps } from '../../helpers/basemapLayerUtils';
 import { parseLayerResourcesZip, ZipImportError, ZipImportErrorCode } from './zip-import';
 
@@ -116,7 +117,12 @@ export const ManageLinksDialog: React.FC<ManageLinksDialogProps> = observer(
         : CesiumSceneMode.SCENE2D;
 
     const previewLocale = useMemo(
-      () => ({ NONE: intl.formatMessage({ id: 'links-management.dialog.no-basemap.text' }) }),
+      () => ({
+        NONE: intl.formatMessage({ id: 'links-management.dialog.no-basemap.text' }),
+        BASE_MAP_DEFAULT: intl.formatMessage({ id: 'basemaps.list.current-map' }),
+        BASE_MAP_PREVIEW: intl.formatMessage({ id: 'basemaps.list.preview-map' }),
+        BASE_MAP_BROKEN: intl.formatMessage({ id: 'basemaps.list.broken-map' }),
+      }),
       [intl]
     );
 
@@ -346,6 +352,7 @@ export const ManageLinksDialog: React.FC<ManageLinksDialogProps> = observer(
                 full
                 layerManagerMetaMapping={DEFAULT_LAYER_MANAGER_META_MAPPING}
                 baseMaps={previewBaseMaps}
+                baseMapStatusSymbology={BASEMAP_STATUS_SYMBOLOGY}
                 locale={previewLocale}
                 sceneMode={sceneMode}
                 fullscreenButton={false}

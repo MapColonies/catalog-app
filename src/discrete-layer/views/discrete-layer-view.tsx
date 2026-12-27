@@ -49,6 +49,7 @@ import { localStore } from '../../common/helpers/storage';
 import { MenuDimensions } from '../../common/hooks/mapMenus/useGetMenuDimensions';
 import { LinkType } from '../../common/models/link-type.enum';
 import { Mode } from '../../common/models/mode.enum';
+import { BASEMAP_STATUS_SYMBOLOGY } from '../components/basemaps/basemap-status-symbology';
 import { BasemapsRouter } from '../components/basemaps/basemaps-router';
 import { CatalogTreeComponent } from '../components/catalog-tree/catalog-tree';
 import ExportDrawingHandler from '../components/export-layer/export-drawing-handler.component';
@@ -352,6 +353,9 @@ const DiscreteLayerView: React.FC = observer(() => {
       BASE_MAP_TITLE: intl.formatMessage({ id: 'map-settings.base-map.title' }),
       TERRAIN_TITLE: intl.formatMessage({ id: 'record-type.record_quantized_mesh.label' }),
       NONE: intl.formatMessage({ id: 'links-management.dialog.no-basemap.text' }),
+      BASE_MAP_DEFAULT: intl.formatMessage({ id: 'basemaps.list.current-map' }),
+      BASE_MAP_PREVIEW: intl.formatMessage({ id: 'basemaps.list.preview-map' }),
+      BASE_MAP_BROKEN: intl.formatMessage({ id: 'basemaps.list.broken-map' }),
       SHOW_FEATURE_ON_MAP: intl.formatMessage({ id: 'geocoder-panel.show-feature-on-map' }),
       IN_MAP_EXTENT: intl.formatMessage({ id: 'geocoder-panel.in-map-extent' }),
       SEARCH_PLACEHOLDER: intl.formatMessage({ id: 'general.search.placeholder' }),
@@ -1391,6 +1395,7 @@ const DiscreteLayerView: React.FC = observer(() => {
               locale={mapSettingsLocale}
               auth={mapAuth}
               baseMaps={mapBaseMaps}
+              baseMapStatusSymbology={BASEMAP_STATUS_SYMBOLOGY}
               layerManagerMetaMapping={layerManagerMetaMapping}
               // @ts-ignore
               imageryContextMenu={<ContextMenuByTab />}

@@ -827,6 +827,7 @@
   "basemaps.list.new.tooltip": "Create a basemap",
   "basemaps.list.current-map": "Current Map",
   "basemaps.list.preview-map": "Preview Map",
+  "basemaps.list.broken-map": "Has unresolved layers",
   "basemaps.list.actions.edit": "Edit Basemap",
   "basemaps.list.actions.export": "Export",
   "basemaps.list.actions.export.failed": "Export of basemap \"{name}\" failed: {value}",

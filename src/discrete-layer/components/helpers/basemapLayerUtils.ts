@@ -116,9 +116,12 @@ export const buildRasterLayerFromBasemapLayer = (
           opacity,
           zIndex: order,
           show: false,
+          isBroken: true,
           skipRelevancyCheck: true,
           shouldBeUsedInModelDraping,
           noAuth: true,
+          // Name only, for Active Layers: there is no record to take links or legends from
+          layerRecord: { productName: getBasemapLayerName(source) },
           options: { url: UNRESOLVED_PLACEHOLDER_URL },
         }
       : undefined;
@@ -154,6 +157,7 @@ export const toIBaseMaps = (basemaps: BasemapModelType[] | undefined): IBaseMaps
     thumbnail: basemap.thumbnail?.url ? withTokenParam(basemap.thumbnail.url) : undefined,
     isCurrent: basemap.isCurrent,
     isForPreview: basemap.isForPreview,
+    isBroken: (basemap.layers ?? []).some((layer) => isUnresolvedLayer(layer)),
     baseRasterLayers: (basemap.layers ?? [])
       .map((layer) => buildRasterLayerFromBasemapLayer(layer))
       .filter((layer): layer is IRasterLayer => layer !== undefined),
