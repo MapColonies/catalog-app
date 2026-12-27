@@ -1,5 +1,5 @@
 import { IntlShape } from 'react-intl';
-import { escape, isEmpty } from 'lodash';
+import { isEmpty } from 'lodash';
 import { ClientError } from 'graphql-request';
 
 export type ErrorLevel = 'error' | 'warning';
@@ -40,11 +40,9 @@ type FormattableError = Error | IError | IGraphqlError | ClientError | string;
 
 const getServerErrorItemMessage = (intl: IntlShape, serverError: IServerError): string => {
   const status = serverError.serverResponse?.status ?? NONE;
-  const message = escape(
-    serverError.serverResponse?.data.message
-      ? serverError.serverResponse.data.message
-      : serverError.serverResponse?.statusText ?? ''
-  );
+  const message = serverError.serverResponse?.data.message
+    ? serverError.serverResponse.data.message
+    : serverError.serverResponse?.statusText ?? '';
   if (status && status >= USER_ERROR_RESPONSE_CODE && status < SERVER_ERROR_RESPONSE_CODE) {
     const translatedError =
       intl.formatMessage({ id: `general.http-${status}.error` }) ?? 'HTTP_ERROR_TRANSLATION';
@@ -52,7 +50,7 @@ const getServerErrorItemMessage = (intl: IntlShape, serverError: IServerError): 
   } else if (message) {
     return message;
   } else {
-    return escape(
+    return (
       serverError.message?.substring(+serverError.message.indexOf('; ') + 1) ?? serverError.message
     );
   }
@@ -135,7 +133,7 @@ export const formatError = (
     return [
       {
         level: 'error',
-        errText: '[CatalogApp]: ' + escape(error.message),
+        errText: '[CatalogApp]: ' + error.message,
       },
     ];
   }

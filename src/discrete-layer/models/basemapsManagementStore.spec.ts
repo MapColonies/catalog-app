@@ -368,9 +368,9 @@ describe('basemapsManagementStore.validateBasemapImport', () => {
     await store.validateBasemapImport(zipFile());
     expect(store.importedBasemap?.name).toBe('First');
 
-    mockedValidateImport.mockRejectedValueOnce(new Error('the archive is missing basemap.json'));
+    mockedValidateImport.mockRejectedValueOnce(new Error('The archive is missing basemap.json'));
     await expect(store.validateBasemapImport(zipFile())).rejects.toThrow(
-      'the archive is missing basemap.json'
+      'The archive is missing basemap.json'
     );
 
     expect(store.importedBasemap).toBeUndefined();

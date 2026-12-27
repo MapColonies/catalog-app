@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useFormik } from 'formik';
-import { escape, isEqual, mapValues } from 'lodash';
+import { isEqual } from 'lodash';
 import { useIntl } from 'react-intl';
 import { v4 as uuidv4 } from 'uuid';
 import * as Yup from 'yup';
@@ -134,10 +134,7 @@ export const ExternalLayerPanel: React.FC<ExternalLayerPanelProps> = ({
   }, [formik.errors, formik.touched, intl]);
 
   const displayedEditorIssues = useMemo(() => {
-    return formatErrors(
-      intl,
-      Object.values(editorIssues).map((issue) => escape(issue))
-    );
+    return formatErrors(intl, Object.values(editorIssues));
   }, [editorIssues, intl]);
 
   const handleTypeChange = (nextType: ImageryProtocolType): void => {
@@ -160,10 +157,7 @@ export const ExternalLayerPanel: React.FC<ExternalLayerPanelProps> = ({
     setEditorIssues(finalValidation.editorIssues);
 
     if (!finalValidation.valid) {
-      formik.setErrors({
-        ...formik.errors,
-        ...mapValues(finalValidation.fieldIssues, (issue) => escape(issue)),
-      });
+      formik.setErrors({ ...formik.errors, ...finalValidation.fieldIssues });
       return;
     }
 

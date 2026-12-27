@@ -1,4 +1,3 @@
-import { escape } from 'lodash';
 import { IntlShape } from 'react-intl';
 import { IError, formatErrors } from '../helpers/errorUtils';
 
@@ -13,7 +12,7 @@ export const formatBasemapActionFailure = (
       ? {
           errText: intl.formatMessage(
             { id: code },
-            { value: formatted.errText, name: escape(basemapName ?? '') }
+            { value: formatted.errText, name: basemapName ?? '' }
           ),
           level: 'error',
         }
