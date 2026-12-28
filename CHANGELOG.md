@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [6.11.1](https://github.com/MapColonies/catalog-app/compare/v6.11.0...v6.11.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* prevent admin mode switch on empty password submission ([#1105](https://github.com/MapColonies/catalog-app/issues/1105)) ([e354b27](https://github.com/MapColonies/catalog-app/commit/e354b27ddc74a008c08a15ccb605183a11ca931a))
+
 ## [6.11.0](https://github.com/MapColonies/catalog-app/compare/v6.10.0...v6.11.0) (2026-12-28)
 
 
