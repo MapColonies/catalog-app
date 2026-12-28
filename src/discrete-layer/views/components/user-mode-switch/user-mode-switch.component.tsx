@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { observer } from 'mobx-react';
 import {
@@ -28,6 +28,7 @@ const UserModeSwitch: React.FC<UserModeSwitchProps> = observer(({ userRole, setU
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [password, setPassword] = useState('');
   const [isPasswordValid, setIsPasswordValid] = useState(true);
+  const passwordInputRef = useRef<HTMLInputElement>(null);
   const store = useStore();
   const { data, loading, setQuery } = useQuery<{ login: UserLoginModelType }>();
 
@@ -40,8 +41,9 @@ const UserModeSwitch: React.FC<UserModeSwitchProps> = observer(({ userRole, setU
     return userRole === UserRole.ADMIN;
   };
 
-  const handleSwitchClick = (): void => {
+  const handleSwitchClick = (e: React.MouseEvent<HTMLInputElement>): void => {
     if (userRole === UserRole.USER) {
+      e.currentTarget.checked = false;
       setIsDialogOpen(!isDialogOpen);
     } else {
       setUserRole(UserRole.USER);
@@ -50,10 +52,14 @@ const UserModeSwitch: React.FC<UserModeSwitchProps> = observer(({ userRole, setU
 
   const closeDialog = useCallback((): void => {
     resetDialogState();
+    setQuery(() => undefined as never);
     setIsDialogOpen(false);
   }, []);
 
   const validatePassword = useCallback((): void => {
+    if (!password) {
+      return;
+    }
     setQuery(
       store.queryLogin({
         data: {
@@ -91,6 +97,7 @@ const UserModeSwitch: React.FC<UserModeSwitchProps> = observer(({ userRole, setU
       <Box className="dialogContentContainer">
         <Box className="passwordInputContainer">
           <TextField
+            inputRef={passwordInputRef}
             invalid={!isPasswordValid}
             className="passwordInput"
             label={intl.formatMessage({
@@ -102,7 +109,7 @@ const UserModeSwitch: React.FC<UserModeSwitchProps> = observer(({ userRole, setU
             }}
             onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>): void => {
               const SUBMIT_KEY = 'Enter';
-              if (password && e.key === SUBMIT_KEY) {
+              if (e.key === SUBMIT_KEY) {
                 validatePassword();
               }
             }}
@@ -126,7 +133,12 @@ const UserModeSwitch: React.FC<UserModeSwitchProps> = observer(({ userRole, setU
         <FormattedMessage id="user-role.switch.admin.text" />
       </Typography>
 
-      <Dialog className="userModeSwitchDialog" open={isDialogOpen} preventOutsideDismiss={true}>
+      <Dialog
+        className="userModeSwitchDialog"
+        open={isDialogOpen}
+        preventOutsideDismiss={true}
+        onOpened={(): void => passwordInputRef.current?.focus()}
+      >
         <DialogTitle>
           <FormattedMessage id="user-role.dialog.title.text" />
 
