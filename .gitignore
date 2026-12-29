@@ -8,6 +8,7 @@ confd/**
 public/env-config.js
 public/[cC]esium
 public/ua-parser
+public/monaco-editor
 public/fonts/*
 !public/assets/scripts/
 !public/assets/pages/
