@@ -13,6 +13,7 @@ import {
   StackScreenProps,
 } from '../../../common/navigation/react-navigation.proxy';
 import { Breadcrumb } from '../../../common/components/breadcrumb/breadcrumb';
+import { MonacoInitializer } from '../../../common/components/monaco';
 import { SourceType } from '../../models/SourceTypeEnum';
 import { RasterUniquenessProps } from '../../models/RasterUniquenessModelBase.props';
 import { BasemapLayerProps } from '../../models/BasemapLayerModelBase.props';
@@ -188,6 +189,7 @@ export const BasemapsRouter: React.FC<BasemapsRouterProps> = ({ setIsUiDisabled 
     <NavigationIndependentTree>
       <Box className="basemapsRouterContainer">
         <BasemapMapLayers />
+        <MonacoInitializer />
         <NavigationContainer
           documentTitle={{ enabled: false }}
           theme={navigationTheme}

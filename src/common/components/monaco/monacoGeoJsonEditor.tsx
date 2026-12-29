@@ -13,6 +13,7 @@ import { parseTree, findNodeAtOffset, getNodeValue } from 'jsonc-parser';
 import 'monaco-editor/esm/vs/language/json/monaco.contribution';
 import { FEATURE_ID_FIELD, HighlightMode, MONACO_ROW_NUMBER_COLUMN } from './monaco.utils';
 import { JsonSchema } from './monaco.types';
+import './monaco.loader';
 import { Feature, GeoJsonProperties, Geometry } from 'geojson';
 
 type MonacoGeoJSONEditorProps = EditorProps & {

@@ -13,6 +13,7 @@ import 'monaco-editor/esm/vs/language/json/monaco.contribution';
 import type { ZodTypeAny } from 'zod';
 import { zodToJsonSchema } from 'zod-to-json-schema';
 import { JsonSchema, JsonValidation } from './monaco.types';
+import './monaco.loader';
 
 type MonacoSchemaEntry = { uri: string; schema: JsonSchema; fileMatch: string[] };
 
