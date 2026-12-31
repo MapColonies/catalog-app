@@ -2475,8 +2475,10 @@
   resolved "https://registry.yarnpkg.com/@leichtgewicht/ip-codec/-/ip-codec-2.0.4.tgz#b2ac626d6cb9c8718ab459166d4bb405b8ffa78b"
   integrity sha512-Hcv+nVC0kZnQ3tD9GVu5xSMR4VVYOteQIr/hwFPVEvPdlXqgGEuRjiheChHgdM+JyqdgNcmzZOX/tnl0JOiI7A==
 
-"@map-colonies/app-shared@file:../app-shared":
-  version "0.2.10"
+"@map-colonies/app-shared@^0.2.11":
+  version "0.2.11"
+  resolved "https://registry.yarnpkg.com/@map-colonies/app-shared/-/app-shared-0.2.11.tgz#23f06218a63000efbe143b9e26e4c5c807baaf37"
+  integrity sha512-SHbGVJpZHG0zLJfXPGuiKE5ew/CJmhDXQPn3jGycyCnayFbAaqzSOskI7svJC0l9zKwaRyprRfb1d7dul+2FKw==
   dependencies:
     "@map-colonies/types" "^1.12.5"
     zod "^3.24.1"
@@ -2535,14 +2537,16 @@
     lodash "^4.17.21"
     ngeohash "^0.6.3"
 
-"@map-colonies/react-components@file:../shared-components/packages/react-components":
-  version "4.26.0"
+"@map-colonies/react-components@^4.26.1":
+  version "4.26.1"
+  resolved "https://registry.yarnpkg.com/@map-colonies/react-components/-/react-components-4.26.1.tgz#3bf0f71c2e5c5886cf047ce76d698bd716d41545"
+  integrity sha512-WndHXZX8TwussmS0ubP30AfXmfEYl6Q2LoCvsQE2w/XWcsolUhnVrgaDUwcAk6Happ0g3J3MjWaycqWW6y0AjA==
   dependencies:
     "@cmcleese/cesium-navigation" "^4.0.7"
     "@date-io/date-fns" "^1.3.13"
     "@frillab/copc-adapter" "^0.5.3"
     "@here/quantized-mesh-decoder" "^1.2.8"
-    "@map-colonies/app-shared" "file:../../.cache/yarn/v6/npm-@map-colonies-react-components-4.26.0-8a0d04b9-4639-43d0-bf9e-a47a8a7866ea-1798712912369/app-shared"
+    "@map-colonies/app-shared" "^0.2.11"
     "@map-colonies/react-core" "^4.2.3"
     "@map-colonies/wmts-client" "^0.2.0"
     "@material-ui/core" "^4.11.0"
