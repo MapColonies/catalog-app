@@ -7,6 +7,7 @@ import {
   createWmsOptionsSchema,
   createXyzOptionsSchema,
 } from '@map-colonies/react-components/schemas';
+import { LayerType, SUPPORTED_LAYER_PROTOCOLS } from '@map-colonies/react-components';
 import { ImageryProtocolType } from '../../models/protocol-type.enum';
 import { SchemaType } from '../zod/zod.proxy.types';
 
@@ -21,7 +22,7 @@ const buildRegistry = (allowUrlCredentials: boolean): ProtocolSchemaRegistry => 
     [ImageryProtocolType.WMTS]: createWmtsOptionsSchema({ allowUrlCredentials }),
     [ImageryProtocolType.WMS]: createWmsOptionsSchema({ allowUrlCredentials }),
     [ImageryProtocolType.XYZ]: createXyzOptionsSchema({ allowUrlCredentials }),
-  };
+  } satisfies Record<LayerType, SchemaType>;
   return registry;
 };
 
@@ -37,9 +38,7 @@ const getRegistry = (allowUrlCredentials: boolean): ProtocolSchemaRegistry => {
   return registry;
 };
 
-export const SUPPORTED_PROTOCOL_TYPES: ImageryProtocolType[] = Object.keys(
-  getRegistry(false)
-) as ImageryProtocolType[];
+export const SUPPORTED_PROTOCOL_TYPES: ImageryProtocolType[] = [...SUPPORTED_LAYER_PROTOCOLS];
 
 export const ALL_PROTOCOL_TYPES: ImageryProtocolType[] = Object.values(ImageryProtocolType);
 

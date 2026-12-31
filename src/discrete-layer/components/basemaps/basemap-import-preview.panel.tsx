@@ -3,13 +3,14 @@ import { observer } from 'mobx-react';
 import { useIntl } from 'react-intl';
 import { Box } from '@map-colonies/react-components';
 import { Checkbox, Icon, Typography } from '@map-colonies/react-core';
+import { getBasemapLayerName } from '@map-colonies/app-shared/basemap';
 import { FieldSet } from '../../../common/components/fieldset/fieldset';
 import { ThumbnailImage } from '../../../common/components/thumbnail-image/thumbnail-image';
 import { PanelActions } from '../../../common/components/panel-actions/panel-actions';
 import { useStore } from '../../models';
 import { BasemapLayerProps } from '../../models/BasemapLayerModelBase.props';
 import { SourceType } from '../../models/SourceTypeEnum';
-import { getBasemapLayerName, isUnresolvedLayer } from '../helpers/basemapLayerUtils';
+import { isUnresolvedLayer } from '../helpers/basemapLayerUtils';
 import type { BasemapsPanelProps } from './basemaps-router';
 
 import './basemap-import-preview.panel.css';
