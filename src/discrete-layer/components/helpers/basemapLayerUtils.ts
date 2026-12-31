@@ -12,7 +12,6 @@ import {
 } from '@map-colonies/app-shared/basemap';
 import { ImageryProtocolType, ProtocolType } from '../../../common/models/protocol-type.enum';
 import { IEnumsMapType } from '../../../common/contexts/enumsMap.context';
-import { omitDeep } from '../../../common/helpers/object';
 import { Domain } from '../../../common/models/domain';
 import { LayerRasterRecordModelType, LinkModelType, SourceType } from '../../models';
 import { BasemapModelType } from '../../models/BasemapModel';
@@ -85,7 +84,10 @@ export const buildRasterLayerFromBasemapLayer = (
 
   const source = basemapLayer.source as BasemapLayerSourceUnion | undefined;
   const rasterLayer = buildSharedRasterLayer(
-    omitDeep(basemapLayer, ['__typename']),
+    // Same fields as app-shared's BasemapLayerOutput, but mst-gql types every field of the GraphQL model as optional
+    // (and shouldBeUsedInModelDraping as nullable), so it doesn't type-check against the real type
+    //@ts-ignore
+    basemapLayer,
     DEFAULT_LAYER_MANAGER_META_MAPPING
   );
   if (rasterLayer === undefined || !isResolvedCatalogSource(source)) {
@@ -106,10 +108,20 @@ export const buildRasterLayerFromBasemapLayer = (
 
 /** The only place `IBaseMaps` is built: it is the shape the Cesium/OL map components take, the app itself works with `BasemapModelType`. */
 export const toIBaseMaps = (basemaps: BasemapModelType[] | undefined): IBaseMaps => {
-  const { maps } = toSharedIBaseMaps(basemaps ?? [], DEFAULT_LAYER_MANAGER_META_MAPPING, {
-    resolveThumbnailUrl: withTokenParam,
-    buildRasterLayer: buildRasterLayerFromBasemapLayer,
-  });
+  const { maps } = toSharedIBaseMaps(
+    // Same fields as app-shared's Basemap, but mst-gql types every field of the GraphQL models as optional, so they
+    // don't type-check against the real type
+    //@ts-ignore
+    basemaps ?? [],
+    DEFAULT_LAYER_MANAGER_META_MAPPING,
+    {
+      resolveThumbnailUrl: withTokenParam,
+      buildRasterLayer: (basemapLayer): IRasterLayer | undefined => {
+        const rasterLayer = buildRasterLayerFromBasemapLayer(basemapLayer as BasemapLayerProps);
+        return rasterLayer;
+      },
+    }
+  );
   const baseMaps: IBaseMaps = {
     maps: maps.map((map) => {
       const isBroken = map.baseRasterLayers.some((layer) => {
