@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [6.11.2](https://github.com/MapColonies/catalog-app/compare/v6.11.1...v6.11.2) (2026-12-31)
+
+
+### Bug Fixes
+
+* monaco loader from local server ([#1107](https://github.com/MapColonies/catalog-app/issues/1107)) ([5586dfd](https://github.com/MapColonies/catalog-app/commit/5586dfde3e80ad2010d7e156ab33f02c637f6fba))
+* share basemaps core functionality (MAPCO-13341) ([#1109](https://github.com/MapColonies/catalog-app/issues/1109)) ([d835eef](https://github.com/MapColonies/catalog-app/commit/d835eef6c03c7c6518a195a55f7827f3e5f31c7f))
+
 ## [6.11.1](https://github.com/MapColonies/catalog-app/compare/v6.11.0...v6.11.1) (2026-12-28)
 
 
