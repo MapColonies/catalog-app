@@ -10,6 +10,7 @@ import {
   SimpleListItem,
   TextField,
 } from '@map-colonies/react-core';
+import { getBasemapLayerName } from '@map-colonies/app-shared/basemap';
 import type { ColDef, ICellRendererParams } from 'ag-grid-community';
 import TooltippedValue from '../../../../common/components/form/tooltipped.value';
 import CONFIG from '../../../../common/config';
@@ -36,7 +37,6 @@ import { useMapViewer } from '../../map-container/cesium-map-viewer.bridge';
 import {
   MAX_OPACITY_PERCENT,
   MIN_OPACITY_PERCENT,
-  getBasemapLayerName,
   isUnresolvedLayer,
 } from '../../helpers/basemapLayerUtils';
 import type { BasemapsPanelProps } from '../basemaps-router';

@@ -3,6 +3,7 @@ import { observer } from 'mobx-react';
 import { IntlShape, useIntl } from 'react-intl';
 import { useTheme } from '@map-colonies/react-core';
 import { Box } from '@map-colonies/react-components';
+import { getBasemapLayerName } from '@map-colonies/app-shared/basemap';
 import {
   DefaultTheme,
   NavigationIndependentTree,
@@ -19,7 +20,7 @@ import { RasterUniquenessProps } from '../../models/RasterUniquenessModelBase.pr
 import { BasemapLayerProps } from '../../models/BasemapLayerModelBase.props';
 import { CatalogResourceSourceModelType } from '../../models/CatalogResourceSourceModel';
 import { useStore } from '../../models/RootStore';
-import { getBasemapLayerName, isCatalogSource } from '../helpers/basemapLayerUtils';
+import { isCatalogSource } from '../helpers/basemapLayerUtils';
 import { BasemapsListPanel } from './basemaps-list.panel';
 import { BasemapMapLayers } from './basemap-map-layers';
 import { PickLayerPanel } from './pick-layer.panel';

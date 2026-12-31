@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { isEqual } from 'lodash';
 import { NO_BASEMAP_ID } from '@map-colonies/react-components';
+import { sortBasemapLayersByOrder } from '@map-colonies/app-shared/basemap';
 import type { ICesiumImageryLayer } from '@map-colonies/react-components';
 import { BasemapLayerProps } from '../../models/BasemapLayerModelBase.props';
 import { useMapViewer } from '../map-container/cesium-map-viewer.bridge';
@@ -40,7 +41,7 @@ export const useBasemapMapLayers = (layers: BasemapLayerProps[], parentBasemapId
       return;
     }
     const drawn = drawnRef.current;
-    const wanted = [...layers].sort((l1, l2) => (l1.order ?? 0) - (l2.order ?? 0));
+    const wanted = sortBasemapLayersByOrder(layers);
     const wantedIds = wanted.map((layer) => layer.id as string);
 
     drawn.forEach((drawnLayer, layerId) => {
